@@ -11,6 +11,7 @@ Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un b
 La pestaña **Actividades** es para lo que haces ciertos días sin hora fija, como correr o estudiar:
 
 - El botón de iniciar abre un cronómetro, o una cuenta regresiva con aviso final si la actividad tiene duración. Sigue corriendo aunque cierres la app o reinicies el celular.
+- **Enfoque**, dentro de cada actividad, reparte el trabajo en bloques con descansos (Pomodoro). Tú eliges los minutos.
 - La llama es la racha, y al lado va el cumplimiento del mes. Toca la tarjeta para ver el historial y corregir días pasados.
 
 La pestaña **Mi día** compara lo planeado con lo que pasó, en las 24 horas de un día:
@@ -40,6 +41,15 @@ La **campana** reúne el historial de notificaciones, todas las alarmas y los aj
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
 - Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado o la actividad es de hoy.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Modo enfoque
+
+Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es una cuenta regresiva normal y guarda su sesión.
+
+- Al terminar un bloque, el descanso empieza solo. Al terminar el descanso llega un aviso con el botón **Empezar bloque**: el trabajo nunca arranca sin ti, así que no se registra tiempo en el que no estabas.
+- El descanso no se guarda en ninguna parte. Se puede saltar, o terminar ahí el modo enfoque, desde la barra de abajo.
+- Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
+- Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
 
 ## Cómo se arma la línea de tiempo
 

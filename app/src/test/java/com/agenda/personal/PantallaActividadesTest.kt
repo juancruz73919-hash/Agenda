@@ -1,5 +1,6 @@
 package com.agenda.personal
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -8,7 +9,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.AlmacenEnfoque
+import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Regla
 import com.agenda.personal.datos.TimerSession
+import com.agenda.personal.ui.AgendaTheme
+import com.agenda.personal.ui.BarraDescanso
+import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -68,6 +77,55 @@ class PantallaActividadesTest {
         assertEquals("Leer", enMarcha())
         pantalla.onNodeWithContentDescription("Terminar y guardar").performClick()
         assertNull(app.temporizador.activo)
+    }
+
+    @Test
+    fun elModoEnfoqueTrabajaDescansaYSigue() {
+        pantalla.onNodeWithText("Actividades").performClick()
+        val hoy = LocalDate.now()
+        val regla = Regla(hoy, DayOfWeek.entries.toSet(), minimoSegundos = 1800, graciaDias = 7)
+        pantalla.runOnUiThread {
+            app.actividades.guardar(Actividad(0, "Leer", ColorEvento.VERDE, 45, hoy, listOf(regla)))
+        }
+        pantalla.onNodeWithText("Leer").performClick()
+        pantalla.onNodeWithText("Enfoque").performClick()
+        // Un bloque más corto que el mínimo de la actividad no marcaría el día: se advierte.
+        val advertencia = pantalla.onNodeWithText("pide sesiones de 30 min", substring = true)
+        advertencia.assertIsDisplayed()
+        pantalla.onNodeWithContentDescription("Aumentar: Trabajo (min)").performClick()
+        advertencia.assertDoesNotExist()
+        pantalla.onNodeWithText("Empezar").performClick()
+        pantalla.onNodeWithText("Bloque 1 de 4").assertIsDisplayed()
+        pantalla.onNodeWithContentDescription("Pausar").performClick()
+        pantalla.onNodeWithText("Bloque 1 de 4, en pausa").assertIsDisplayed()
+        pantalla.onNodeWithContentDescription("Terminar y guardar").performClick()
+        assertNull(app.temporizador.enfoque)
+
+        // Un bloque que acaba de terminar.
+        val id = app.actividades.todas().single().id
+        val hace25 = Instant.now().minusSeconds(25 * 60)
+        AlmacenEnfoque(app).guardar(Enfoque(id, Ritmo()))
+        app.actividades.guardarTemporizador(
+            Temporizador.iniciar(id, Duration.ofMinutes(25), hace25, ZoneId.systemDefault()),
+        )
+        val control = ControlTemporizador(app.actividades, AlmacenEnfoque(app), SinAvisos)
+        control.recuperar()
+        pantalla.activityRule.scenario.onActivity {
+            it.setContent { AgendaTheme { control.enfoque?.takeIf { it.descansoDesde != null }?.let { BarraDescanso(app.actividades.todas().single(), it, control) } } }
+        }
+        pantalla.onNodeWithText("Descanso. Sigue el bloque 2 de 4").assertIsDisplayed()
+        pantalla.onNodeWithContentDescription("Empezar bloque").performClick()
+        assertEquals(2, control.enfoque?.bloque)
+        assertEquals(id, control.activo?.actividadId)
+    }
+
+    private object SinAvisos : AvisoFinal {
+        override fun programar(cuando: Instant, enfoque: Boolean) = Unit
+        override fun cancelar() = Unit
+        override fun mostrar(actividad: String, sesion: TimerSession) = Unit
+        override fun empezoDescanso(actividad: String, enfoque: Enfoque, sesion: TimerSession) = Unit
+        override fun terminoDescanso(actividad: String, enfoque: Enfoque) = Unit
+        override fun quitar(actividadId: Long) = Unit
     }
 
     private fun enMarcha() =
