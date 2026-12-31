@@ -14,6 +14,7 @@ import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.Apariencia
 import com.agenda.personal.datos.BaseBienestar
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Bloqueo
@@ -33,6 +34,7 @@ class AgendaApp : Application() {
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bienestar by lazy { AlmacenBienestar(BaseBienestar(this), Adjuntos(this, "comidas")) }
     val bloqueo by lazy { Bloqueo(this) }
+    val apariencia by lazy { Apariencia(this) }
     val historial by lazy { AlmacenAvisos(base) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }
     val notificador by lazy { Notificador(this) }

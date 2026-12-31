@@ -825,4 +825,13 @@
     <string name="borrar_tipo">%1$s (%2$d)</string>
     <string name="borrar_todo_bienestar">Borrar todo</string>
     <string name="confirmar_borrar_bienestar">¿Borrar registros de bienestar? Son %1$d.</string>
+
+    <string name="colores">Paleta de colores</string>
+    <string name="ayuda_colores">Toca una para usarla en toda la app y en los widgets. Los colores de tus eventos y de las gráficas no cambian.</string>
+    <string name="paleta_azul">Azul noche</string>
+    <string name="paleta_negro">Negro</string>
+    <string name="paleta_bosque">Bosque</string>
+    <string name="paleta_violeta">Violeta</string>
+    <string name="paleta_vino">Vino</string>
+    <string name="paleta_cafe">Café</string>
 </resources>

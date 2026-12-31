@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) destino = destinoDe(intent)
         val app = application as AgendaApp
         setContent {
-            AgendaTheme {
+            AgendaTheme(app.apariencia.paleta) {
                 PantallaPrincipal(
                     eventos = app.eventos,
                     almacen = app.actividades,
@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
                     conocimiento = app.conocimiento,
                     bienestar = app.bienestar,
                     bloqueo = app.bloqueo,
+                    apariencia = app.apariencia,
                     control = app.temporizador,
                     avisos = app.avisos,
                     historial = app.historial,
