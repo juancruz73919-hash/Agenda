@@ -2,6 +2,7 @@ package com.agenda.personal.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,8 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.AjustesInicio
 import com.agenda.personal.EstadoProyecto
 import com.agenda.personal.Estadisticas
 import com.agenda.personal.Nivel
@@ -47,12 +51,47 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { PROYECTOS, CONOCIMIENTO, BIENESTAR, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
+/**
+ * Lo que puede salir en la pantalla de inicio, en el orden en que sale mientras no se personalice.
+ * Un módulo nuevo se añade aquí, y el compilador pide su pantalla y su resumen en [PantallaInicio].
+ * Los nombres se guardan en los ajustes: no renombrarlos.
+ */
+enum class Modulo(
+    val titulo: Int,
+    val icono: Int,
+    /** La pestaña que abre, si tiene una propia. */
+    val pestana: Pestana? = null,
+    /** Con el bloqueo encendido, su tarjeta no muestra datos. */
+    val protegido: Boolean = false,
+) {
+    CALENDARIO(R.string.calendario, R.drawable.ic_calendario, Pestana.CALENDARIO),
+    MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, Pestana.MI_DIA),
+    ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, Pestana.ACTIVIDADES),
+    FINANZAS(R.string.finanzas, R.drawable.ic_finanzas, Pestana.FINANZAS, protegido = true),
+    PROYECTOS(R.string.proyectos, R.drawable.ic_proyecto),
+    CONOCIMIENTO(R.string.conocimiento, R.drawable.ic_conocimiento, protegido = true),
+    BIENESTAR(R.string.bienestar, R.drawable.ic_bienestar, protegido = true),
+    ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas),
+    UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad),
+    NIVELES(R.string.niveles, R.drawable.ic_nivel),
+    MISIONES(R.string.misiones, R.drawable.ic_mision),
+    LOGROS(R.string.logros, R.drawable.ic_logro),
+    BLOQUEO(R.string.bloqueo, R.drawable.ic_bloqueo),
+}
 
-/** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
+/**
+ * La pantalla de inicio: cada módulo es una tarjeta con su resumen, en el orden que elija la persona.
+ * Los que no tienen pestaña propia se abren aquí mismo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaMas(
+fun PantallaInicio(
+    ajustes: AjustesInicio,
+    alIrA: (Pestana) -> Unit,
+    resumenCalendario: @Composable () -> Unit,
+    resumenMiDia: @Composable (destacado: Boolean) -> Unit,
+    resumenActividades: @Composable () -> Unit,
+    resumenFinanzas: @Composable () -> Unit,
     almacen: AlmacenLogros,
     almacenProyectos: AlmacenProyectos,
     proyectos: List<EstadoProyecto>,
@@ -76,12 +115,18 @@ fun PantallaMas(
     campana: @Composable () -> Unit,
 ) {
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
+    var personalizando by rememberSaveable { mutableStateOf(false) }
+    var verOcultos by rememberSaveable { mutableStateOf(false) }
     val volver = { modulo = null }
     // También se llega a un proyecto o al bienestar desde Mi día, sin pasar por esta pantalla.
     val actual = when {
         proyectoAbierto != null -> Modulo.PROYECTOS
         bienestarAbierto -> Modulo.BIENESTAR
         else -> modulo
+    }
+    if (actual == null && personalizando) {
+        PersonalizarInicio(ajustes) { personalizando = false }
+        return
     }
     when (actual) {
         Modulo.PROYECTOS -> PantallaProyectos(
@@ -107,11 +152,60 @@ fun PantallaMas(
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
         Modulo.UNIVERSIDAD -> universidad(volver)
         Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
-        null -> Scaffold(
+        // Tienen su pestaña, así que nunca se abren aquí.
+        Modulo.CALENDARIO, Modulo.MI_DIA, Modulo.ACTIVIDADES, Modulo.FINANZAS, null -> Scaffold(
             topBar = {
-                TopAppBar(title = { Text(stringResource(R.string.mas)) }, actions = { campana() })
+                TopAppBar(
+                    title = { Text(stringResource(R.string.inicio)) },
+                    actions = {
+                        IconButton(onClick = { personalizando = true }) {
+                            Icon(painterResource(R.drawable.ic_editar), stringResource(R.string.personalizar_inicio))
+                        }
+                        campana()
+                    },
+                )
             },
         ) { margenes ->
+            val orden = ajustes.orden
+            val tarjeta = @Composable { cual: Modulo, destacado: Boolean ->
+                Entrada(
+                    modulo = cual,
+                    destacado = destacado,
+                    alTocar = {
+                        when {
+                            cual.pestana != null -> alIrA(cual.pestana)
+                            cual == Modulo.BIENESTAR -> alAbrirBienestar(true)
+                            else -> modulo = cual
+                        }
+                    },
+                ) {
+                    if (cual.protegido && bloqueo.activo) {
+                        Nota(stringResource(R.string.protegido))
+                        return@Entrada
+                    }
+                    when (cual) {
+                        Modulo.CALENDARIO -> resumenCalendario()
+                        Modulo.MI_DIA -> resumenMiDia(destacado)
+                        Modulo.ACTIVIDADES -> resumenActividades()
+                        Modulo.FINANZAS -> resumenFinanzas()
+                        Modulo.PROYECTOS -> ResumenProyectos(proyectos)
+                        Modulo.CONOCIMIENTO -> resumenConocimiento()
+                        Modulo.BIENESTAR -> resumenBienestar()
+                        Modulo.ESTADISTICAS -> ResumenEstadisticas(estadisticas, hoy)
+                        Modulo.UNIVERSIDAD -> resumenUniversidad()
+                        Modulo.NIVELES -> AvanceNivel(
+                            "${stringResource(R.string.nivel_general)}: ${progreso.general.numero}",
+                            progreso.general,
+                            MaterialTheme.colorScheme.primary,
+                        )
+                        Modulo.MISIONES -> ResumenMisiones(progreso)
+                        Modulo.LOGROS -> ResumenLogros(progreso)
+                        Modulo.BLOQUEO -> Nota(
+                            stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado),
+                        )
+                    }
+                }
+            }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -120,68 +214,20 @@ fun PantallaMas(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Entrada(R.drawable.ic_proyecto, R.string.proyectos, { modulo = Modulo.PROYECTOS }) {
-                    Nota(
-                        if (proyectos.isEmpty()) {
-                            stringResource(R.string.proyectos_vacio)
-                        } else {
-                            val terminados = proyectos.count { it.terminado }
-                            stringResource(R.string.proyectos_resumen, proyectos.size - terminados, terminados)
-                        },
-                    )
-                }
-                Entrada(R.drawable.ic_conocimiento, R.string.conocimiento, { modulo = Modulo.CONOCIMIENTO }) {
-                    resumenConocimiento()
-                }
-                Entrada(R.drawable.ic_bienestar, R.string.bienestar, { alAbrirBienestar(true) }) { resumenBienestar() }
-                Entrada(R.drawable.ic_estadisticas, R.string.estadisticas, { modulo = Modulo.ESTADISTICAS }) {
-                    val semana = remember(estadisticas) {
-                        estadisticas.generales(Periodo.SEMANA.rango(Periodo.SEMANA.inicio(hoy), hoy))
+                orden.destacado?.let { tarjeta(it, true) }
+                orden.visibles.forEach { tarjeta(it, false) }
+                val ocultos = orden.modulos.filter { it in orden.ocultos }
+                if (ocultos.isNotEmpty()) {
+                    TextButton(onClick = { verOcultos = !verOcultos }) {
+                        Text(
+                            if (verOcultos) {
+                                stringResource(R.string.no_ver_ocultos)
+                            } else {
+                                pluralStringResource(R.plurals.ver_ocultos, ocultos.size, ocultos.size)
+                            },
+                        )
                     }
-                    Nota(
-                        if (estadisticas.primerDia == null) {
-                            stringResource(R.string.estadisticas_vacio)
-                        } else {
-                            stringResource(R.string.estadisticas_resumen, enTiempo(semana.segundos), semana.completadas)
-                        },
-                    )
-                }
-                Entrada(R.drawable.ic_universidad, R.string.universidad, { modulo = Modulo.UNIVERSIDAD }) {
-                    resumenUniversidad()
-                }
-                Entrada(R.drawable.ic_nivel, R.string.niveles, { modulo = Modulo.NIVELES }) {
-                    AvanceNivel(
-                        "${stringResource(R.string.nivel_general)}: ${progreso.general.numero}",
-                        progreso.general,
-                        MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Entrada(R.drawable.ic_mision, R.string.misiones, { modulo = Modulo.MISIONES }) {
-                    val misiones = progreso.misiones
-                    Nota(
-                        if (misiones.isEmpty()) {
-                            stringResource(R.string.misiones_vacio)
-                        } else {
-                            stringResource(R.string.misiones_resumen, misiones.count { it.cumplida }, misiones.size)
-                        },
-                    )
-                }
-                Entrada(R.drawable.ic_logro, R.string.logros, { modulo = Modulo.LOGROS }) {
-                    val logros = progreso.logros
-                    Nota(
-                        if (logros.isEmpty()) {
-                            stringResource(R.string.logros_vacio)
-                        } else {
-                            stringResource(
-                                R.string.logros_resumen,
-                                logros.count { it.conseguido != null },
-                                logros.count { it.conseguido == null && !it.vencido },
-                            )
-                        },
-                    )
-                }
-                Entrada(R.drawable.ic_bloqueo, R.string.bloqueo, { modulo = Modulo.BLOQUEO }) {
-                    Nota(stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado))
+                    if (verOcultos) ocultos.forEach { tarjeta(it, false) }
                 }
             }
         }
@@ -189,17 +235,77 @@ fun PantallaMas(
 }
 
 @Composable
-private fun Entrada(icono: Int, titulo: Int, alTocar: () -> Unit, resumen: @Composable () -> Unit) {
-    TarjetaTocable(alTocar) {
+private fun ResumenProyectos(proyectos: List<EstadoProyecto>) = Nota(
+    if (proyectos.isEmpty()) {
+        stringResource(R.string.proyectos_vacio)
+    } else {
+        val terminados = proyectos.count { it.terminado }
+        stringResource(R.string.proyectos_resumen, proyectos.size - terminados, terminados)
+    },
+)
+
+@Composable
+private fun ResumenEstadisticas(estadisticas: Estadisticas, hoy: LocalDate) {
+    val semana = remember(estadisticas) {
+        estadisticas.generales(Periodo.SEMANA.rango(Periodo.SEMANA.inicio(hoy), hoy))
+    }
+    Nota(
+        if (estadisticas.primerDia == null) {
+            stringResource(R.string.estadisticas_vacio)
+        } else {
+            stringResource(R.string.estadisticas_resumen, enTiempo(semana.segundos), semana.completadas)
+        },
+    )
+}
+
+@Composable
+private fun ResumenMisiones(progreso: Progreso) {
+    val misiones = progreso.misiones
+    Nota(
+        if (misiones.isEmpty()) {
+            stringResource(R.string.misiones_vacio)
+        } else {
+            stringResource(R.string.misiones_resumen, misiones.count { it.cumplida }, misiones.size)
+        },
+    )
+}
+
+@Composable
+private fun ResumenLogros(progreso: Progreso) {
+    val logros = progreso.logros
+    Nota(
+        if (logros.isEmpty()) {
+            stringResource(R.string.logros_vacio)
+        } else {
+            stringResource(
+                R.string.logros_resumen,
+                logros.count { it.conseguido != null },
+                logros.count { it.conseguido == null && !it.vencido },
+            )
+        },
+    )
+}
+
+@Composable
+private fun Entrada(modulo: Modulo, destacado: Boolean, alTocar: () -> Unit, resumen: @Composable () -> Unit) {
+    val borde = if (destacado) {
+        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+    } else {
+        Modifier
+    }
+    TarjetaTocable(alTocar, borde) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(painterResource(modulo.icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(
                 Modifier
                     .weight(1f)
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(stringResource(titulo), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(modulo.titulo),
+                    style = MaterialTheme.typography.run { if (destacado) titleLarge else titleMedium },
+                )
                 resumen()
             }
             Icon(
@@ -212,9 +318,9 @@ private fun Entrada(icono: Int, titulo: Int, alTocar: () -> Unit, resumen: @Comp
 }
 
 @Composable
-internal fun TarjetaTocable(alTocar: () -> Unit, contenido: @Composable () -> Unit) {
+internal fun TarjetaTocable(alTocar: () -> Unit, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     Box(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = alTocar),
     ) { Tarjeta(contenido) }

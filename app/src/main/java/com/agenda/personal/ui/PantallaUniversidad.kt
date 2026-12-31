@@ -356,7 +356,7 @@ private fun Evento.cuando(): String =
     fecha.fechaCorta() + if (todoElDia) "" else ", ${rangoCorto(inicio, fin)}"
 
 @Composable
-private fun cuantoFalta(fecha: LocalDate, hoy: LocalDate): String =
+internal fun cuantoFalta(fecha: LocalDate, hoy: LocalDate): String =
     when (val dias = ChronoUnit.DAYS.between(hoy, fecha).toInt()) {
         0 -> stringResource(R.string.hoy)
         1 -> stringResource(R.string.manana)

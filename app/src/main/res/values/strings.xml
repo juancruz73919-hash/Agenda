@@ -332,6 +332,27 @@
     </plurals>
 
     <string name="mas">Más</string>
+    <string name="inicio">Inicio</string>
+    <string name="personalizar_inicio">Personalizar inicio</string>
+    <string name="ayuda_inicio">Arrastra para cambiar el orden. La estrella destaca un módulo arriba de todos y el ojo lo oculta. Ocultar no borra nada: queda al final de Inicio, y las pestañas de abajo no cambian.</string>
+    <string name="mover_modulo">Mover %1$s</string>
+    <string name="destacar_modulo">Destacar %1$s</string>
+    <string name="mostrar_modulo">Mostrar %1$s</string>
+    <string name="subir">Subir</string>
+    <string name="bajar">Bajar</string>
+    <string name="restablecer_inicio">Volver al orden original</string>
+    <string name="no_ver_ocultos">Cerrar los ocultos</string>
+    <plurals name="ver_ocultos">
+        <item quantity="one">Ver %d módulo oculto</item>
+        <item quantity="many">Ver %d módulos ocultos</item>
+        <item quantity="other">Ver %d módulos ocultos</item>
+    </plurals>
+    <string name="sin_eventos_proximos">No tienes eventos próximos.</string>
+    <string name="actividad_en_marcha">En marcha: %1$s</string>
+    <string name="actividades_vacio">Lo que haces ciertos días, sin hora fija</string>
+    <string name="actividades_al_dia">Nada pendiente por hoy</string>
+    <string name="finanzas_vacio">Tus ingresos, tus gastos y tu saldo</string>
+    <string name="gastado_este_mes">Gastado este mes: %1$s</string>
     <string name="niveles">Niveles</string>
     <string name="nivel">Nivel %1$d</string>
     <string name="nivel_general">Nivel general</string>
@@ -594,7 +615,7 @@
     <string name="bloqueo_encendido">Encendido: protege Finanzas, tus notas y Bienestar</string>
     <string name="bloqueo_apagado">Apagado</string>
     <string name="pedir_huella">Pedir la huella en Finanzas, notas y Bienestar</string>
-    <string name="ayuda_bloqueo">Se pide al entrar y cada vez que vuelves a la app. Si la huella falla, sirve el rostro, o el PIN, el patrón o la contraseña de tu celular. Mientras esté encendido, no se pueden hacer capturas de pantalla de ellas, los avisos de pagos no muestran el valor, y el sueño y las comidas no salen en Mi día ni en Estadísticas.</string>
+    <string name="ayuda_bloqueo">Se pide al entrar y cada vez que vuelves a la app. Si la huella falla, sirve el rostro, o el PIN, el patrón o la contraseña de tu celular. Mientras esté encendido, no se pueden hacer capturas de pantalla de ellas, los avisos de pagos no muestran el valor, y el sueño y las comidas no salen en Mi día ni en Estadísticas, y sus tarjetas de Inicio no muestran datos.</string>
     <string name="bloqueo_sin_seguridad">Tu celular no tiene bloqueo de pantalla. Pon una huella o un PIN en los ajustes de Android para usar esta función.</string>
     <string name="protegido">Está protegido con tu huella.</string>
     <string name="desbloquear">Desbloquear</string>

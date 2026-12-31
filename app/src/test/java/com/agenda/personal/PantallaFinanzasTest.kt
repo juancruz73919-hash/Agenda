@@ -41,7 +41,7 @@ class PantallaFinanzasTest {
 
     @Before
     fun abrirFinanzas() {
-        pantalla.onNodeWithText("Finanzas").performClick()
+        pantalla.irA("Finanzas")
     }
 
     @Test

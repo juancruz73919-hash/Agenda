@@ -2,7 +2,13 @@
 
 Agenda de uso personal para Android, hecha con Kotlin y Jetpack Compose.
 
-Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
+Abre en **Inicio**, con una tarjeta por módulo y lo más importante de cada uno. El lápiz lo personaliza:
+
+- Arrastra un módulo para cambiar su lugar.
+- La estrella destaca uno: sale arriba de todos y más grande. Al principio es Mi día, con lo que falta de hoy.
+- El ojo oculta los que no uses. No se borra nada: quedan al final, en **Ver módulos ocultos**.
+
+La pestaña **Calendario** muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
 - Desliza hacia los lados, o usa las flechas, para cambiar de semana.
@@ -32,7 +38,7 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
-La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
+Estos módulos no tienen pestaña y se abren desde **Inicio**:
 
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
@@ -90,7 +96,7 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 
 ## Bloqueo con huella
 
-Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
+Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
 
 - Se pide al entrar en Finanzas, en tus notas o en Salud y bienestar, y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
@@ -102,7 +108,16 @@ Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pid
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 
-Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
+- En Inicio, las tarjetas de Finanzas, Conocimiento y Salud y bienestar no muestran datos mientras está encendido, ni siquiera después de desbloquear.
+
+Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`) y se marca su módulo con `protegido = true`.
+
+## Cómo se arma la pantalla de inicio
+
+Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su icono y si está protegido. Para sumar uno se añade ahí, y el compilador pide su pantalla y su resumen.
+
+- El orden, los ocultos y el destacado se guardan en el celular (`Inicio.kt`), fuera de la base de datos.
+- A quien ya personalizó su inicio, un módulo nuevo le aparece visible, detrás del que lo precede en `Modulo`.
 
 ## Cómo se guardan las notas
 

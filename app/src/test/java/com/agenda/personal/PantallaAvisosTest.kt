@@ -35,6 +35,7 @@ class PantallaAvisosTest {
 
     @Test
     fun ponCambiaYQuitaLaAlarmaDeUnEvento() {
+        pantalla.irA("Calendario")
         tocarIcono("Nuevo evento")
         pantalla.onNodeWithText("Título").performTextInput("Reunión")
         pantalla.onNodeWithText("Alarma").performScrollTo().performClick()
@@ -59,7 +60,7 @@ class PantallaAvisosTest {
 
     @Test
     fun elRecordatorioDeUnaActividadEsVoluntario() {
-        tocar("Actividades")
+        pantalla.irA("Actividades")
         tocarIcono("Nueva actividad")
         pantalla.onNodeWithText("Nombre").performTextInput("Estudiar")
         tocar("Guardar")

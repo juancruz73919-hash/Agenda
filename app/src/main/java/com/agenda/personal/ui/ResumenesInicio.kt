@@ -1,0 +1,181 @@
+package com.agenda.personal.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.agenda.personal.ControlTemporizador
+import com.agenda.personal.Elemento
+import com.agenda.personal.Entrega
+import com.agenda.personal.Jornadas
+import com.agenda.personal.R
+import com.agenda.personal.ResumenDeHoy
+import com.agenda.personal.TipoElemento
+import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.AlmacenActividades
+import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Evento
+import com.agenda.personal.delMes
+import com.agenda.personal.duracionCorta
+import com.agenda.personal.formato
+import com.agenda.personal.rangoCorto
+import com.agenda.personal.resumen
+import com.agenda.personal.totales
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+
+private const val FILAS_DEL_DESTACADO = 4
+private const val DIAS_PROXIMO_EVENTO = 60L
+
+/** El próximo evento, o el que está pasando ahora. */
+@Composable
+internal fun ResumenCalendario(almacen: AlmacenEventos) {
+    val ahora = horaActual()
+    val hoy = ahora.toLocalDate()
+    val eventos = remember(almacen.version, hoy) { almacen.entre(hoy, hoy.plusDays(DIAS_PROXIMO_EVENTO)) }
+    val evento = eventos.proximo(ahora)
+    if (evento == null) {
+        Nota(stringResource(R.string.sin_eventos_proximos))
+        return
+    }
+    val horas = if (evento.todoElDia) stringResource(R.string.todo_el_dia) else rangoCorto(evento.inicio, evento.fin)
+    Nota("${evento.titulo}: ${cuantoFalta(evento.fecha, hoy).lowercase()}, ${horas.lowercase()}")
+}
+
+internal fun List<Evento>.proximo(ahora: LocalDateTime): Evento? = firstOrNull {
+    !it.omitido && it.fecha.atStartOfDay().plusMinutes(if (it.todoElDia) 1440L else it.fin.toLong()) > ahora
+}
+
+/** Lo que hay para hoy, igual que en Mi día y en su widget. */
+@Composable
+internal fun recordarHoy(
+    eventos: AlmacenEventos,
+    almacen: AlmacenActividades,
+    registros: AlmacenRegistros,
+    actividades: List<Actividad>,
+    control: ControlTemporizador,
+): Pair<List<Elemento>, ResumenDeHoy> {
+    val ahora = horaActual()
+    val hoy = ahora.toLocalDate()
+    val deEventos = remember(hoy, eventos.version) { eventos.entre(hoy, hoy) }
+    val sueltos = remember(hoy, registros.version, eventos.version) { registros.entre(hoy, hoy) }
+    val deActividades = remember(almacen.version) { almacen.registros() }
+    val activo = control.activo
+    return remember(deEventos, sueltos, deActividades, actividades, activo, ahora) {
+        val enMarcha = activo?.finalizar(control.ahora())
+        val elementos = Jornadas(deEventos, actividades, deActividades, sueltos, enMarcha, ahora).elementos(hoy)
+        elementos to ResumenDeHoy(elementos, ahora)
+    }
+}
+
+/** Cuánto se cumplió y, si está [destacado], lo que falta. */
+@Composable
+internal fun ResumenMiDia(
+    elementos: List<Elemento>,
+    resumen: ResumenDeHoy,
+    entregas: List<Entrega>,
+    destacado: Boolean,
+) {
+    val plan = elementos.resumen()
+    val porEntregar = entregas.filter { !it.hecha }
+    if (plan.planeados == 0 && porEntregar.isEmpty()) {
+        Nota(stringResource(R.string.widget_dia_vacio))
+        return
+    }
+    if (plan.planeados > 0) {
+        Nota(
+            "${stringResource(R.string.cumplidos)}: " +
+                stringResource(R.string.cumplidos_de, plan.cumplidos, plan.planeados),
+        )
+    }
+    if (!destacado) {
+        if (porEntregar.isNotEmpty()) Nota("${stringResource(R.string.fechas_limite)}: ${porEntregar.size}")
+        return
+    }
+    val filas = resumen.faltan.map { Fila(it.nombre, it.cuando(resumen), it.color) } +
+        porEntregar.map { Fila(it.nombre, stringResource(R.string.fechas_limite), it.color) }
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        filas.take(FILAS_DEL_DESTACADO).forEach { FilaDeHoy(it) }
+        val sobran = filas.size - FILAS_DEL_DESTACADO
+        if (sobran > 0) Nota(stringResource(R.string.widget_y_mas, sobran))
+    }
+}
+
+private class Fila(val nombre: String, val detalle: String, val color: ColorEvento)
+
+@Composable
+private fun FilaDeHoy(fila: Fila) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .background(fila.color.borde, CircleShape),
+        )
+        Text(
+            fila.nombre,
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Nota(fila.detalle)
+    }
+}
+
+@Composable
+private fun Elemento.cuando(resumen: ResumenDeHoy): String {
+    val horas = programado
+    return when {
+        resumen.esAhora(this) -> stringResource(R.string.widget_ahora)
+        horas != null -> rangoCorto(horas.inicio, horas.fin)
+        clave.tipo == TipoElemento.EVENTO -> stringResource(R.string.todo_el_dia)
+        else -> estimadoSegundos?.let(::duracionCorta) ?: stringResource(R.string.sin_hora_fija)
+    }
+}
+
+@Composable
+internal fun ResumenActividades(actividades: List<Actividad>, resumen: ResumenDeHoy, enMarcha: Actividad?) {
+    val faltan = resumen.faltan.count { it.clave.tipo == TipoElemento.ACTIVIDAD }
+    Nota(
+        when {
+            enMarcha != null -> stringResource(R.string.actividad_en_marcha, enMarcha.nombre)
+            actividades.isEmpty() -> stringResource(R.string.actividades_vacio)
+            faltan == 0 -> stringResource(R.string.actividades_al_dia)
+            else -> pluralStringResource(R.plurals.te_faltan, faltan, faltan)
+        },
+    )
+}
+
+/** Quien la use debe comprobar antes el bloqueo: muestra dinero. */
+@Composable
+internal fun ResumenFinanzas(almacen: AlmacenFinanzas, hoy: LocalDate) {
+    val movimientos = remember(almacen.version) { almacen.movimientos() }
+    if (movimientos.isEmpty()) {
+        Nota(stringResource(R.string.finanzas_vacio))
+        return
+    }
+    val saldo = almacen.moneda.formato(movimientos.totales().diferencia)
+    val gastos = almacen.moneda.formato(movimientos.delMes(YearMonth.from(hoy)).totales().gastos)
+    Nota("${stringResource(R.string.saldo_disponible)}: $saldo")
+    Nota(stringResource(R.string.gastado_este_mes, gastos))
+}

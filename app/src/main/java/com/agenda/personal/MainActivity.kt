@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                     avisos = app.avisos,
                     historial = app.historial,
                     ajustes = app.ajustesAvisos,
+                    inicio = app.ajustesInicio,
                     destino = destino,
                     alLlegar = { destino = null },
                 )

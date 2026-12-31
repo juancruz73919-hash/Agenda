@@ -57,7 +57,7 @@ class PantallaConocimientoTest {
         pantalla.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(texto))
 
     private fun abrirBiblioteca() {
-        tocar("Más")
+        pantalla.irA("Inicio")
         tocar("Conocimiento")
     }
 
@@ -141,7 +141,7 @@ class PantallaConocimientoTest {
             crearActividad("Estudiar Python")
             app.conocimiento.guardar(Nota(titulo = "Generadores", cuerpo = "yield"))
         }
-        tocar("Actividades")
+        pantalla.irA("Actividades")
         tocar("Estudiar Python")
         nodo("Vincular notas").performScrollTo().performClick()
         tocar("Generadores")
@@ -155,8 +155,8 @@ class PantallaConocimientoTest {
         nodo("yield").assertIsDisplayed()
 
         // Ir a otra pestaña no la cierra, y cerrarla vuelve a la actividad.
-        tocar("Calendario")
-        tocar("Actividades")
+        pantalla.irA("Calendario")
+        pantalla.irA("Actividades")
         nodo("yield").assertIsDisplayed()
         tocarIcono("Cerrar")
         nodo("Racha actual").assertIsDisplayed()
@@ -174,7 +174,7 @@ class PantallaConocimientoTest {
         tocar("Elegir actividades y proyectos")
         tocar("Tesis")
         tocarIcono("Cerrar")
-        tocar("Mi día")
+        pantalla.irA("Mi día")
         tocar("Tesis")
         nodo("Ideas").assertIsDisplayed() // En el proyecto, como nota vinculada.
         nodo("Contenido").assertDoesNotExist()
@@ -191,7 +191,7 @@ class PantallaConocimientoTest {
             app.bloqueo.alternar()
             app.bloqueo.cerrar()
         }
-        tocar("Actividades")
+        pantalla.irA("Actividades")
         tocar("Leer")
         nodo("Tus notas están protegidas con tu huella.").performScrollTo().assertIsDisplayed()
         nodo("Secreta").assertDoesNotExist()

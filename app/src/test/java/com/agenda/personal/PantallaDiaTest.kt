@@ -37,7 +37,7 @@ class PantallaDiaTest {
     private val dia = LocalDate.now().minusDays(7)
 
     private fun abrir() {
-        pantalla.onNodeWithText("Mi día").performClick()
+        pantalla.irA("Mi día")
         pantalla.onNodeWithContentDescription("Semana anterior").performClick()
     }
 
@@ -104,7 +104,7 @@ class PantallaDiaTest {
 
     @Test
     fun unHuecoFuturoPlaneaUnEvento() {
-        pantalla.onNodeWithText("Mi día").performClick()
+        pantalla.irA("Mi día")
         pantalla.onNodeWithContentDescription("Semana siguiente").performClick()
         pantalla.onAllNodesWithText("Libre", substring = true).onFirst().performScrollTo().performClick()
         pantalla.onNodeWithText("Nuevo evento").assertIsDisplayed()
