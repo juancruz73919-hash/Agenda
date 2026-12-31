@@ -47,7 +47,7 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { PROYECTOS, CONOCIMIENTO, BIENESTAR, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
+private enum class Modulo { PROYECTOS, RUTINAS, CONOCIMIENTO, BIENESTAR, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +66,8 @@ fun PantallaMas(
     alAbrirActividad: (Long) -> Unit,
     universidad: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenUniversidad: @Composable () -> Unit,
+    rutinas: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenRutinas: @Composable () -> Unit,
     conocimiento: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenConocimiento: @Composable () -> Unit,
     bienestarAbierto: Boolean,
@@ -96,6 +98,7 @@ fun PantallaMas(
             notas = notasDeProyecto,
             alCerrar = volver,
         )
+        Modulo.RUTINAS -> rutinas(volver)
         Modulo.CONOCIMIENTO -> conocimiento(volver)
         Modulo.BIENESTAR -> bienestar {
             alAbrirBienestar(false)
@@ -130,6 +133,7 @@ fun PantallaMas(
                         },
                     )
                 }
+                Entrada(R.drawable.ic_rutina, R.string.rutinas, { modulo = Modulo.RUTINAS }) { resumenRutinas() }
                 Entrada(R.drawable.ic_conocimiento, R.string.conocimiento, { modulo = Modulo.CONOCIMIENTO }) {
                     resumenConocimiento()
                 }

@@ -51,6 +51,7 @@ import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.TipoVinculo
@@ -80,6 +81,7 @@ fun PantallaPrincipal(
     logros: AlmacenLogros,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    rutinas: AlmacenRutinas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
     bloqueo: Bloqueo,
@@ -178,6 +180,9 @@ fun PantallaPrincipal(
         pedirPermiso()
     }
 
+    val susRutinas = remember(rutinas.version) { rutinas.todas() }
+    val insertarRutina = insertadorDeRutinas(rutinas, eventos, avisos, ::pedirPermiso, mensajes)
+
     fun terminar() {
         val sesion = control.finalizar() ?: return
         if (sesion.actualDurationSeconds == 0L) return
@@ -261,6 +266,8 @@ fun PantallaPrincipal(
                         avisos = avisos,
                         anticipacionInicial = ajustes.actuales.anticipacion,
                         pedirPermiso = ::pedirPermiso,
+                        rutinas = susRutinas,
+                        alInsertarRutina = insertarRutina,
                         campana = campana,
                     )
                     Pestana.MI_DIA -> PantallaDia(
@@ -347,6 +354,18 @@ fun PantallaPrincipal(
                                 PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
                             },
                             resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
+                            rutinas = { alCerrar ->
+                                PantallaRutinas(
+                                    almacen = rutinas,
+                                    rutinas = susRutinas,
+                                    eventos = eventos,
+                                    hoy = hoy,
+                                    anticipacionInicial = ajustes.actuales.anticipacion,
+                                    alInsertar = insertarRutina,
+                                    alCerrar = alCerrar,
+                                )
+                            },
+                            resumenRutinas = { ResumenRutinas(susRutinas) },
                             conocimiento = { alCerrar ->
                                 PantallaConocimiento(conocimiento, bloqueo, notas, campana, alCerrar)
                             },

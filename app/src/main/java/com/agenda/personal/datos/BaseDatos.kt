@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 10) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 12) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -39,6 +39,37 @@ class BaseDatos(contexto: Context) :
         crearProyectos(db)
         crearPresupuestos(db)
         crearUniversidad(db)
+        crearRutinas(db)
+    }
+
+    /** Las rutinas y sus eventos, que no tienen fecha: al insertarlas se copian a la tabla eventos. */
+    private fun crearRutinas(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS rutinas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS rutina_eventos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                rutina_id INTEGER NOT NULL REFERENCES rutinas(id) ON DELETE CASCADE,
+                titulo TEXT NOT NULL,
+                inicio INTEGER NOT NULL,
+                fin INTEGER NOT NULL,
+                todo_el_dia INTEGER NOT NULL,
+                color TEXT NOT NULL,
+                notas TEXT NOT NULL,
+                alarma_min INTEGER,
+                alarma_activa INTEGER NOT NULL,
+                categoria TEXT
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS rutina_eventos_rutina ON rutina_eventos (rutina_id)")
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */
