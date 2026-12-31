@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Agenda</string>
+    <string name="hoy">Hoy</string>
+    <string name="dia_anterior">Anterior</string>
+    <string name="dia_siguiente">Siguiente</string>
+    <string name="sin_actividades">No hay actividades para este día</string>
+</resources>
