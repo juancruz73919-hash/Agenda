@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.R
+import com.agenda.personal.Ritmo
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
@@ -80,14 +81,14 @@ fun PantallaPrincipal(
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val activo = control.activo
-    val enMarcha = actividades.find { it.id == activo?.actividadId }
+    val enMarcha = actividades.find { it.id == control.actividadId }
 
     val mensajes = remember { SnackbarHostState() }
     val alcance = rememberCoroutineScope()
     val recursos = LocalResources.current
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    // La actividad que espera a que se confirme el cierre de la que está en marcha.
-    var enEspera by remember { mutableStateOf<Pair<Actividad, Boolean>?>(null) }
+    // La actividad, y cómo empezarla, que espera a que se confirme el cierre de la que está en marcha.
+    var enEspera by remember { mutableStateOf<Pair<Actividad, () -> Unit>?>(null) }
 
     fun pedirPermiso() {
         // Si ya se respondió, el sistema no vuelve a preguntar.
@@ -101,12 +102,16 @@ fun PantallaPrincipal(
         if (cuentaRegresiva) pedirPermiso() // Solo la cuenta regresiva avisa.
     }
 
-    fun pedirInicio(actividad: Actividad, cuentaRegresiva: Boolean) {
-        if (control.activo == null) {
-            iniciar(actividad, cuentaRegresiva)
-        } else {
-            enEspera = actividad to cuentaRegresiva
-        }
+    fun confirmar(actividad: Actividad, empezar: () -> Unit) {
+        if (control.activo == null) empezar() else enEspera = actividad to empezar
+    }
+
+    fun pedirInicio(actividad: Actividad, cuentaRegresiva: Boolean) =
+        confirmar(actividad) { iniciar(actividad, cuentaRegresiva) }
+
+    fun pedirEnfoque(actividad: Actividad, ritmo: Ritmo) = confirmar(actividad) {
+        control.iniciarEnfoque(actividad, ritmo)
+        pedirPermiso()
     }
 
     fun terminar() {
@@ -127,8 +132,11 @@ fun PantallaPrincipal(
         snackbarHost = { SnackbarHost(mensajes) },
         bottomBar = {
             Column {
+                val enfoque = control.enfoque
                 if (activo != null && enMarcha != null) {
                     BarraTemporizador(enMarcha, activo, control, alTerminar = ::terminar)
+                } else if (enfoque != null && enMarcha != null) {
+                    BarraDescanso(enMarcha, enfoque, control)
                 }
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
@@ -197,7 +205,9 @@ fun PantallaPrincipal(
                         enMarcha = enMarcha?.id,
                         abierta = actividadAbierta,
                         alAbrir = { actividadAbierta = it },
+                        ritmo = control.ritmo,
                         alIniciar = ::pedirInicio,
+                        alEnfocar = ::pedirEnfoque,
                         alBorrar = control::borrarActividad,
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
@@ -208,7 +218,7 @@ fun PantallaPrincipal(
         }
     }
 
-    enEspera?.let { (siguiente, cuentaRegresiva) ->
+    enEspera?.let { (siguiente, empezar) ->
         AlertDialog(
             onDismissRequest = { enEspera = null },
             title = { Text(stringResource(R.string.otra_en_marcha, enMarcha?.nombre.orEmpty())) },
@@ -216,7 +226,7 @@ fun PantallaPrincipal(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        iniciar(siguiente, cuentaRegresiva)
+                        empezar()
                         enEspera = null
                     },
                 ) { Text(stringResource(R.string.guardar_y_empezar)) }

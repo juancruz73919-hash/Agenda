@@ -38,7 +38,11 @@ class Notificador(private val contexto: Context) : SistemaAvisos {
 
     override fun cancelar() = alarmas.cancel(alSonar)
 
-    override fun mostrar(aviso: Aviso) {
+    override fun mostrar(aviso: Aviso) =
+        mostrar(aviso, if (aviso.tipo == TipoAviso.ACTIVIDAD) marcarHecha(aviso) else null)
+
+    /** Muestra el [aviso] con el botón de su [accion], si tiene. */
+    fun mostrar(aviso: Aviso, accion: Notification.Action?) {
         // Un canal por tipo: cada uno se puede silenciar o cambiar de sonido en los ajustes de Android.
         val canal = aviso.tipo.name.lowercase()
         notificaciones.createNotificationChannel(
@@ -67,7 +71,7 @@ class Notificador(private val contexto: Context) : SistemaAvisos {
             )
             .setContentIntent(abrir)
             .setAutoCancel(true)
-        if (aviso.tipo == TipoAviso.ACTIVIDAD) notificacion.addAction(marcarHecha(aviso))
+        if (accion != null) notificacion.addAction(accion)
         // La etiqueta es el origen: el aviso de hoy reemplaza al de ayer de la misma actividad.
         // Sin permiso de notificaciones el sistema la descarta, pero queda en el historial.
         notificaciones.notify(etiqueta(aviso.tipo, aviso.origen), ID, notificacion.build())
@@ -94,13 +98,28 @@ class Notificador(private val contexto: Context) : SistemaAvisos {
 
 /** Despierta a la hora exacta si el sistema lo permite, aunque el celular esté en reposo. */
 fun AlarmManager.programarExacta(cuando: Instant, alSonar: PendingIntent) {
-    val exacta = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || canScheduleExactAlarms()
-    if (exacta) {
+    if (permiteExactas()) {
         setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando.toEpochMilli(), alSonar)
     } else {
         setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando.toEpochMilli(), alSonar)
     }
 }
+
+/**
+ * Como la del reloj despertador. En reposo, Android puede retrasar las demás a una cada nueve minutos
+ * por app, y un descanso dura menos. A cambio, muestra el icono de alarma en la barra de estado y
+ * [alTocarla] abre la app desde ahí.
+ */
+fun AlarmManager.programarReloj(cuando: Instant, alSonar: PendingIntent, alTocarla: PendingIntent) {
+    if (permiteExactas()) {
+        setAlarmClock(AlarmManager.AlarmClockInfo(cuando.toEpochMilli(), alTocarla), alSonar)
+    } else {
+        programarExacta(cuando, alSonar)
+    }
+}
+
+private fun AlarmManager.permiteExactas() =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S || canScheduleExactAlarms()
 
 /**
  * Despierta con la alarma del próximo aviso y cuando el sistema la borra o la deja mal puesta: al

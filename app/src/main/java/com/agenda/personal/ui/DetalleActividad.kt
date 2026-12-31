@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.EstadoDia
 import com.agenda.personal.R
+import com.agenda.personal.Ritmo
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ActivityLog
 import com.agenda.personal.datos.Marca
@@ -75,7 +77,9 @@ fun DetalleActividad(
     registros: List<ActivityLog>,
     hoy: LocalDate,
     enMarcha: Boolean,
+    ritmo: Ritmo,
     alIniciar: (cuentaRegresiva: Boolean) -> Unit,
+    alEnfocar: (Ritmo) -> Unit,
     alMarcar: (LocalDate, Marca?) -> Unit,
     alBorrarSesion: (Long) -> Unit,
     alEditar: () -> Unit,
@@ -84,6 +88,7 @@ fun DetalleActividad(
     val rachas = remember(actividad, registros, hoy) { actividad.rachas(registros, hoy) }
     var mes by rememberSaveable { mutableStateOf(hoy.withDayOfMonth(1)) }
     var elegido by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var eligiendoRitmo by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = alCerrar)
 
     Scaffold(
@@ -112,7 +117,7 @@ fun DetalleActividad(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!enMarcha) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val minutos = actividad.duracionMinutos
                     if (minutos != null) {
                         Button(onClick = { alIniciar(true) }) {
@@ -123,6 +128,9 @@ fun DetalleActividad(
                         }
                     } else {
                         Button(onClick = { alIniciar(false) }) { Text(stringResource(R.string.iniciar)) }
+                    }
+                    OutlinedButton(onClick = { eligiendoRitmo = true }) {
+                        Text(stringResource(R.string.enfoque))
                     }
                 }
             }
@@ -143,6 +151,18 @@ fun DetalleActividad(
                 alElegir = { elegido = it },
             )
         }
+    }
+
+    if (eligiendoRitmo) {
+        ElegirRitmo(
+            inicial = ritmo,
+            minimoMinutos = actividad.reglaDe(hoy).minimoSegundos / 60,
+            alEmpezar = {
+                eligiendoRitmo = false
+                alEnfocar(it)
+            },
+            alCerrar = { eligiendoRitmo = false },
+        )
     }
 
     elegido?.let { dia ->

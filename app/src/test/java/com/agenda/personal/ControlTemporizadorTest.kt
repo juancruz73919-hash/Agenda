@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
+import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.ColorEvento
@@ -35,9 +36,12 @@ class ControlTemporizadorTest {
     private class AvisoFalso : AvisoFinal {
         var programado: Instant? = null
         val mostrados = mutableListOf<String>()
-        override fun programar(cuando: Instant) { programado = cuando }
+        override fun programar(cuando: Instant, enfoque: Boolean) { programado = cuando }
         override fun cancelar() { programado = null }
         override fun mostrar(actividad: String, sesion: TimerSession) { mostrados += actividad }
+        override fun empezoDescanso(actividad: String, enfoque: Enfoque, sesion: TimerSession) = Unit
+        override fun terminoDescanso(actividad: String, enfoque: Enfoque) = Unit
+        override fun quitar(actividadId: Long) = Unit
     }
 
     private val contexto = RuntimeEnvironment.getApplication()
@@ -49,7 +53,7 @@ class ControlTemporizadorTest {
     private var zona = ZoneId.of("America/Bogota")
 
     /** Un control nuevo solo sabe lo que hay en la base de datos, como al volver a abrir la app. */
-    private fun abrir() = ControlTemporizador(almacen, aviso, { ahora }, { zona })
+    private fun abrir() = ControlTemporizador(almacen, AlmacenEnfoque(contexto), aviso, { ahora }, { zona })
     private fun pasan(minutos: Long) { ahora += Duration.ofMinutes(minutos) }
 
     private fun crear(nombre: String, duracion: Int? = null): Actividad {

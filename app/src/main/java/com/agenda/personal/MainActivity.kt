@@ -45,8 +45,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Por si el sistema borró la alarma, por ejemplo al forzar el cierre de la app.
-        (application as AgendaApp).avisos.revisar()
+        // Por si el sistema borró las alarmas, por ejemplo al forzar el cierre de la app.
+        val app = application as AgendaApp
+        app.temporizador.recuperar()
+        app.avisos.revisar()
     }
 
     override fun onNewIntent(intent: Intent) {
