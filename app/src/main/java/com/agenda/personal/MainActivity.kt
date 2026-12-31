@@ -12,12 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.ui.AgendaTheme
+import com.agenda.personal.ui.Destino
 import com.agenda.personal.ui.PantallaPrincipal
 import com.agenda.personal.ui.Pestana
 
 class MainActivity : ComponentActivity() {
     /** Lo que abre la notificación o el widget que se tocó, hasta que la pantalla lo muestra. */
-    private var destino: Pestana? by mutableStateOf(null)
+    private var destino: Destino? by mutableStateOf(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
                     universidad = app.universidad,
                     rutinas = app.rutinas,
                     listas = app.listas,
+                    cuentas = app.cuentas,
                     conocimiento = app.conocimiento,
                     bienestar = app.bienestar,
                     bloqueo = app.bloqueo,
@@ -76,12 +78,13 @@ class MainActivity : ComponentActivity() {
         destino = destinoDe(intent)
     }
 
-    private fun destinoDe(intent: Intent): Pestana? =
+    private fun destinoDe(intent: Intent): Destino? =
         when (TipoAviso.entries.find { it.name == intent.getStringExtra(EXTRA_TIPO) }) {
-            null -> Pestana.entries.find { it.name == intent.getStringExtra(EXTRA_PESTANA) }
-            TipoAviso.EVENTO -> Pestana.CALENDARIO
-            TipoAviso.PAGO -> Pestana.FINANZAS
-            TipoAviso.BIENESTAR -> Pestana.MAS
-            TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Pestana.ACTIVIDADES
+            null -> Pestana.entries.find { it.name == intent.getStringExtra(EXTRA_PESTANA) }?.let(::Destino)
+            TipoAviso.EVENTO -> Destino(Pestana.CALENDARIO)
+            TipoAviso.PAGO -> Destino(Pestana.FINANZAS)
+            TipoAviso.BIENESTAR -> Destino(Pestana.MAS)
+            TipoAviso.CUENTA -> Destino(Pestana.CALENDARIO, cuentas = true)
+            TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Destino(Pestana.ACTIVIDADES)
         }
 }

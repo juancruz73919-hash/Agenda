@@ -82,8 +82,11 @@ internal fun EditorEvento(
         anticipacionInicial = anticipacionInicial,
         alCambiar = alCambiar,
         alGuardar = {
-            avisos.cambiar { almacen.guardar(evento.copy(titulo = evento.titulo.trim())) }
-            if (evento.alarma?.activa == true) pedirPermiso()
+            avisos.cambiar {
+                val id = almacen.guardar(evento.copy(titulo = evento.titulo.trim()))
+                almacen.contarDias(id, evento.cuentaRegresiva)
+            }
+            if (evento.alarma?.activa == true || evento.cuentaRegresiva) pedirPermiso()
             alGuardar()
             alCambiar(null)
         },
@@ -187,6 +190,10 @@ fun FormularioEvento(
                 }
             }
             AlarmaDeEvento(evento, anticipacionInicial, conFecha) { alCambiar(evento.copy(alarma = it)) }
+            if (conFecha) Column {
+                Interruptor(R.string.cuentas, evento.cuentaRegresiva) { alCambiar(evento.copy(cuentaRegresiva = it)) }
+                Ayuda(R.string.ayuda_contar_dias)
+            }
             OutlinedTextField(
                 value = evento.notas,
                 onValueChange = { alCambiar(evento.copy(notas = it)) },

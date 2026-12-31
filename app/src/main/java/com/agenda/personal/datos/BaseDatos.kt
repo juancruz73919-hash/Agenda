@@ -39,6 +39,7 @@ class BaseDatos(contexto: Context) :
         crearProyectos(db)
         crearPresupuestos(db)
         crearUniversidad(db)
+        crearCuentas(db)
         crearRutinas(db)
         crearListas(db)
     }
@@ -71,6 +72,31 @@ class BaseDatos(contexto: Context) :
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS rutina_eventos_rutina ON rutina_eventos (rutina_id)")
+    }
+
+    /** Las cuentas regresivas. Lo que falta se calcula, no se guarda. */
+    private fun crearCuentas(db: SQLiteDatabase) {
+        // La de un evento no repite sus datos: se leen de él, y al borrarlo se va con él.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cuentas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                evento_id INTEGER UNIQUE REFERENCES eventos(id) ON DELETE CASCADE,
+                titulo TEXT,
+                fecha INTEGER,
+                minuto INTEGER,
+                color TEXT,
+                tipo TEXT NOT NULL,
+                anual INTEGER NOT NULL DEFAULT 0,
+                destacada INTEGER NOT NULL DEFAULT 0,
+                desde INTEGER NOT NULL,
+                avisar INTEGER NOT NULL,
+                dias_aviso TEXT NOT NULL,
+                minuto_aviso INTEGER NOT NULL,
+                CHECK (evento_id IS NOT NULL OR (titulo IS NOT NULL AND fecha IS NOT NULL AND color IS NOT NULL))
+            )
+            """.trimIndent(),
+        )
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */

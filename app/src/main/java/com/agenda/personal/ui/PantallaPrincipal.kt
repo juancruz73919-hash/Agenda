@@ -46,6 +46,7 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
+import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenListas
@@ -73,6 +74,9 @@ enum class Pestana(val nombre: Int, val icono: Int) {
     MAS(R.string.mas, R.drawable.ic_secciones),
 }
 
+/** Lo que abre una notificación o un widget: una pestaña o, encima de ella, las [cuentas] regresivas. */
+data class Destino(val pestana: Pestana, val cuentas: Boolean = false)
+
 /** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
 fun PantallaPrincipal(
@@ -85,6 +89,7 @@ fun PantallaPrincipal(
     universidad: AlmacenUniversidad,
     rutinas: AlmacenRutinas,
     listas: AlmacenListas,
+    cuentas: AlmacenCuentas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
     bloqueo: Bloqueo,
@@ -93,7 +98,7 @@ fun PantallaPrincipal(
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
-    destino: Pestana?,
+    destino: Destino?,
     alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
@@ -101,19 +106,21 @@ fun PantallaPrincipal(
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
+    var enCuentas by rememberSaveable { mutableStateOf(false) }
     var verPlan by rememberSaveable { mutableStateOf(false) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
-            pestana = destino
+            pestana = destino.pestana
             // A Finanzas solo se llega así desde el aviso de un cobro.
-            verPlan = destino == Pestana.FINANZAS
+            verPlan = destino.pestana == Pestana.FINANZAS
             // Y a Más, desde un recordatorio de bienestar: el panel tiene todo a la mano.
-            if (destino == Pestana.MAS) {
+            if (destino.pestana == Pestana.MAS) {
                 proyectoAbierto = null
                 lugarBienestar = LugarBienestar()
             }
             enAvisos = false
+            enCuentas = destino.cuentas
             alLlegar()
         }
     }
@@ -126,6 +133,7 @@ fun PantallaPrincipal(
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
+    val susCuentas = recordarCuentas(cuentas, hoy)
     val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
     val progreso = remember(almacen.version, logros.version, hoy) {
         Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
@@ -214,10 +222,11 @@ fun PantallaPrincipal(
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
                         NavigationBarItem(
-                            selected = opcion == pestana && !enAvisos,
+                            selected = opcion == pestana && !enAvisos && !enCuentas,
                             onClick = {
                                 pestana = opcion
                                 enAvisos = false
+                                enCuentas = false
                             },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
                             // Con cinco pestañas, "Actividades" no cabe al tamaño normal en un celular angosto.
@@ -251,9 +260,22 @@ fun PantallaPrincipal(
                     ajustes = ajustes,
                     ocultarMontos = bloqueo.activo,
                     bienestar = bienestar,
+                    cuentas = cuentas,
                     alAbrirRecordatorios = { abrirBienestar(LugarBienestar(SeccionBienestar.RECORDATORIOS)) },
                     pedirPermiso = ::pedirPermiso,
                     alCerrar = { enAvisos = false },
+                )
+                return@Box
+            }
+            // Encima de la pestaña: al cerrarlas se vuelve a donde se estaba.
+            if (enCuentas) {
+                PantallaCuentas(
+                    almacen = cuentas,
+                    eventos = eventos,
+                    avisos = avisos,
+                    anticipacionInicial = ajustes.actuales.anticipacion,
+                    pedirPermiso = ::pedirPermiso,
+                    alCerrar = { enCuentas = false },
                 )
                 return@Box
             }
@@ -273,6 +295,7 @@ fun PantallaPrincipal(
                         rutinas = susRutinas,
                         alInsertarRutina = insertarRutina,
                         campana = campana,
+                        franja = { FranjaCuentas(susCuentas) { enCuentas = true } },
                     )
                     Pestana.MI_DIA -> PantallaDia(
                         eventos = eventos,
@@ -345,6 +368,8 @@ fun PantallaPrincipal(
                             proyectos = susProyectos,
                             proyectoAbierto = proyectoAbierto,
                             alAbrirProyecto = { proyectoAbierto = it },
+                            cuentas = susCuentas,
+                            alAbrirCuentas = { enCuentas = true },
                             bloqueo = bloqueo,
                             apariencia = apariencia,
                             actividades = actividades,

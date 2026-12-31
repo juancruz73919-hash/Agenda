@@ -131,7 +131,7 @@
     <string name="sin_avisos">Aquí quedan las notificaciones que recibes. Todavía no hay ninguna.</string>
     <string name="borrar_historial">Borrar historial</string>
     <string name="confirmar_borrar_historial">¿Borrar todo el historial de notificaciones?</string>
-    <string name="sin_alarmas">No hay alarmas. Actívalas al crear o editar un evento, una actividad o un pago fijo, o en los recordatorios de Bienestar.</string>
+    <string name="sin_alarmas">No hay alarmas. Actívalas al crear o editar un evento, una actividad, un pago fijo o una cuenta regresiva, o en los recordatorios de Bienestar.</string>
     <string name="proximos_eventos">Próximos eventos</string>
     <string name="recibir_notificaciones">Recibir notificaciones</string>
     <string name="ayuda_recibir">Si las desactivas no sonará ninguna alarma, tampoco la del temporizador.</string>
@@ -895,4 +895,57 @@
     <string name="paleta_violeta">Violeta</string>
     <string name="paleta_vino">Vino</string>
     <string name="paleta_cafe">Café</string>
+    <string name="cuentas">Cuenta regresiva</string>
+    <string name="cuentas_vacio">Cuántos días faltan para lo que esperas</string>
+    <string name="sin_cuentas">Cuenta los días que faltan para un examen, un viaje, un cumpleaños o lo que esperas. Toca + para crear la primera, o parte de un evento que ya tienes.</string>
+    <string name="nueva_cuenta">Nueva cuenta regresiva</string>
+    <string name="titulo_nueva_cuenta">Nueva cuenta</string>
+    <string name="editar_cuenta">Editar cuenta</string>
+    <string name="ya_pasaron">Ya pasaron</string>
+    <string name="ayer">Ayer</string>
+    <string name="hace">Hace %1$s</string>
+    <string name="y_ademas">%1$s y %2$s</string>
+    <string name="faltan_horas">Faltan %1$s</string>
+    <string name="ya_empezo">Ya empezó</string>
+    <plurals name="semanas">
+        <item quantity="one">%d semana</item>
+        <item quantity="many">%d semanas</item>
+        <item quantity="other">%d semanas</item>
+    </plurals>
+    <plurals name="dias_sin_numero">
+        <item quantity="one">día</item>
+        <item quantity="many">días</item>
+        <item quantity="other">días</item>
+    </plurals>
+    <string name="elegir_del_calendario">Elegir un evento del calendario</string>
+    <string name="sin_eventos_para_contar">No tienes más eventos próximos en el calendario.</string>
+    <string name="que_esperas">¿Qué esperas?</string>
+    <string name="cuenta_tipo_examen">Examen</string>
+    <string name="cuenta_tipo_viaje">Viaje</string>
+    <string name="cuenta_tipo_cumpleanos">Cumpleaños</string>
+    <string name="cuenta_tipo_otro">Otro</string>
+    <string name="elegir_fecha">Elegir</string>
+    <string name="fecha_ya_paso">Esa fecha ya pasó. Elige otra o activa que se repita cada año.</string>
+    <string name="hora_opcional">Hora</string>
+    <string name="quitar_hora">Quitar la hora</string>
+    <string name="cada_ano">Se repite cada año</string>
+    <string name="destacar">Destacar</string>
+    <string name="ayuda_destacar">Sale en grande y de primera, también en el widget. Solo puede haber una; si no hay, se destaca la más cercana.</string>
+    <string name="avisarme">Avisarme</string>
+    <string name="elige_dias_de_aviso">Elige al menos un día para avisarte.</string>
+    <string name="aviso_despues_de_empezar">A esa hora ya habrá empezado, así que el mismo día no te avisaremos.</string>
+    <string name="ayuda_cuenta_de_evento">Es un evento de tu calendario: si lo mueves o lo borras allí, aquí también cambia.</string>
+    <string name="ayuda_contar_dias">Los días que faltan se ven arriba del calendario.</string>
+    <string name="confirmar_borrar_cuenta">¿Borrar esta cuenta regresiva?</string>
+    <string name="borrar_cuenta_de_evento">%1$s sigue en tu calendario.</string>
+    <string name="canal_cuentas">Cuenta regresiva</string>
+    <string name="cuenta_es_hoy">¡Es hoy!</string>
+    <string name="cuenta_es_manana">Es mañana</string>
+    <string name="cuenta_faltan">Faltan %1$s · %2$s</string>
+    <string name="widget_cuenta_descripcion">Los días que faltan para lo que esperas.</string>
+    <string name="widget_cuenta_vacio">Toca aquí para crear tu primera cuenta regresiva.</string>
+    <string name="ejemplo_cuenta_numero" translatable="false">12</string>
+    <string name="ejemplo_cuenta_unidad">días</string>
+    <string name="ejemplo_cuenta_fecha">Vie 15 Ene, 7am</string>
+    <string name="ejemplo_cuenta">Viaje a la playa</string>
 </resources>
