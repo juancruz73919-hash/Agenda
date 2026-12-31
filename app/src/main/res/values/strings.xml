@@ -46,7 +46,7 @@
     <string name="gracia">Perdonar 1 fallo cada tantos días (opcional)</string>
     <string name="ayuda_gracia">Vacío: cualquier fallo reinicia la racha.</string>
     <string name="cambio_desde_hoy">Los cambios de días, mínimo y fallos perdonados valen desde hoy. Tu historial anterior no cambia.</string>
-    <string name="confirmar_borrar_actividad">¿Borrar la actividad y todo su historial?</string>
+    <string name="confirmar_borrar_actividad">¿Borrar la actividad y todo su historial? También se pierden su nivel, sus misiones y sus logros.</string>
 
     <string name="iniciar">Iniciar</string>
     <string name="iniciar_actividad">Iniciar %1$s</string>
@@ -258,5 +258,101 @@
         <item quantity="one">%d movimiento</item>
         <item quantity="many">%d movimientos</item>
         <item quantity="other">%d movimientos</item>
+    </plurals>
+
+    <string name="mas">Más</string>
+    <string name="niveles">Niveles</string>
+    <string name="nivel">Nivel %1$d</string>
+    <string name="nivel_general">Nivel general</string>
+    <string name="nivel_de">%1$s, nivel %2$d</string>
+    <string name="xp_para_subir">%1$d de %2$d XP para el nivel %3$d</string>
+    <string name="xp_total">%1$d XP en total</string>
+    <string name="como_se_gana">Cómo se gana experiencia</string>
+    <string name="reglas_xp">• 1 XP por cada minuto registrado en una actividad.\n• %1$d XP por cada día cumplido.\n• Hasta %2$d XP más ese día, según los días de racha que lleves.\n• Las misiones de la semana dan un premio aparte.\n\nTodo sale de tu historial. Si corriges un día pasado, la experiencia y los niveles se recalculan.</string>
+    <string name="sin_niveles">Crea una actividad, como hacer ejercicio o programar. Empezará en el nivel 1 y subirá cada vez que la hagas.</string>
+    <string name="misiones">Misiones de la semana</string>
+    <string name="nueva_mision">Nueva misión</string>
+    <string name="editar_mision">Editar misión</string>
+    <string name="sin_misiones">Una misión es un reto que se repite cada semana, como hacer ejercicio 3 días. Toca + para crear la primera.</string>
+    <string name="mision_sin_actividades">Las misiones se cumplen con tus actividades. Crea primero una en la pestaña Actividades.</string>
+    <string name="misiones_resumen">%1$d de %2$d cumplidas esta semana</string>
+    <string name="misiones_vacio">Retos que se repiten cada semana</string>
+    <string name="mision_progreso">%1$d de %2$s</string>
+    <string name="mision_premio">+%1$d XP</string>
+    <string name="premio_por_cumplir">Al cumplirla cada semana: +%1$d XP.</string>
+    <string name="mision_cumplida">Cumplida</string>
+    <string name="actividad">Actividad</string>
+    <string name="que_pide">Qué pide</string>
+    <string name="medida_dias">Días cumplidos</string>
+    <string name="medida_minutos">Minutos</string>
+    <string name="medida_horas">Horas</string>
+    <string name="medida_racha">Días seguidos</string>
+    <string name="medida_nivel">Llegar a un nivel</string>
+    <string name="medida_manual">Lo anoto yo</string>
+    <string name="error_dias_semana">Una semana tiene entre 1 y 7 días.</string>
+    <string name="cambio_desde_semana">Los cambios valen desde esta semana. Las semanas anteriores conservan su experiencia.</string>
+    <string name="logros">Logros y metas</string>
+    <string name="logros_resumen">Conseguidos: %1$d · En camino: %2$d</string>
+    <string name="logros_vacio">Los creas tú, según lo que quieras alcanzar</string>
+    <string name="nuevo_logro">Nuevo logro</string>
+    <string name="editar_logro">Editar logro</string>
+    <string name="sin_logros">Aquí van tus propias metas, como programar 100 horas o leer 12 libros este año. Al alcanzarlas quedan como logros. Toca + para crear la primera.</string>
+    <string name="en_camino">En camino</string>
+    <string name="conseguidos">Conseguidos</string>
+    <string name="vencidos">Pasó la fecha límite</string>
+    <string name="conseguido_el">Conseguido el %1$s</string>
+    <string name="hasta_el">Hasta el %1$s</string>
+    <string name="todas_las_actividades">Todas las actividades</string>
+    <string name="todas">Todas</string>
+    <string name="ayuda_medida_dias">Suma los días en que cumpliste la actividad.</string>
+    <string name="ayuda_medida_horas">Suma el tiempo registrado con el temporizador o a mano.</string>
+    <string name="ayuda_medida_racha">Usa las mismas reglas de la racha. Con todas las actividades, vale la mejor.</string>
+    <string name="ayuda_medida_nivel">Con todas las actividades, es el nivel general.</string>
+    <string name="ayuda_medida_manual">Para lo que la app no puede medir, como libros o kilómetros. Tú anotas cada avance.</string>
+    <string name="unidad">Qué cuentas (libros, km…)</string>
+    <string name="nivel_a_alcanzar">Nivel</string>
+    <string name="contar">Qué cuenta</string>
+    <string name="todo_mi_historial">Todo mi historial</string>
+    <string name="desde_una_fecha">Desde una fecha</string>
+    <string name="desde">Desde</string>
+    <string name="fecha_limite">Fecha límite (opcional)</string>
+    <string name="sin_fecha_limite">Sin fecha</string>
+    <string name="quitar_fecha_limite">Quitar la fecha límite</string>
+    <string name="error_fecha_limite">La fecha límite no puede ser antes de empezar a contar.</string>
+    <string name="confirmar_borrar_logro">¿Borrar este logro?</string>
+    <string name="progreso_de">%1$s de %2$s</string>
+    <string name="anotar">Anotar avance</string>
+    <string name="avances">Avances anotados</string>
+    <string name="avance_en">%1$d · %2$s</string>
+    <string name="borrar_avance">Borrar el avance de %1$s</string>
+    <string name="logro_nivel">Nivel %1$d</string>
+    <string name="subio_actividad">¡Nivel %2$d en %1$s!</string>
+    <string name="subio_general">¡Llegaste al nivel general %1$d!</string>
+    <string name="aviso_mision">Misión cumplida en %1$s: +%2$d XP</string>
+    <string name="aviso_logro">¡Logro conseguido: %1$s!</string>
+    <plurals name="semanas_cumplidas">
+        <item quantity="one">%d semana cumplida</item>
+        <item quantity="many">%d semanas cumplidas</item>
+        <item quantity="other">%d semanas cumplidas</item>
+    </plurals>
+    <plurals name="minutos">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <plurals name="logro_dias">
+        <item quantity="one">%d día cumplido</item>
+        <item quantity="many">%d días cumplidos</item>
+        <item quantity="other">%d días cumplidos</item>
+    </plurals>
+    <plurals name="logro_horas">
+        <item quantity="one">%d hora</item>
+        <item quantity="many">%d horas</item>
+        <item quantity="other">%d horas</item>
+    </plurals>
+    <plurals name="logro_racha">
+        <item quantity="one">%d día seguido</item>
+        <item quantity="many">%d días seguidos</item>
+        <item quantity="other">%d días seguidos</item>
     </plurals>
 </resources>
