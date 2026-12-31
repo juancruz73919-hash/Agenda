@@ -1,0 +1,215 @@
+package com.agenda.personal.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.agenda.personal.Nivel
+import com.agenda.personal.Progreso
+import com.agenda.personal.R
+import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.AlmacenLogros
+import java.time.LocalDate
+
+private enum class Modulo { NIVELES, MISIONES, LOGROS }
+
+/** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantallaMas(
+    almacen: AlmacenLogros,
+    actividades: List<Actividad>,
+    progreso: Progreso,
+    hoy: LocalDate,
+    alAbrirActividad: (Long) -> Unit,
+    campana: @Composable () -> Unit,
+) {
+    var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
+    val volver = { modulo = null }
+    when (modulo) {
+        Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
+        Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
+        Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
+        null -> Scaffold(
+            topBar = {
+                TopAppBar(title = { Text(stringResource(R.string.mas)) }, actions = { campana() })
+            },
+        ) { margenes ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(margenes)
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Entrada(R.drawable.ic_nivel, R.string.niveles, { modulo = Modulo.NIVELES }) {
+                    AvanceNivel(
+                        "${stringResource(R.string.nivel_general)}: ${progreso.general.numero}",
+                        progreso.general,
+                        MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Entrada(R.drawable.ic_mision, R.string.misiones, { modulo = Modulo.MISIONES }) {
+                    val misiones = progreso.misiones
+                    Nota(
+                        if (misiones.isEmpty()) {
+                            stringResource(R.string.misiones_vacio)
+                        } else {
+                            stringResource(R.string.misiones_resumen, misiones.count { it.cumplida }, misiones.size)
+                        },
+                    )
+                }
+                Entrada(R.drawable.ic_logro, R.string.logros, { modulo = Modulo.LOGROS }) {
+                    val logros = progreso.logros
+                    Nota(
+                        if (logros.isEmpty()) {
+                            stringResource(R.string.logros_vacio)
+                        } else {
+                            stringResource(
+                                R.string.logros_resumen,
+                                logros.count { it.conseguido != null },
+                                logros.count { it.conseguido == null && !it.vencido },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Entrada(icono: Int, titulo: Int, alTocar: () -> Unit, resumen: @Composable () -> Unit) {
+    TarjetaTocable(alTocar) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(stringResource(titulo), style = MaterialTheme.typography.titleMedium)
+                resumen()
+            }
+            Icon(
+                painterResource(R.drawable.ic_siguiente),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TarjetaTocable(alTocar: () -> Unit, contenido: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = alTocar),
+    ) { Tarjeta(contenido) }
+}
+
+/** Texto secundario. */
+@Composable
+internal fun Nota(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        texto,
+        modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+internal fun Barra(fraccion: Float, color: Color) {
+    LinearProgressIndicator(
+        progress = { fraccion },
+        modifier = Modifier.fillMaxWidth(),
+        color = color,
+        trackColor = MaterialTheme.colorScheme.outlineVariant,
+        drawStopIndicator = { },
+    )
+}
+
+/** Un nivel con su barra y lo que falta para el siguiente. */
+@Composable
+internal fun AvanceNivel(titulo: String, nivel: Nivel, color: Color) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(titulo, style = MaterialTheme.typography.titleSmall)
+        Barra(nivel.fraccion, color)
+        Nota(stringResource(R.string.xp_para_subir, nivel.enNivel, nivel.paraSubir, nivel.numero + 1))
+    }
+}
+
+/** Una pantalla que se abre desde otra. Con [alCrear], lleva el botón de añadir. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SubPantalla(
+    titulo: Int,
+    alCerrar: () -> Unit,
+    nombreCrear: Int = R.string.mas,
+    alCrear: (() -> Unit)? = null,
+    contenido: @Composable () -> Unit,
+) {
+    BackHandler(onBack = alCerrar)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(titulo)) },
+                navigationIcon = {
+                    IconButton(onClick = alCerrar) {
+                        Icon(painterResource(R.drawable.ic_cerrar), stringResource(R.string.cerrar))
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            if (alCrear != null) {
+                FloatingActionButton(onClick = alCrear) {
+                    Icon(painterResource(R.drawable.ic_mas), stringResource(nombreCrear))
+                }
+            }
+        },
+    ) { margenes ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(margenes)
+                .verticalScroll(rememberScrollState())
+                // Deja ver la última tarjeta por encima del botón de crear.
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (alCrear == null) 12.dp else 88.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { contenido() }
+    }
+}

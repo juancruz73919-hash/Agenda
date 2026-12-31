@@ -28,6 +28,12 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
+La pestaña **Más** reúne lo que te motiva a seguir:
+
+- **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
+- **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
+- **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
+
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
 ## Alarmas y notificaciones
@@ -75,6 +81,23 @@ Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que co
 - Una sesión pertenece al día en que empezó, aunque pase de medianoche o cambie la zona horaria.
 - Cambiar los días, el mínimo o los fallos perdonados vale desde hoy y no toca el historial.
 - Solo hay un temporizador a la vez. Empezar otro guarda antes el que estaba en marcha.
+
+## Cómo se calculan los niveles
+
+Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, también el anterior a esta función. Corregir un día pasado puede subir o bajar un nivel, o quitar un logro.
+
+| Qué | Experiencia |
+| --- | --- |
+| Cada minuto registrado en una actividad | 1 |
+| Un día cumplido | 20 |
+| Ese día, si tocaba | 1 más por cada día de racha, hasta 10 |
+| Misión de días | 10 por cada día que pide |
+| Misión de minutos | 1 por cada 5 minutos que pide |
+
+- Pasar al nivel 2 cuesta 100, y cada nivel siguiente cuesta 50 más que el anterior.
+- Cambiar o quitar una misión vale desde esta semana. Las semanas anteriores conservan su premio.
+- Lo hecho después de la fecha límite de un logro no cuenta.
+- Borrar una actividad borra también su experiencia, sus misiones y sus logros.
 
 ## Requisitos
 

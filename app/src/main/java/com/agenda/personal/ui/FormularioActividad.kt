@@ -210,16 +210,17 @@ fun FormularioActividad(
 private fun enCampo(numero: Int?): String = numero?.takeIf { it > 0 }?.toString().orEmpty()
 
 @Composable
-private fun Numero(
+internal fun Numero(
     valor: String,
     etiqueta: Int,
     ayuda: String,
     error: Boolean = false,
+    digitos: Int = 3,
     alCambiar: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = valor,
-        onValueChange = { alCambiar(it.filter(Char::isDigit).take(3)) },
+        onValueChange = { alCambiar(it.filter(Char::isDigit).take(digitos)) },
         label = { Text(stringResource(etiqueta)) },
         supportingText = { Text(ayuda) },
         isError = error,

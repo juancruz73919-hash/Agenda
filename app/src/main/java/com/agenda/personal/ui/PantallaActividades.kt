@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.agenda.personal.CompletionRate
 import com.agenda.personal.ControlAvisos
+import com.agenda.personal.Nivel
 import com.agenda.personal.R
 import com.agenda.personal.Ritmo
 import com.agenda.personal.StreakStats
@@ -68,6 +69,7 @@ private class Resumen(
     val actividad: Actividad,
     val registroHoy: ActivityLog,
     val rachas: StreakStats,
+    val nivel: Nivel,
     hoy: LocalDate,
 ) {
     private val regla = actividad.reglaDe(hoy)
@@ -82,6 +84,7 @@ fun PantallaActividades(
     almacen: AlmacenActividades,
     avisos: ControlAvisos,
     actividades: List<Actividad>,
+    niveles: Map<Long, Nivel>,
     enMarcha: Long?,
     abierta: Long?,
     alAbrir: (Long?) -> Unit,
@@ -118,6 +121,7 @@ fun PantallaActividades(
         DetalleActividad(
             actividad = detalle,
             registros = registros[detalle.id].orEmpty(),
+            nivel = niveles.getValue(detalle.id),
             hoy = hoy,
             enMarcha = detalle.id == enMarcha,
             ritmo = ritmo,
@@ -129,11 +133,11 @@ fun PantallaActividades(
             alCerrar = { alAbrir(null) },
         )
     } else {
-        val resumenes = remember(actividades, registros, hoy) {
+        val resumenes = remember(actividades, registros, niveles, hoy) {
             actividades.map { actividad ->
                 val suyos = registros[actividad.id].orEmpty()
                 val deHoy = suyos.find { it.dia == hoy } ?: ActivityLog(hoy)
-                Resumen(actividad, deHoy, actividad.rachas(suyos, hoy), hoy)
+                Resumen(actividad, deHoy, actividad.rachas(suyos, hoy), niveles.getValue(actividad.id), hoy)
             }
         }
         Lista(
@@ -258,12 +262,21 @@ private fun Tarjeta(
                     .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
-                    actividad.nombre,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        actividad.nombre,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(R.string.nivel, resumen.nivel.numero),
+                        Modifier.padding(start = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 LineaRacha(resumen.rachas)
                 val estado = when {
                     resumen.registroHoy.totalSegundos > 0 ->

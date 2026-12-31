@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 5) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 6) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -16,6 +16,7 @@ class BaseDatos(contexto: Context) :
         crearAvisos(db)
         crearFinanzas(db)
         crearLineaDeTiempo(db)
+        crearLogros(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
@@ -24,6 +25,7 @@ class BaseDatos(contexto: Context) :
         if (anterior < 3) crearAvisos(db)
         if (anterior < 4) crearFinanzas(db)
         if (anterior < 5) crearLineaDeTiempo(db)
+        if (anterior < 6) crearLogros(db)
     }
 
     /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */
@@ -160,6 +162,48 @@ class BaseDatos(contexto: Context) :
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX registros_tiempo_dia ON registros_tiempo (dia)")
+    }
+
+    /** Las metas de la persona. La experiencia, los niveles y lo conseguido se calculan, no se guardan. */
+    private fun crearLogros(db: SQLiteDatabase) {
+        // Cambiar una misión cierra su fila y abre otra: así un cambio no reescribe el pasado.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS misiones (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                actividad_id INTEGER NOT NULL REFERENCES actividades(id) ON DELETE CASCADE,
+                medida TEXT NOT NULL,
+                cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+                desde INTEGER NOT NULL,
+                hasta INTEGER
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS logros (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL,
+                medida TEXT NOT NULL,
+                actividad_id INTEGER REFERENCES actividades(id) ON DELETE CASCADE,
+                cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+                unidad TEXT NOT NULL,
+                desde INTEGER,
+                hasta INTEGER
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS avances (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                logro_id INTEGER NOT NULL REFERENCES logros(id) ON DELETE CASCADE,
+                dia INTEGER NOT NULL,
+                cantidad INTEGER NOT NULL CHECK (cantidad > 0)
+            )
+            """.trimIndent(),
+        )
     }
 
     private fun crearFinanzas(db: SQLiteDatabase) {

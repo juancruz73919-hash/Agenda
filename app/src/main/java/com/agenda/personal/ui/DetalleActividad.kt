@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.EstadoDia
+import com.agenda.personal.Nivel
 import com.agenda.personal.R
 import com.agenda.personal.Ritmo
 import com.agenda.personal.datos.Actividad
@@ -75,6 +76,7 @@ import java.time.LocalDate
 fun DetalleActividad(
     actividad: Actividad,
     registros: List<ActivityLog>,
+    nivel: Nivel,
     hoy: LocalDate,
     enMarcha: Boolean,
     ritmo: Ritmo,
@@ -134,6 +136,7 @@ fun DetalleActividad(
                     }
                 }
             }
+            Tarjeta { AvanceNivel(stringResource(R.string.nivel, nivel.numero), nivel, actividad.color.borde) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Cifra(R.string.racha_actual, enDias(rachas.currentStreak), Modifier.weight(1f))
                 Cifra(R.string.mejor_racha, enDias(rachas.bestStreak), Modifier.weight(1f))

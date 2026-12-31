@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -33,6 +34,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
+import com.agenda.personal.Novedad
+import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.Ritmo
 import com.agenda.personal.datos.Actividad
@@ -41,9 +44,12 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
+import com.agenda.personal.novedadesDesde
+import com.agenda.personal.recompensa
 import kotlinx.coroutines.launch
 
 private enum class Pestana(val nombre: Int, val icono: Int) {
@@ -51,6 +57,7 @@ private enum class Pestana(val nombre: Int, val icono: Int) {
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
+    MAS(R.string.mas, R.drawable.ic_secciones),
 }
 
 /** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
@@ -60,6 +67,7 @@ fun PantallaPrincipal(
     almacen: AlmacenActividades,
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
+    logros: AlmacenLogros,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
@@ -80,6 +88,10 @@ fun PantallaPrincipal(
     }
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
+    val hoy = fechaActual()
+    val progreso = remember(almacen.version, logros.version, hoy) {
+        Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
+    }
     val activo = control.activo
     val enMarcha = actividades.find { it.id == control.actividadId }
 
@@ -87,6 +99,26 @@ fun PantallaPrincipal(
     val alcance = rememberCoroutineScope()
     val recursos = LocalResources.current
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // Celebra lo que se alcanza mientras la app está abierta, venga de la pantalla que venga.
+    var progresoVisto by remember { mutableStateOf(progreso) }
+    LaunchedEffect(progreso) {
+        val novedades = progreso.novedadesDesde(progresoVisto)
+        progresoVisto = progreso
+        if (novedades.isEmpty()) return@LaunchedEffect
+        val nombres = actividades.associate { it.id to it.nombre }
+        val texto = novedades.joinToString("\n") {
+            when (it) {
+                is Novedad.SubioActividad ->
+                    recursos.getString(R.string.subio_actividad, nombres[it.actividadId], it.nivel)
+                is Novedad.SubioGeneral -> recursos.getString(R.string.subio_general, it.nivel)
+                is Novedad.MisionCumplida -> recursos.getString(
+                    R.string.aviso_mision, nombres[it.mision.actividadId], it.mision.recompensa,
+                )
+                is Novedad.LogroConseguido -> recursos.getString(R.string.aviso_logro, it.logro.nombre)
+            }
+        }
+        alcance.launch { mensajes.showSnackbar(texto) }
+    }
     // La actividad, y cómo empezarla, que espera a que se confirme el cierre de la que está en marcha.
     var enEspera by remember { mutableStateOf<Pair<Actividad, () -> Unit>?>(null) }
 
@@ -147,7 +179,15 @@ fun PantallaPrincipal(
                                 enAvisos = false
                             },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
-                            label = { Text(stringResource(opcion.nombre)) },
+                            // Con cinco pestañas, "Actividades" no cabe al tamaño normal en un celular angosto.
+                            label = {
+                                Text(
+                                    stringResource(opcion.nombre),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
                         )
                     }
                 }
@@ -202,6 +242,7 @@ fun PantallaPrincipal(
                         almacen = almacen,
                         avisos = avisos,
                         actividades = actividades,
+                        niveles = progreso.niveles,
                         enMarcha = enMarcha?.id,
                         abierta = actividadAbierta,
                         alAbrir = { actividadAbierta = it },
@@ -213,6 +254,17 @@ fun PantallaPrincipal(
                         campana = campana,
                     )
                     Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
+                    Pestana.MAS -> PantallaMas(
+                        almacen = logros,
+                        actividades = actividades,
+                        progreso = progreso,
+                        hoy = hoy,
+                        alAbrirActividad = {
+                            actividadAbierta = it
+                            pestana = Pestana.ACTIVIDADES
+                        },
+                        campana = campana,
+                    )
                 }
             }
         }
