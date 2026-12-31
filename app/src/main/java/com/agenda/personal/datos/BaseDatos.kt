@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 14) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 15) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -18,6 +18,7 @@ class BaseDatos(contexto: Context) :
         crearLineaDeTiempo(db)
         crearLogros(db)
         crearConocimiento(db)
+        crearIdiomas(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
@@ -28,6 +29,7 @@ class BaseDatos(contexto: Context) :
         if (anterior < 5) crearLineaDeTiempo(db)
         if (anterior < 6) crearLogros(db)
         if (anterior < 10) crearConocimiento(db)
+        if (anterior < 15) crearIdiomas(db)
     }
 
     /**
@@ -43,6 +45,42 @@ class BaseDatos(contexto: Context) :
         crearRutinas(db)
         crearAhorroYDeudas(db)
         crearListas(db)
+    }
+
+    /** Las tarjetas y los temas de cada idioma. Las palabras iniciales entran una sola vez, así que se pueden borrar. */
+    private fun crearIdiomas(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE tarjetas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                idioma TEXT NOT NULL,
+                palabra TEXT NOT NULL COLLATE NOCASE,
+                significado TEXT NOT NULL,
+                aciertos INTEGER NOT NULL DEFAULT 0,
+                fallos INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (idioma, palabra)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE temas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                idioma TEXT NOT NULL,
+                titulo TEXT NOT NULL,
+                descripcion TEXT NOT NULL,
+                reglas TEXT NOT NULL,
+                ejemplo1 TEXT NOT NULL,
+                ejemplo2 TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        PALABRAS_INICIALES.forEach { (palabra, significado) ->
+            db.execSQL(
+                "INSERT INTO tarjetas (idioma, palabra, significado) VALUES (?, ?, ?)",
+                arrayOf(Idioma.INGLES.name, palabra, significado),
+            )
+        }
     }
 
     /** Las rutinas y sus eventos, que no tienen fecha: al insertarlas se copian a la tabla eventos. */

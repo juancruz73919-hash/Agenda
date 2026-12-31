@@ -69,6 +69,7 @@ class ActualizarDesdeParalelasTest {
                 eventos.guardar(Evento(titulo = "Yoga", fecha = dia, inicio = 0, fin = 60))
                 llenar()
             }
+            base.writableDatabase.volverALaVersion(14)
             faltan.forEach { base.writableDatabase.execSQL("DROP TABLE $it") }
             base.writableDatabase.version = version
         }

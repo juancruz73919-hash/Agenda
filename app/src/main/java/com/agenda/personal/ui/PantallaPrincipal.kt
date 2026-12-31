@@ -51,6 +51,7 @@ import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenIdiomas
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
@@ -101,6 +102,7 @@ fun PantallaPrincipal(
     universidad: AlmacenUniversidad,
     rutinas: AlmacenRutinas,
     listas: AlmacenListas,
+    idiomas: AlmacenIdiomas,
     cuentas: AlmacenCuentas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
@@ -445,6 +447,8 @@ fun PantallaPrincipal(
                             resumenRutinas = { ResumenRutinas(susRutinas) },
                             listas = { alCerrar -> PantallaListas(listas, alCerrar) },
                             resumenListas = { ResumenListas(listas) },
+                            idiomas = { alCerrar -> PantallaIdiomas(idiomas, alCerrar) },
+                            resumenIdiomas = { ResumenIdiomas(idiomas) },
                             conocimiento = { alCerrar ->
                                 PantallaConocimiento(conocimiento, bloqueo, notas, campana, alCerrar)
                             },

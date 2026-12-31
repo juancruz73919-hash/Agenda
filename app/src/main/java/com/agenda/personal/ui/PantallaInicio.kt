@@ -81,6 +81,7 @@ enum class Modulo(
     SEMANA(R.string.resumen_semanal, R.drawable.ic_semana),
     ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas),
     UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad),
+    IDIOMAS(R.string.idiomas, R.drawable.ic_idioma),
     NIVELES(R.string.niveles, R.drawable.ic_nivel),
     MISIONES(R.string.misiones, R.drawable.ic_mision),
     LOGROS(R.string.logros, R.drawable.ic_logro),
@@ -124,6 +125,8 @@ fun PantallaInicio(
     resumenRutinas: @Composable () -> Unit,
     listas: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenListas: @Composable () -> Unit,
+    idiomas: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenIdiomas: @Composable () -> Unit,
     conocimiento: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenConocimiento: @Composable () -> Unit,
     bienestarAbierto: Boolean,
@@ -168,6 +171,7 @@ fun PantallaInicio(
         )
         Modulo.RUTINAS -> rutinas(volver)
         Modulo.LISTAS -> listas(volver)
+        Modulo.IDIOMAS -> idiomas(volver)
         Modulo.CONOCIMIENTO -> conocimiento(volver)
         Modulo.BIENESTAR -> bienestar {
             alAbrirBienestar(false)
@@ -232,6 +236,7 @@ fun PantallaInicio(
                         Modulo.PROYECTOS -> ResumenProyectos(proyectos)
                         Modulo.RUTINAS -> resumenRutinas()
                         Modulo.LISTAS -> resumenListas()
+                        Modulo.IDIOMAS -> resumenIdiomas()
                         Modulo.CONOCIMIENTO -> resumenConocimiento()
                         Modulo.BIENESTAR -> resumenBienestar()
                         Modulo.SEMANA -> resumenSemana()
