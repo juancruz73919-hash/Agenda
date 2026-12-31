@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.agenda.personal.datos.ColorEvento
 
 private val colores = darkColorScheme(
@@ -11,6 +12,9 @@ private val colores = darkColorScheme(
     onPrimary = Color(0xFF0B2239),
     primaryContainer = Color(0xFF1D4467),
     onPrimaryContainer = Color(0xFFD5E8FA),
+    secondaryContainer = Color(0xFF1D4467),
+    onSecondaryContainer = Color(0xFFD5E8FA),
+    secondary = Color(0xFF8AB8E6),
     background = Color(0xFF101215),
     onBackground = Color(0xFFE3E5E8),
     surface = Color(0xFF101215),
@@ -33,6 +37,13 @@ val ColorEvento.fondo: Color
         ColorEvento.LAVANDA -> Color(0xFF575A9C)
         ColorEvento.VERDE -> Color(0xFF17663F)
     }
+
+/** El mismo tono, más claro, para contornos finos sobre el fondo oscuro. */
+val ColorEvento.borde: Color
+    get() = lerp(fondo, Color.White, 0.3f)
+
+/** La llama de las rachas. */
+val colorRacha = Color(0xFFF2A65A)
 
 /** Tema de la app: siempre oscuro, sin importar el modo del celular. */
 @Composable

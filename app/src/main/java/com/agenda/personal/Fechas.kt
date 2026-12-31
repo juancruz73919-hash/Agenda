@@ -24,6 +24,14 @@ fun LocalDate.mesCorto(): String = "${meses[monthValue - 1]} $year"
 /** Día de la semana abreviado, por ejemplo "MIÉ". */
 fun LocalDate.diaCorto(): String = diasCortos[dayOfWeek.value - 1]
 
+private val inicialesDias = listOf("L", "M", "X", "J", "V", "S", "D")
+
+/** Inicial del día, por ejemplo "X" para el miércoles. */
+fun DayOfWeek.inicial(): String = inicialesDias[value - 1]
+
+/** Los días en el orden de la semana de la app, que empieza en domingo. */
+val diasDeLaSemana: List<DayOfWeek> = List(7) { DayOfWeek.SUNDAY.plus(it.toLong()) }
+
 /** El domingo con el que empieza la semana de esta fecha. */
 fun LocalDate.inicioDeSemana(): LocalDate =
     with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
@@ -35,6 +43,25 @@ fun horaCorta(minuto: Int): String = horaSinSufijo(minuto) + sufijo(minuto)
 fun rangoCorto(inicio: Int, fin: Int): String {
     val primera = if (sufijo(inicio) == sufijo(fin)) horaSinSufijo(inicio) else horaCorta(inicio)
     return "$primera – ${horaCorta(fin)}"
+}
+
+/** Tiempo de un reloj en marcha, por ejemplo "25:03" o "1:05:03". */
+fun formatoReloj(segundos: Long): String {
+    fun dos(n: Long) = n.toString().padStart(2, '0')
+    val horas = segundos / 3600
+    val resto = "${segundos / 60 % 60}".let { if (horas > 0) it.padStart(2, '0') else it }
+    return (if (horas > 0) "$horas:" else "") + "$resto:${dos(segundos % 60)}"
+}
+
+/** Duración para leer, por ejemplo "40 s", "25 min" o "1 h 5 min". */
+fun duracionCorta(segundos: Long): String {
+    val minutos = segundos / 60
+    return when {
+        segundos < 60 -> "$segundos s"
+        minutos < 60 -> "$minutos min"
+        minutos % 60 == 0L -> "${minutos / 60} h"
+        else -> "${minutos / 60} h ${minutos % 60} min"
+    }
 }
 
 private fun sufijo(minuto: Int) = if (minuto / 60 % 24 < 12) "am" else "pm"

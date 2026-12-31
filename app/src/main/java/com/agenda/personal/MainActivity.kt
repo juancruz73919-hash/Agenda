@@ -6,26 +6,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.ui.AgendaTheme
-import com.agenda.personal.ui.PantallaAgenda
+import com.agenda.personal.ui.PantallaPrincipal
 
 class MainActivity : ComponentActivity() {
-    private val almacen by lazy { AlmacenEventos(this) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val barras = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barras, navigationBarStyle = barras)
+        val app = application as AgendaApp
         setContent {
             AgendaTheme {
-                PantallaAgenda(almacen)
+                PantallaPrincipal(app.eventos, app.actividades, app.temporizador)
             }
         }
-    }
-
-    override fun onDestroy() {
-        almacen.close()
-        super.onDestroy()
     }
 }

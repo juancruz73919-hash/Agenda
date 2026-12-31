@@ -6,7 +6,29 @@ Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un b
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
 - Desliza hacia los lados, o usa las flechas, para cambiar de semana.
-- Los eventos se guardan solo en el celular. Todavía no hay recordatorios.
+- Los datos se guardan solo en el celular. Todavía no hay recordatorios de eventos.
+
+La pestaña **Actividades** es para lo que haces ciertos días sin hora fija, como correr o estudiar:
+
+- El botón de iniciar abre un cronómetro, o una cuenta regresiva con aviso final si la actividad tiene duración. Sigue corriendo aunque cierres la app o reinicies el celular.
+- La llama es la racha, y al lado va el cumplimiento del mes. Toca la tarjeta para ver el historial y corregir días pasados.
+
+## Cómo se calculan las rachas
+
+Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que corregir un día pasado actualiza todo.
+
+| Día | Racha | Porcentaje |
+| --- | --- | --- |
+| Tocaba y se hizo (a mano o con una sesión que llega al mínimo) | Suma 1 | Cuenta como hecho |
+| No tocaba, aunque se haga | Igual | No cuenta |
+| Marcado como descanso | Igual | No cuenta |
+| Hoy, mientras falte | Igual | No cuenta |
+| Fallo perdonado (uno cada tantos días) | Igual | Cuenta como fallo |
+| Fallo | Vuelve a 0 | Cuenta como fallo |
+
+- Una sesión pertenece al día en que empezó, aunque pase de medianoche o cambie la zona horaria.
+- Cambiar los días, el mínimo o los fallos perdonados vale desde hoy y no toca el historial.
+- Solo hay un temporizador a la vez. Empezar otro guarda antes el que estaba en marcha.
 
 ## Requisitos
 
