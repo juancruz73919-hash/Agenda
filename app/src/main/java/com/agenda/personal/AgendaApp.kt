@@ -7,6 +7,7 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
+import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
@@ -30,6 +31,7 @@ class AgendaApp : Application() {
     val logros by lazy { AlmacenLogros(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
+    val cuentas by lazy { AlmacenCuentas(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bienestar by lazy { AlmacenBienestar(BaseBienestar(this), Adjuntos(this, "comidas")) }
     val bloqueo by lazy { Bloqueo(this) }
@@ -56,6 +58,7 @@ class AgendaApp : Application() {
             enMarcha = { temporizador.actividadId },
             ocultarMontos = { bloqueo.activo },
             bienestar = RecordatoriosBienestar(bienestar, ::hizoEjercicio),
+            cuentas = cuentas,
         )
     }
     val widgets by lazy { Widgets(this) }

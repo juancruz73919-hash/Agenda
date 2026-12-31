@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 10) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 11) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -39,6 +39,32 @@ class BaseDatos(contexto: Context) :
         crearProyectos(db)
         crearPresupuestos(db)
         crearUniversidad(db)
+        crearCuentas(db)
+    }
+
+    /** Las cuentas regresivas. Lo que falta se calcula, no se guarda. */
+    private fun crearCuentas(db: SQLiteDatabase) {
+        // La de un evento no repite sus datos: se leen de él, y al borrarlo se va con él.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cuentas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                evento_id INTEGER UNIQUE REFERENCES eventos(id) ON DELETE CASCADE,
+                titulo TEXT,
+                fecha INTEGER,
+                minuto INTEGER,
+                color TEXT,
+                tipo TEXT NOT NULL,
+                anual INTEGER NOT NULL DEFAULT 0,
+                destacada INTEGER NOT NULL DEFAULT 0,
+                desde INTEGER NOT NULL,
+                avisar INTEGER NOT NULL,
+                dias_aviso TEXT NOT NULL,
+                minuto_aviso INTEGER NOT NULL,
+                CHECK (evento_id IS NOT NULL OR (titulo IS NOT NULL AND fecha IS NOT NULL AND color IS NOT NULL))
+            )
+            """.trimIndent(),
+        )
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */

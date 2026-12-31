@@ -3,6 +3,7 @@ package com.agenda.personal.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +64,7 @@ fun PantallaAgenda(
     anticipacionInicial: Int,
     pedirPermiso: () -> Unit,
     campana: @Composable () -> Unit,
+    franja: @Composable () -> Unit = {},
 ) {
     var ahora by remember { mutableStateOf(LocalDateTime.now()) }
     val hoy = ahora.toLocalDate()
@@ -120,14 +122,17 @@ fun PantallaAgenda(
 
     Scaffold(
         topBar = {
-            Barra(
-                dia = dia,
-                vista = vista,
-                alIrAHoy = { dia = hoy },
-                alMover = { mover(it) },
-                alElegirVista = { vista = it },
-                campana = campana,
-            )
+            Column {
+                Barra(
+                    dia = dia,
+                    vista = vista,
+                    alIrAHoy = { dia = hoy },
+                    alMover = { mover(it) },
+                    alElegirVista = { vista = it },
+                    campana = campana,
+                )
+                franja()
+            }
         },
         floatingActionButton = {
             FloatingActionButton(

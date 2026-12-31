@@ -154,6 +154,7 @@ fun TipoAviso.icono(): Int = when (this) {
     TipoAviso.TEMPORIZADOR -> R.drawable.ic_temporizador
     TipoAviso.PAGO -> R.drawable.ic_finanzas
     TipoAviso.BIENESTAR -> R.drawable.ic_bienestar
+    TipoAviso.CUENTA -> R.drawable.ic_cuenta
 }
 
 private fun TipoAviso.canal(): Int = when (this) {
@@ -163,4 +164,5 @@ private fun TipoAviso.canal(): Int = when (this) {
     TipoAviso.TEMPORIZADOR -> R.string.canal_temporizador
     TipoAviso.PAGO -> R.string.canal_pagos
     TipoAviso.BIENESTAR -> R.string.canal_bienestar
+    TipoAviso.CUENTA -> R.string.canal_cuentas
 }

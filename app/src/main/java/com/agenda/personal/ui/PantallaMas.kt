@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.Cuentas
 import com.agenda.personal.EstadoProyecto
 import com.agenda.personal.Estadisticas
 import com.agenda.personal.Nivel
@@ -58,6 +59,8 @@ fun PantallaMas(
     proyectos: List<EstadoProyecto>,
     proyectoAbierto: Long?,
     alAbrirProyecto: (Long?) -> Unit,
+    cuentas: Cuentas,
+    alAbrirCuentas: () -> Unit,
     bloqueo: Bloqueo,
     actividades: List<Actividad>,
     progreso: Progreso,
@@ -120,6 +123,7 @@ fun PantallaMas(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Entrada(R.drawable.ic_cuenta, R.string.cuentas, alAbrirCuentas) { ResumenCuentas(cuentas) }
                 Entrada(R.drawable.ic_proyecto, R.string.proyectos, { modulo = Modulo.PROYECTOS }) {
                     Nota(
                         if (proyectos.isEmpty()) {

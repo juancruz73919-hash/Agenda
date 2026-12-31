@@ -5,6 +5,7 @@ Agenda de uso personal para Android, hecha con Kotlin y Jetpack Compose.
 Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
+- Arriba van los días que faltan para lo que esperas. Tócalos para ver todas tus cuentas regresivas.
 - Desliza hacia los lados, o usa las flechas, para cambiar de semana.
 - Los datos se guardan solo en el celular.
 
@@ -34,6 +35,7 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 
 La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
 
+- **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
@@ -49,9 +51,10 @@ La **campana** reúne el historial de notificaciones, todas las alarmas y los aj
 
 ## Widgets
 
-Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets** y busca **Agenda**. Los dos cambian de tamaño.
+Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets** y busca **Agenda**. Todos cambian de tamaño.
 
 - **Mi día:** lo de hoy, primero lo que falta. El botón de una actividad inicia su temporizador ahí mismo. Tocar el resto abre Mi día.
+- **Cuenta regresiva:** los días que faltan para la destacada o, si no hay, la más cercana. Más alto, muestra también las que siguen.
 - **Temporizador:** tus actividades para iniciar una. En marcha muestra el reloj, con pausar y terminar.
 
 `Widgets.kt` los dibuja al salir de la app, con cada paso del temporizador, cuando empieza o termina un evento y a medianoche. El reloj lo mueve Android, así que no gasta batería despertando la app. Con una actividad en marcha no se puede iniciar otra desde un widget: primero hay que terminarla.
@@ -60,6 +63,7 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 
 - **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.
 - **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
+- **Cuenta regresiva:** avisa los días que elijas: 30, 7, 3 o 1 antes, y el mismo día. Al principio, 7, 1 y el mismo día, a las 9am.
 - **Pago fijo:** avisa a la hora que elijas, el mismo día del cobro o hasta 7 días antes, si aún no lo has registrado.
 - **Bienestar:** beber agua cada cierto tiempo, y registrar el sueño, el ejercicio o una comida. Todos están apagados al principio. No suenan si ese día ya registraste lo que toca o llegaste al objetivo de agua.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
@@ -69,6 +73,14 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
 - Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado, la actividad es de hoy o el cobro no ha pasado.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Cuenta regresiva
+
+`CuentaRegresiva.kt` calcula lo que falta y `AlmacenCuentas.kt` guarda las cuentas. Para mostrarlas en otra pantalla: `cuentas.todas().estados(hoy)`, que da la `principal`, las `proximas` y las `pasadas`.
+
+- Se cuentan días del calendario: algo de mañana a las 7am es "Mañana", aunque falten pocas horas. El mismo día se muestran las horas.
+- La de un evento lee de él su nombre, fecha y color. Mover el evento la mueve y borrarlo la borra; borrar la cuenta deja el evento.
+- Un 29 de febrero que se repite cada año cae el 28 en los años que no lo tienen.
 
 ## Límites y pagos fijos
 

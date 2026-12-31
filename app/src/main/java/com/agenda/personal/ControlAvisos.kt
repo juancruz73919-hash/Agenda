@@ -5,10 +5,12 @@ import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.ClaveAviso
+import com.agenda.personal.datos.Cuenta
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.PagoFijo
@@ -48,6 +50,7 @@ class ControlAvisos(
     private val reloj: () -> Instant = Instant::now,
     private val zona: () -> ZoneId = ZoneId::systemDefault,
     private val bienestar: RecordatoriosBienestar? = null,
+    private val cuentas: AlmacenCuentas? = null,
 ) {
     /**
      * Muestra lo que venció desde la última revisión y programa lo siguiente. Se puede llamar las
@@ -66,7 +69,7 @@ class ControlAvisos(
     }
 
     /**
-     * Hace un [cambio] en eventos, actividades, pagos fijos, recordatorios o ajustes y reprograma. Lo que ya había pasado antes
+     * Hace un [cambio] en eventos, actividades, pagos fijos, cuentas regresivas, recordatorios o ajustes y reprograma. Lo que ya había pasado antes
      * del cambio no avisa: poner a las 8pm una alarma de las 7am empieza a contar mañana.
      */
     fun <T> cambiar(cambio: () -> T): T {
@@ -124,7 +127,13 @@ class ControlAvisos(
                 ?.takeUnless { bienestar?.cumplido(recordatorio.tipo, hoy) == true }
                 ?.let { recordar(recordatorio.tipo, it) }
         }
-        return deEventos + deActividades + deResumen + deCobros + deBienestar
+        // Si se pasaron varios avisos de una cuenta solo sale el último, que dice lo que falta hoy.
+        val deCuentas = cuentas?.todas().orEmpty().mapNotNull { cuenta ->
+            cuenta.momentosDeAviso(hoy)
+                .lastOrNull { (dia, momento) -> vencio(momento) && cuenta.empieza(dia).let { it == null || ahora < it } }
+                ?.let { (dia, momento) -> Aviso(TipoAviso.CUENTA, cuenta.id, momento, cuenta.titulo, falta(cuenta, dia, hoy)) }
+        }
+        return deEventos + deActividades + deResumen + deCobros + deBienestar + deCuentas
     }
 
     /** Los pagos con aviso y sus cobros sin resolver desde [hoy], cada uno con el momento de avisar. */
@@ -172,7 +181,10 @@ class ControlAvisos(
                 recordatorio.momentos(dia).firstOrNull { falta(TipoAviso.BIENESTAR, recordatorio.tipo.codigo, it) }
             }
         }
-        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros + deBienestar).minOrNull()
+        val deCuentas = cuentas?.todas().orEmpty().mapNotNull { cuenta ->
+            cuenta.momentosDeAviso(hoy).map { it.second }.firstOrNull { falta(TipoAviso.CUENTA, cuenta.id, it) }
+        }
+        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros + deBienestar + deCuentas).minOrNull()
     }
 
     private fun Recordatorio.momentos(dia: LocalDate) = minutos(dia).map { dia.atStartOfDay().plusMinutes(it.toLong()) }
@@ -202,6 +214,16 @@ class ControlAvisos(
             else -> recursos.getString(R.string.se_cobra_el, cobro.enEspanol().lowercase())
         }
         return "${finanzas.moneda.formato(pago.centavos)}$SEPARADOR_MONTO$dia"
+    }
+
+    private fun falta(cuenta: Cuenta, dia: LocalDate, hoy: LocalDate): String {
+        val estado = EstadoCuenta(cuenta, dia, hoy)
+        val hora = cuenta.minuto?.let { ", ${horaCorta(it)}" }.orEmpty()
+        return when (estado.faltan) {
+            0 -> recursos.getString(R.string.cuenta_es_hoy) + hora
+            1 -> recursos.getString(R.string.cuenta_es_manana) + hora
+            else -> recursos.getString(R.string.cuenta_faltan, recursos.cuantoFalta(estado.faltan), estado.cuando())
+        }
     }
 
     private fun cuando(evento: Evento, hoy: LocalDate): String {

@@ -21,6 +21,10 @@ class AlmacenEventos(private val base: BaseDatos) {
     fun conAlarma(desde: LocalDate): List<Evento> =
         leer("fecha >= ${desde.toEpochDay()} AND alarma_min IS NOT NULL")
 
+    fun desde(dia: LocalDate): List<Evento> = leer("fecha >= ${dia.toEpochDay()}")
+
+    fun conId(id: Long): Evento? = leer("id = $id").singleOrNull()
+
     /** Los que son la fecha de una evaluación de la universidad. */
     fun deEvaluaciones(): List<Evento> = leer("id IN (SELECT evento_id FROM evaluaciones)")
 
@@ -30,6 +34,7 @@ class AlmacenEventos(private val base: BaseDatos) {
             arrayOf(
                 "id", "titulo", "fecha", "inicio", "fin", "todo_el_dia", "color", "notas",
                 "alarma_min", "alarma_activa", "categoria", "omitido",
+                "id IN (SELECT evento_id FROM cuentas)",
             ),
             condicion,
             null, null, null, "fecha, inicio, id",
@@ -49,6 +54,7 @@ class AlmacenEventos(private val base: BaseDatos) {
                             alarma = c.alarma(8),
                             categoria = c.categoria(10),
                             omitido = c.getInt(11) != 0,
+                            cuentaRegresiva = c.getInt(12) != 0,
                         ),
                     )
                 }
@@ -97,6 +103,25 @@ class AlmacenEventos(private val base: BaseDatos) {
     fun marcarOmitido(id: Long, omitido: Boolean) {
         val fila = ContentValues().apply { put("omitido", if (omitido) 1 else 0) }
         base.writableDatabase.update("eventos", fila, "id = $id", null)
+        version++
+    }
+
+    /** Empieza o deja de contar los días que faltan para el evento. Si ya se contaban, no cambia nada. */
+    fun contarDias(id: Long, contar: Boolean, hoy: LocalDate = LocalDate.now()) {
+        val db = base.writableDatabase
+        if (contar) {
+            val esExamen = "EXISTS (SELECT 1 FROM evaluaciones WHERE evento_id = $id)"
+            val inicial = Cuenta(titulo = "", fecha = hoy, desde = hoy)
+            db.execSQL(
+                """
+                INSERT OR IGNORE INTO cuentas (evento_id, tipo, desde, avisar, dias_aviso, minuto_aviso)
+                VALUES ($id, CASE WHEN $esExamen THEN '${TipoCuenta.EXAMEN}' ELSE '${TipoCuenta.OTRO}' END,
+                    ${hoy.toEpochDay()}, 1, '${inicial.diasDeAviso.joinToString(",")}', ${inicial.minutoDeAviso})
+                """.trimIndent(),
+            )
+        } else {
+            db.delete("cuentas", "evento_id = $id", null)
+        }
         version++
     }
 

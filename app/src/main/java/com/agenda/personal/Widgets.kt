@@ -16,6 +16,7 @@ import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.ui.Pestana
 import com.agenda.personal.ui.borde
 import java.time.Duration
@@ -36,6 +37,7 @@ private const val ACCION_ACTUALIZAR = "com.agenda.personal.widget.ACTUALIZAR"
 // Las medidas de los layouts, en dp, para saber cuántas filas caben.
 private const val ALTO_FILA = 44
 private const val ALTO_FIJO_DIA = 58 // Los márgenes y la fecha.
+private const val ALTO_FIJO_CUENTA = 100 // Los márgenes y la principal.
 private const val ALTO_FIJO_TEMPORIZADOR = 24
 private const val ALTO_MARCHA = 56
 private const val ALTO_MARCHA_GRANDE = 165
@@ -44,6 +46,9 @@ private const val ALTO_INICIAL = 180 // Si la pantalla de inicio no dice cuánto
 
 /** El widget con lo que hay para hoy. */
 class WidgetDia : ProveedorWidget()
+
+/** El widget con los días que faltan para lo que se espera. */
+class WidgetCuenta : ProveedorWidget()
 
 /** El widget para iniciar una actividad y ver cuánto lleva. */
 class WidgetTemporizador : ProveedorWidget()
@@ -72,7 +77,8 @@ class Widgets(private val app: AgendaApp) {
     fun actualizar() {
         val deDia = idsDe(WidgetDia::class.java)
         val deTemporizador = idsDe(WidgetTemporizador::class.java)
-        if (deDia.isEmpty() && deTemporizador.isEmpty()) {
+        val deCuentas = idsDe(WidgetCuenta::class.java)
+        if (deCuentas.isEmpty() && deDia.isEmpty() && deTemporizador.isEmpty()) {
             alarmas.cancel(alCambiar)
             return
         }
@@ -96,6 +102,10 @@ class Widgets(private val app: AgendaApp) {
         for (id in deDia) dibujar(id) { alto -> dia(resumen, elementos.resumen(), ahora, enMarcha, instante, alto) }
         for (id in deTemporizador) {
             dibujar(id) { alto -> temporizador(resumen.paraIniciar(actividades), enMarcha, instante, alto) }
+        }
+        if (deCuentas.isNotEmpty()) {
+            val cuentas = app.cuentas.todas().estados(hoy)
+            for (id in deCuentas) dibujar(id) { alto -> cuenta(cuentas, alto) }
         }
         alarmas.programarSinDespertar(resumen.proximoCambio.instante(ZoneId.systemDefault(), instante), alCambiar)
     }
@@ -135,6 +145,33 @@ class Widgets(private val app: AgendaApp) {
         val fijo = ALTO_FIJO_DIA + if (marcha != null) ALTO_MARCHA else 0
         filas(resumen.enOrden, alto - fijo) { fila(it, resumen, conBoton = enMarcha == null) }
         vacio(resumen.enOrden.isEmpty() && marcha == null, R.string.widget_dia_vacio)
+    }
+
+    /** La principal en grande y, si caben, las que siguen. */
+    private fun cuenta(cuentas: Cuentas, alto: Int) = vista(R.layout.widget_cuenta).apply {
+        setOnClickPendingIntent(android.R.id.background, abrirCuentas())
+        val principal = cuentas.principal
+        setViewVisibility(R.id.cabecera, if (principal == null) View.GONE else View.VISIBLE)
+        if (principal != null) {
+            val enNumero = principal.faltan > 1
+            setTextViewText(R.id.numero, if (enNumero) "${principal.faltan}" else app.resources.cuantoFalta(principal.faltan))
+            setTextColor(R.id.numero, principal.cuenta.color.borde.toArgb())
+            setTextViewText(R.id.unidad, app.resources.getQuantityString(R.plurals.dias_sin_numero, principal.faltan))
+            setViewVisibility(R.id.unidad, if (enNumero) View.VISIBLE else View.GONE)
+            setTextViewText(R.id.nombre, principal.cuenta.titulo)
+            setTextViewText(R.id.detalle, principal.cuando())
+        }
+        val siguientes = cuentas.enOrden.drop(1)
+        val libre = alto - ALTO_FIJO_CUENTA
+        filas(if (libre >= ALTO_FILA) siguientes else emptyList(), libre) {
+            fila(
+                it.cuenta.titulo,
+                "${app.resources.cuantoFalta(it.faltan)} · ${it.cuando()}",
+                it.cuenta.color,
+                atenuada = false,
+            )
+        }
+        vacio(principal == null, R.string.widget_cuenta_vacio)
     }
 
     private fun temporizador(actividades: List<Actividad>, enMarcha: Actividad?, instante: Instant, alto: Int): RemoteViews {
@@ -291,6 +328,17 @@ class Widgets(private val app: AgendaApp) {
             // Los extras no distinguen un PendingIntent de otro; la acción sí.
             .setAction("com.agenda.personal.ABRIR_${pestana.name}")
             .putExtra(EXTRA_PESTANA, pestana.name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Como al tocar uno de sus avisos. */
+    private fun abrirCuentas(): PendingIntent = PendingIntent.getActivity(
+        app,
+        0,
+        Intent(app, MainActivity::class.java)
+            .setAction("com.agenda.personal.ABRIR_CUENTAS")
+            .putExtra(EXTRA_TIPO, TipoAviso.CUENTA.name)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
