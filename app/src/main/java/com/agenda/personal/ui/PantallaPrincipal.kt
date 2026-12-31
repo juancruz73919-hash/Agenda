@@ -46,6 +46,7 @@ import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.novedadesDesde
@@ -68,6 +69,7 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    universidad: AlmacenUniversidad,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
@@ -264,6 +266,10 @@ fun PantallaPrincipal(
                             actividadAbierta = it
                             pestana = Pestana.ACTIVIDADES
                         },
+                        universidad = { alCerrar ->
+                            PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
+                        },
+                        resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
                         campana = campana,
                     )
                 }

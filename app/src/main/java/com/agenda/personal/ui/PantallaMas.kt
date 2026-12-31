@@ -44,7 +44,7 @@ import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
 import java.time.LocalDate
 
-private enum class Modulo { ESTADISTICAS, NIVELES, MISIONES, LOGROS }
+private enum class Modulo { ESTADISTICAS, NIVELES, MISIONES, LOGROS, UNIVERSIDAD }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +56,8 @@ fun PantallaMas(
     estadisticas: Estadisticas,
     hoy: LocalDate,
     alAbrirActividad: (Long) -> Unit,
+    universidad: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenUniversidad: @Composable () -> Unit,
     campana: @Composable () -> Unit,
 ) {
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
@@ -65,6 +67,7 @@ fun PantallaMas(
         Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
+        Modulo.UNIVERSIDAD -> universidad(volver)
         null -> Scaffold(
             topBar = {
                 TopAppBar(title = { Text(stringResource(R.string.mas)) }, actions = { campana() })
@@ -89,6 +92,9 @@ fun PantallaMas(
                             stringResource(R.string.estadisticas_resumen, enTiempo(semana.segundos), semana.completadas)
                         },
                     )
+                }
+                Entrada(R.drawable.ic_universidad, R.string.universidad, { modulo = Modulo.UNIVERSIDAD }) {
+                    resumenUniversidad()
                 }
                 Entrada(R.drawable.ic_nivel, R.string.niveles, { modulo = Modulo.NIVELES }) {
                     AvanceNivel(
