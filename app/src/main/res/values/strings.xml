@@ -131,7 +131,7 @@
     <string name="sin_avisos">Aquí quedan las notificaciones que recibes. Todavía no hay ninguna.</string>
     <string name="borrar_historial">Borrar historial</string>
     <string name="confirmar_borrar_historial">¿Borrar todo el historial de notificaciones?</string>
-    <string name="sin_alarmas">No hay alarmas. Actívalas al crear o editar un evento o una actividad.</string>
+    <string name="sin_alarmas">No hay alarmas. Actívalas al crear o editar un evento, una actividad o un pago fijo.</string>
     <string name="proximos_eventos">Próximos eventos</string>
     <string name="recibir_notificaciones">Recibir notificaciones</string>
     <string name="ayuda_recibir">Si las desactivas no sonará ninguna alarma, tampoco la del temporizador.</string>
@@ -268,7 +268,7 @@
     <string name="borrar_nombre">Borrar %1$s</string>
     <string name="categoria_repetida">Ya tienes una categoría con ese nombre.</string>
     <string name="confirmar_borrar_categoria">¿Borrar la categoría %1$s?</string>
-    <string name="pasan_a">Sus movimientos no se borran: pasan a %1$s.</string>
+    <string name="pasan_a">Sus movimientos y pagos fijos no se borran: pasan a %1$s. Si tiene un límite, se quita.</string>
     <string name="ingresos_y_gastos">Ingresos y gastos por mes</string>
     <string name="gastos_por_categoria">Gastos por categoría</string>
     <string name="evolucion_saldo">Evolución del saldo</string>
@@ -280,6 +280,55 @@
         <item quantity="one">%d movimiento</item>
         <item quantity="many">%d movimientos</item>
         <item quantity="other">%d movimientos</item>
+    </plurals>
+
+    <string name="plan">Plan</string>
+    <string name="limites">Límites del mes</string>
+    <string name="sin_limites">Pon cuánto quieres gastar como máximo cada mes en una categoría y aquí verás cuánto te queda.</string>
+    <string name="nuevo_limite">Nuevo límite</string>
+    <string name="editar_limite">Editar límite</string>
+    <string name="limite_mensual">Límite por mes</string>
+    <string name="ayuda_limite">Vale para todos los meses y vuelve a empezar el día 1. No impide registrar gastos: solo te avisa al escribirlos.</string>
+    <string name="todas_con_limite">Todas tus categorías ya tienen límite.</string>
+    <string name="te_quedan">Quedan %1$s</string>
+    <string name="te_pasaste">Te pasaste por %1$s</string>
+    <string name="gastado_de">%1$s de %2$s</string>
+    <string name="quedaria_del_limite">Quedarían %1$s del límite del mes.</string>
+    <string name="pasas_el_limite">Con este gasto te pasas del límite del mes por %1$s.</string>
+    <string name="pagos_fijos">Pagos fijos</string>
+    <string name="sin_pagos_fijos">Aquí van los gastos que se repiten, como el arriendo, los servicios o una suscripción. Te avisamos antes de cada cobro.</string>
+    <string name="nuevo_pago_fijo">Nuevo pago fijo</string>
+    <string name="editar_pago_fijo">Editar pago fijo</string>
+    <string name="ayuda_cantidad_pago">Si cambia cada vez, pon un valor aproximado. Lo corriges al registrar el pago.</string>
+    <string name="se_cobra_cada">Frecuencia</string>
+    <string name="semanal">Semanal</string>
+    <string name="mensual">Mensual</string>
+    <string name="bimestral">Cada 2 meses</string>
+    <string name="trimestral">Cada 3 meses</string>
+    <string name="anual">Anual</string>
+    <string name="proximo_cobro">Próximo cobro</string>
+    <string name="avisar_antes">Avisar antes del cobro</string>
+    <string name="el_mismo_dia">El mismo día</string>
+    <string name="hora_aviso">Hora del aviso</string>
+    <string name="falta_pagar">Falta pagar este mes: %1$s</string>
+    <string name="nada_por_pagar">No te falta pagar nada este mes.</string>
+    <string name="se_cobra_hoy">Se cobra hoy</string>
+    <string name="se_cobra_manana">Se cobra mañana</string>
+    <string name="se_cobra_el">Se cobra el %1$s</string>
+    <string name="vencio_el">Venció el %1$s</string>
+    <string name="registrar_pago">Registrar pago</string>
+    <string name="omitir">Omitir</string>
+    <string name="omitir_cobro">Omitir cobro</string>
+    <string name="confirmar_omitir">¿Omitir este cobro de %1$s?</string>
+    <string name="ayuda_omitir">El cobro del %1$s no se registrará como gasto y pasará al siguiente. No se puede deshacer.</string>
+    <string name="confirmar_borrar_pago">¿Borrar este pago fijo?</string>
+    <string name="pago_conserva_gastos">Los pagos que ya registraste se quedan en el historial.</string>
+    <string name="aviso_cobro_pasado">Ese aviso ya pasó para el próximo cobro. Sonará desde el siguiente.</string>
+    <string name="canal_pagos">Pagos fijos</string>
+    <plurals name="cobros_sin_registrar">
+        <item quantity="one">%d cobro sin registrar</item>
+        <item quantity="many">%d cobros sin registrar</item>
+        <item quantity="other">%d cobros sin registrar</item>
     </plurals>
 
     <string name="mas">Más</string>

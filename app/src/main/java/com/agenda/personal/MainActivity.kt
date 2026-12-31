@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         when (TipoAviso.entries.find { it.name == intent.getStringExtra(EXTRA_TIPO) }) {
             null -> Pestana.entries.find { it.name == intent.getStringExtra(EXTRA_PESTANA) }
             TipoAviso.EVENTO -> Pestana.CALENDARIO
-            else -> Pestana.ACTIVIDADES
+            TipoAviso.PAGO -> Pestana.FINANZAS
+            TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Pestana.ACTIVIDADES
         }
 }

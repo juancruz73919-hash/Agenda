@@ -60,7 +60,10 @@ import java.util.UUID
 
 private enum class DialogoMovimiento { FECHA, HORA, CATEGORIA, BORRAR }
 
-/** Pantalla para registrar un ingreso o un gasto, o cambiarlo si [movimiento] no es null. */
+/**
+ * Pantalla para registrar un ingreso o un gasto, o cambiar [movimiento]. Si [movimiento] aún no se ha
+ * guardado, solo propone los datos. [restanteCon] dice cuánto quedaría del límite de su categoría.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormularioMovimiento(
@@ -68,6 +71,7 @@ fun FormularioMovimiento(
     categorias: List<Categoria>,
     moneda: Moneda,
     hoy: LocalDate,
+    restanteCon: (Movimiento) -> Long?,
     alGuardar: (Movimiento) -> Unit,
     alBorrar: () -> Unit,
     alCrearCategoria: (Categoria) -> Unit,
@@ -90,15 +94,26 @@ fun FormularioMovimiento(
     val delTipo = categorias.filter { it.tipo == tipo }
     val categoria = delTipo.find { it.nombre == nombreCategoria }
     val centavos = aCentavos(cantidad)
-    // Una cantidad guardada con centavos se puede seguir editando aunque la moneda no los use.
-    val conDecimales = moneda.decimales || (movimiento != null && movimiento.centavos % 100 != 0L)
+    val guardado = movimiento?.takeIf { it.id != 0L }
+    val escrito = categoria?.let {
+        Movimiento(
+            id = guardado?.id ?: 0,
+            operacion = operacion,
+            centavos = centavos,
+            concepto = concepto.trim(),
+            categoria = it,
+            fecha = fecha,
+            minuto = minuto,
+            notas = notas.trim(),
+        )
+    }
     BackHandler(onBack = alCerrar)
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    val texto = if (movimiento == null) R.string.nuevo_movimiento else R.string.editar_movimiento
+                    val texto = if (guardado == null) R.string.nuevo_movimiento else R.string.editar_movimiento
                     Text(stringResource(texto))
                 },
                 navigationIcon = {
@@ -107,26 +122,13 @@ fun FormularioMovimiento(
                     }
                 },
                 actions = {
-                    if (movimiento != null) {
+                    if (guardado != null) {
                         IconButton(onClick = { dialogo = DialogoMovimiento.BORRAR }) {
                             Icon(painterResource(R.drawable.ic_borrar), stringResource(R.string.borrar))
                         }
                     }
                     Button(
-                        onClick = {
-                            alGuardar(
-                                Movimiento(
-                                    id = movimiento?.id ?: 0,
-                                    operacion = operacion,
-                                    centavos = centavos,
-                                    concepto = concepto.trim(),
-                                    categoria = categoria!!,
-                                    fecha = fecha,
-                                    minuto = minuto,
-                                    notas = notas.trim(),
-                                ),
-                            )
-                        },
+                        onClick = { alGuardar(escrito!!) },
                         enabled = centavos > 0 && concepto.isNotBlank() && categoria != null,
                         modifier = Modifier.padding(end = 8.dp),
                     ) { Text(stringResource(R.string.guardar)) }
@@ -152,19 +154,7 @@ fun FormularioMovimiento(
                     ) { Text(stringResource(opcion.nombre)) }
                 }
             }
-            OutlinedTextField(
-                value = cantidad,
-                onValueChange = { cantidad = limpiarCantidad(it, conDecimales) },
-                label = { Text(stringResource(R.string.cantidad)) },
-                prefix = { Text(moneda.simbolo) },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.headlineSmall,
-                visualTransformation = remember(moneda) { SeparadorDeMiles(moneda) },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (conDecimales) KeyboardType.Decimal else KeyboardType.Number,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            CampoCantidad(R.string.cantidad, cantidad, moneda, movimiento?.centavos) { cantidad = it }
             OutlinedTextField(
                 value = concepto,
                 onValueChange = { concepto = it },
@@ -190,6 +180,7 @@ fun FormularioMovimiento(
                     leadingIcon = { Icon(painterResource(R.drawable.ic_mas), contentDescription = null) },
                 )
             }
+            escrito?.let(restanteCon)?.let { AvisoDeLimite(it, moneda) }
             Dato(R.string.fecha, fecha.enEspanol()) { dialogo = DialogoMovimiento.FECHA }
             Dato(R.string.hora, horaCorta(minuto)) { dialogo = DialogoMovimiento.HORA }
             OutlinedTextField(
@@ -211,7 +202,7 @@ fun FormularioMovimiento(
             alCrearCategoria(it)
             nombreCategoria = it.nombre
         }
-        DialogoMovimiento.BORRAR -> movimiento?.let {
+        DialogoMovimiento.BORRAR -> guardado?.let {
             AlertDialog(
                 onDismissRequest = cerrar,
                 title = { Text(stringResource(R.string.confirmar_borrar_movimiento)) },
@@ -228,6 +219,49 @@ fun FormularioMovimiento(
         }
         null -> Unit
     }
+}
+
+/** Cuánto queda del límite del mes contando lo que se está escribiendo, o por cuánto se pasa. */
+@Composable
+private fun AvisoDeLimite(restante: Long, moneda: Moneda) {
+    val pasado = restante < 0
+    Text(
+        if (pasado) {
+            stringResource(R.string.pasas_el_limite, moneda.formato(-restante))
+        } else {
+            stringResource(R.string.quedaria_del_limite, moneda.formato(restante))
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (pasado) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * Una cantidad de dinero, con separador de miles mientras se escribe. Una [guardada] con centavos se
+ * puede seguir editando aunque la moneda no los use.
+ */
+@Composable
+internal fun CampoCantidad(
+    etiqueta: Int,
+    cantidad: String,
+    moneda: Moneda,
+    guardada: Long?,
+    alCambiar: (String) -> Unit,
+) {
+    val conDecimales = moneda.decimales || (guardada != null && guardada % 100 != 0L)
+    OutlinedTextField(
+        value = cantidad,
+        onValueChange = { alCambiar(limpiarCantidad(it, conDecimales)) },
+        label = { Text(stringResource(etiqueta)) },
+        prefix = { Text(moneda.simbolo) },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.headlineSmall,
+        visualTransformation = remember(moneda) { SeparadorDeMiles(moneda) },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (conDecimales) KeyboardType.Decimal else KeyboardType.Number,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 internal val TipoMovimiento.nombre: Int

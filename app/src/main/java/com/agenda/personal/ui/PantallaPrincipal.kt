@@ -82,10 +82,13 @@ fun PantallaPrincipal(
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var enAvisos by rememberSaveable { mutableStateOf(false) }
+    var verPlan by rememberSaveable { mutableStateOf(false) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
             pestana = destino
+            // A Finanzas solo se llega así desde el aviso de un cobro.
+            verPlan = destino == Pestana.FINANZAS
             enAvisos = false
             alLlegar()
         }
@@ -209,6 +212,7 @@ fun PantallaPrincipal(
                     eventos = eventos,
                     almacen = almacen,
                     actividades = actividades,
+                    finanzas = finanzas,
                     avisos = avisos,
                     historial = historial,
                     ajustes = ajustes,
@@ -263,7 +267,14 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
                     )
-                    Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
+                    Pestana.FINANZAS -> PantallaFinanzas(
+                        almacen = finanzas,
+                        avisos = avisos,
+                        verPlan = verPlan,
+                        alVerPlan = { verPlan = false },
+                        pedirPermiso = ::pedirPermiso,
+                        campana = campana,
+                    )
                     Pestana.MAS -> PantallaMas(
                         almacen = logros,
                         almacenProyectos = proyectos,
