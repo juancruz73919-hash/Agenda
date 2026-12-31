@@ -3,4 +3,7 @@
     <files-path
         name="adjuntos"
         path="adjuntos/" />
+    <files-path
+        name="comidas"
+        path="comidas/" />
 </paths>

@@ -2,6 +2,7 @@ package com.agenda.personal.ui
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
@@ -57,6 +59,7 @@ import com.agenda.personal.duracionCorta
 import com.agenda.personal.entregas
 import com.agenda.personal.novedadesDesde
 import com.agenda.personal.recompensa
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 enum class Pestana(val nombre: Int, val icono: Int) {
@@ -78,6 +81,7 @@ fun PantallaPrincipal(
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
     conocimiento: AlmacenConocimiento,
+    bienestar: AlmacenBienestar,
     bloqueo: Bloqueo,
     control: ControlTemporizador,
     avisos: ControlAvisos,
@@ -89,6 +93,7 @@ fun PantallaPrincipal(
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
+    var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     var verPlan by rememberSaveable { mutableStateOf(false) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
@@ -97,9 +102,20 @@ fun PantallaPrincipal(
             pestana = destino
             // A Finanzas solo se llega así desde el aviso de un cobro.
             verPlan = destino == Pestana.FINANZAS
+            // Y a Más, desde un recordatorio de bienestar: el panel tiene todo a la mano.
+            if (destino == Pestana.MAS) {
+                proyectoAbierto = null
+                lugarBienestar = LugarBienestar()
+            }
             enAvisos = false
             alLlegar()
         }
+    }
+    fun abrirBienestar(lugar: LugarBienestar) {
+        proyectoAbierto = null
+        lugarBienestar = lugar
+        enAvisos = false
+        pestana = Pestana.MAS
     }
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
@@ -225,6 +241,8 @@ fun PantallaPrincipal(
                     historial = historial,
                     ajustes = ajustes,
                     ocultarMontos = bloqueo.activo,
+                    bienestar = bienestar,
+                    alAbrirRecordatorios = { abrirBienestar(LugarBienestar(SeccionBienestar.RECORDATORIOS)) },
                     pedirPermiso = ::pedirPermiso,
                     alCerrar = { enAvisos = false },
                 )
@@ -235,6 +253,7 @@ fun PantallaPrincipal(
             val conNotas = @Composable { lugar: Long?, contenido: @Composable (AbrirNotas) -> Unit ->
                 ConNotas(conocimiento, bloqueo, actividades, susProyectos.map { it.proyecto }, lugar, campana, contenido)
             }
+            val ajustesBienestar = remember(bienestar.version) { bienestar.ajustes() }
             estados.SaveableStateProvider(pestana) {
                 when (pestana) {
                     Pestana.CALENDARIO -> PantallaAgenda(
@@ -260,9 +279,13 @@ fun PantallaPrincipal(
                             pestana = Pestana.ACTIVIDADES
                         },
                         alAbrirProyecto = {
+                            lugarBienestar = null
                             proyectoAbierto = it
                             pestana = Pestana.MAS
                         },
+                        // Esta pestaña no pide la huella: con el bloqueo encendido, no enseña nada de salud.
+                        bienestar = bienestar.takeIf { !bloqueo.activo && ajustesBienestar.enMiDia },
+                        alAbrirBienestar = ::abrirBienestar,
                         campana = campana,
                     )
                     Pestana.ACTIVIDADES -> conNotas(actividadAbierta) { notas ->
@@ -295,7 +318,16 @@ fun PantallaPrincipal(
                             campana = campana,
                         )
                     }
-                    Pestana.MAS -> conNotas(proyectoAbierto) { notas ->
+                    // Llegar al bienestar también quita la nota que estuviera abierta.
+                    Pestana.MAS -> conNotas(proyectoAbierto ?: lugarBienestar?.let { -1 }) { notas ->
+                        val todas = recordarEstadisticas(eventos, almacen, registros, actividades)
+                        val generales = remember(todas, bienestar.version, bloqueo.activo) {
+                            val conSueno = ajustesBienestar.suenoEnEstadisticas && !bloqueo.activo
+                            todas.mostrando(
+                                suenos = if (conSueno) bienestar.suenos(LocalDate.ofEpochDay(0), hoy) else emptyList(),
+                                ejercicio = ajustesBienestar.ejercicioEnEstadisticas,
+                            )
+                        }
                         PantallaMas(
                             almacen = logros,
                             almacenProyectos = proyectos,
@@ -305,7 +337,7 @@ fun PantallaPrincipal(
                             bloqueo = bloqueo,
                             actividades = actividades,
                             progreso = progreso,
-                            estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),
+                            estadisticas = generales,
                             hoy = hoy,
                             alAbrirActividad = {
                                 actividadAbierta = it
@@ -319,6 +351,28 @@ fun PantallaPrincipal(
                                 PantallaConocimiento(conocimiento, bloqueo, notas, campana, alCerrar)
                             },
                             resumenConocimiento = { ResumenConocimiento(conocimiento) },
+                            bienestarAbierto = lugarBienestar != null,
+                            alAbrirBienestar = { lugarBienestar = if (it) LugarBienestar() else null },
+                            bienestar = { alCerrar ->
+                                BackHandler(onBack = alCerrar) // Para cuando está bloqueado.
+                                Protegido(bloqueo, R.string.bienestar, campana) {
+                                    PantallaBienestar(
+                                        almacen = bienestar,
+                                        bloqueo = bloqueo,
+                                        avisos = avisos,
+                                        estadisticas = todas,
+                                        lugar = lugarBienestar ?: LugarBienestar(),
+                                        alIr = { lugarBienestar = it },
+                                        pedirPermiso = ::pedirPermiso,
+                                        alAbrirActividad = {
+                                            actividadAbierta = it
+                                            pestana = Pestana.ACTIVIDADES
+                                        },
+                                        alCerrar = alCerrar,
+                                    )
+                                }
+                            },
+                            resumenBienestar = { ResumenBienestar(bienestar, bloqueo, hoy) },
                             notasDeProyecto = {
                                 SeccionNotas(conocimiento, bloqueo, Vinculo(TipoVinculo.PROYECTO, it), notas)
                             },

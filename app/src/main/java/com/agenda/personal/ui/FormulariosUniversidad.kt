@@ -268,7 +268,7 @@ internal fun FormularioEscala(escala: Escala, alGuardar: (Escala) -> Unit, alCer
 
 /** Un número con hasta dos decimales. [valor] usa punto, pero se ve con coma. */
 @Composable
-private fun CampoDecimal(valor: String, etiqueta: Int, ayuda: String, error: Boolean, alCambiar: (String) -> Unit) {
+internal fun CampoDecimal(valor: String, etiqueta: Int, ayuda: String, error: Boolean, alCambiar: (String) -> Unit) {
     OutlinedTextField(
         value = valor.replace('.', ','),
         onValueChange = { alCambiar(limpiarCantidad(it, conDecimales = true)) },

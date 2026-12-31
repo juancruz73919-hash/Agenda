@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
                     proyectos = app.proyectos,
                     universidad = app.universidad,
                     conocimiento = app.conocimiento,
+                    bienestar = app.bienestar,
                     bloqueo = app.bloqueo,
                     control = app.temporizador,
                     avisos = app.avisos,
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
             null -> Pestana.entries.find { it.name == intent.getStringExtra(EXTRA_PESTANA) }
             TipoAviso.EVENTO -> Pestana.CALENDARIO
             TipoAviso.PAGO -> Pestana.FINANZAS
+            TipoAviso.BIENESTAR -> Pestana.MAS
             TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Pestana.ACTIVIDADES
         }
 }

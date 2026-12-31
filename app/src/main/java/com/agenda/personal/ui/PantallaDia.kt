@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -87,11 +88,14 @@ import com.agenda.personal.TipoElemento
 import com.agenda.personal.corregir
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
+import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Comida
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Marca
+import com.agenda.personal.datos.Sueno
 import com.agenda.personal.datos.TiempoReal
 import com.agenda.personal.datos.Tramo
 import com.agenda.personal.duracionCorta
@@ -126,6 +130,8 @@ fun PantallaDia(
     alIniciar: (Actividad, cuentaRegresiva: Boolean) -> Unit,
     alAbrirActividad: (Long) -> Unit,
     alAbrirProyecto: (Long) -> Unit,
+    bienestar: AlmacenBienestar?,
+    alAbrirBienestar: (LugarBienestar) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     val ahora = horaActual()
@@ -149,8 +155,13 @@ fun PantallaDia(
     }
     val deActividades = remember(almacen.version) { almacen.registros() }
     val activo = control.activo
-    val jornadas = remember(deEventos, sueltos, deActividades, actividades, activo, ahora) {
-        Jornadas(deEventos, actividades, deActividades, sueltos, activo?.finalizar(control.ahora()), ahora)
+    // Se busca por el despertar, que puede ser el domingo siguiente.
+    val suenos = remember(domingo, bienestar?.version) {
+        bienestar?.suenos(domingo.minusDays(1), domingo.plusDays(7)).orEmpty()
+    }
+    val comidas = remember(dia, bienestar?.version) { bienestar?.comidas(dia, dia).orEmpty() }
+    val jornadas = remember(deEventos, sueltos, deActividades, actividades, activo, ahora, suenos) {
+        Jornadas(deEventos, actividades, deActividades, sueltos, activo?.finalizar(control.ahora()), ahora, suenos)
     }
 
     fun mostrar(nuevo: LocalDate) {
@@ -222,7 +233,8 @@ fun PantallaDia(
                         alAbrir = { alAbrirActividad(actividad.id) },
                     )
                 }
-                TipoElemento.LIBRE -> Unit // Se corrige y se borra desde su registro.
+                // Lo suelto se corrige y se borra desde su registro; el sueño, en Bienestar.
+                TipoElemento.LIBRE, TipoElemento.SUENO -> Unit
             }
         }
         return
@@ -233,7 +245,14 @@ fun PantallaDia(
         List(7) { domingo.plusDays(it.toLong()) }.associateWith { jornadas.elementos(it) }
     }
     val mover by rememberUpdatedState { sentido: Int -> mostrar(dia.plusDays(sentido.toLong())) }
-    val abrir = { it: Elemento -> detalle = it.dia to it.clave }
+    val abrir = { it: Elemento ->
+        val sueno = it.tiempos.firstOrNull() as? Sueno
+        if (sueno == null) {
+            detalle = it.dia to it.clave
+        } else {
+            alAbrirBienestar(LugarBienestar(SeccionBienestar.SUENO, sueno.despertar))
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -268,11 +287,13 @@ fun PantallaDia(
                 SeccionDia.LINEA -> LineaDeTiempo(
                     linea = linea,
                     entregas = entregas(dia),
+                    comidas = comidas,
                     hoy = hoy,
                     minutoActual = (ahora.hour * 60 + ahora.minute).takeIf { dia == hoy },
                     desplazamiento = desplazamiento,
                     alAbrir = abrir,
                     alAbrirProyecto = alAbrirProyecto,
+                    alAbrirComidas = { alAbrirBienestar(LugarBienestar(SeccionBienestar.COMIDAS, dia)) },
                     alTocarHueco = { hueco, minuto ->
                         val (inicio, fin) = hueco.propuesta(minuto)
                         if (hueco.pasado) {
@@ -487,11 +508,13 @@ private fun Secciones(elegida: SeccionDia, alElegir: (SeccionDia) -> Unit) {
 private fun LineaDeTiempo(
     linea: LineaDelDia,
     entregas: List<Entrega>,
+    comidas: List<Comida>,
     hoy: LocalDate,
     minutoActual: Int?,
     desplazamiento: ScrollState,
     alAbrir: (Elemento) -> Unit,
     alAbrirProyecto: (Long) -> Unit,
+    alAbrirComidas: () -> Unit,
     alTocarHueco: (Hueco, Int) -> Unit,
 ) {
     val sinHora = linea.elementos.filter { it.programado == null && it.tiempos.isEmpty() }
@@ -563,6 +586,7 @@ private fun LineaDeTiempo(
                         BloqueRealizado(bloque, modifier.clickable { alAbrir(bloque.tramo.elemento) })
                     }
                 }
+                comidas.forEach { MarcaDeComida(it, Modifier.offset(x = columna).width(columna), alAbrirComidas) }
                 if (minutoActual != null) LineaAhora(minutoActual)
             }
         }
@@ -676,6 +700,34 @@ private fun TextoBloque(elemento: Elemento, detalle: String, minutos: Int, tacha
         if (minutos >= 90 && elemento.categoria != null) {
             Text(stringResource(elemento.categoria.nombre), style = estiloBloque, fontSize = 10.sp, maxLines = 1)
         }
+    }
+}
+
+/** De una comida solo se sabe la hora: es una marca y no un bloque, para no inventar cuánto duró. */
+@Composable
+private fun MarcaDeComida(comida: Comida, modifier: Modifier, alTocar: () -> Unit) {
+    Box(
+        modifier
+            // Una de casi medianoche no se sale del día.
+            .offset(y = altoDe(comida.minuto).coerceAtMost(ALTO_HORA * 24 - 20.dp))
+            .height(20.dp)
+            .padding(horizontal = 3.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Text(
+            comida.nombre,
+            Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .border(1.dp, MaterialTheme.colorScheme.background, CircleShape)
+                .clickable(onClick = alTocar)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -3,6 +3,7 @@ package com.agenda.personal
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ActivityLog
 import com.agenda.personal.datos.CategoriaTiempo
+import com.agenda.personal.datos.Sueno
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -14,14 +15,22 @@ data class Rango(val desde: LocalDate, val hasta: LocalDate) {
 }
 
 enum class Periodo {
+    DIA,
     SEMANA,
     MES,
     ;
 
-    fun inicio(dia: LocalDate): LocalDate = if (this == SEMANA) dia.inicioDeSemana() else dia.withDayOfMonth(1)
+    fun inicio(dia: LocalDate): LocalDate = when (this) {
+        DIA -> dia
+        SEMANA -> dia.inicioDeSemana()
+        MES -> dia.withDayOfMonth(1)
+    }
 
-    fun mover(inicio: LocalDate, cuantos: Long): LocalDate =
-        if (this == SEMANA) inicio.plusWeeks(cuantos) else inicio.plusMonths(cuantos)
+    fun mover(inicio: LocalDate, cuantos: Long): LocalDate = when (this) {
+        DIA -> inicio.plusDays(cuantos)
+        SEMANA -> inicio.plusWeeks(cuantos)
+        MES -> inicio.plusMonths(cuantos)
+    }
 
     /** Los días que ya llegaron del periodo que empieza en [inicio]. */
     fun rango(inicio: LocalDate, hoy: LocalDate) = Rango(inicio, minOf(hoy, mover(inicio, 1).minusDays(1)))
@@ -73,10 +82,12 @@ data class Generales(
 }
 
 fun Collection<Elemento>.generales(dias: Int, hoy: LocalDate): Generales {
-    fun cuantos(vararg estados: EstadoElemento) = count { it.estado in estados }
+    // Dormir suma tiempo, pero no es una actividad completada.
+    val propios = filter { it.clave.tipo != TipoElemento.SUENO }
+    fun cuantos(vararg estados: EstadoElemento) = propios.count { it.estado in estados }
     return Generales(
         segundos = sumOf { it.realSegundos },
-        sesiones = sumOf { it.tiempos.size },
+        sesiones = propios.sumOf { it.tiempos.size },
         completadas = cuantos(EstadoElemento.HECHO),
         pendientes = cuantos(EstadoElemento.PENDIENTE, EstadoElemento.EN_CURSO),
         aMedias = cuantos(EstadoElemento.PARCIAL),
@@ -120,9 +131,28 @@ private fun Collection<Elemento>.porNombre(): Collection<List<Elemento>> = group
     if (it.clave.tipo == TipoElemento.ACTIVIDAD) it.clave else it.nombre.trim().lowercase()
 }.values
 
-/** Las estadísticas de los días que se pidan. No guarda nada: todo sale de la línea de tiempo. */
-class Estadisticas(private val jornadas: Jornadas, val primerDia: LocalDate?, val hoy: LocalDate) {
-    fun elementos(rango: Rango): List<Elemento> = diasConDatos(rango).flatMap(jornadas::elementos)
+/**
+ * Las estadísticas de los días que se pidan. No guarda nada: todo sale de la línea de tiempo.
+ * Con [suenos], lo dormido cuenta como descanso el día en que se despertó.
+ */
+class Estadisticas(
+    private val jornadas: Jornadas,
+    val primerDia: LocalDate?,
+    val hoy: LocalDate,
+    suenos: List<Sueno> = emptyList(),
+    private val sinEjercicio: Boolean = false,
+) {
+    /** Las mismas, con lo que la persona eligió que se vea en las generales. */
+    fun mostrando(suenos: List<Sueno>, ejercicio: Boolean) = Estadisticas(
+        jornadas, (suenos.map { it.despertar } + listOfNotNull(primerDia)).minOrNull(), hoy, suenos, !ejercicio,
+    )
+
+    private val suenosPorDia = suenos.groupBy { it.despertar }
+
+    fun elementos(rango: Rango): List<Elemento> = diasConDatos(rango).flatMap { dia ->
+        jornadas.elementos(dia).filterNot { sinEjercicio && it.categoria == CategoriaTiempo.EJERCICIO } +
+            suenosPorDia[dia].orEmpty().map { it.comoElemento(dia) }
+    }
 
     fun generales(rango: Rango): Generales = elementos(rango).generales(diasConDatos(rango).size, hoy)
 

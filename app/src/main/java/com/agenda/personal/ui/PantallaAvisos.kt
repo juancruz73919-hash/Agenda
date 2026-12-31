@@ -63,18 +63,21 @@ import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.Alarma
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.TipoRecordatorio
 import com.agenda.personal.diasDeLaSemana
 import com.agenda.personal.enEspanol
 import com.agenda.personal.horaCorta
 import com.agenda.personal.icono
 import com.agenda.personal.inicial
 import com.agenda.personal.pendiente
+import com.agenda.personal.rangoCorto
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -117,6 +120,8 @@ fun PantallaAvisos(
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
     ocultarMontos: Boolean,
+    bienestar: AlmacenBienestar,
+    alAbrirRecordatorios: () -> Unit,
     pedirPermiso: () -> Unit,
     alCerrar: () -> Unit,
 ) {
@@ -164,7 +169,11 @@ fun PantallaAvisos(
                     LaunchedEffect(recibidos) { historial.marcarLeidos() }
                     Historial(if (ocultarMontos) recibidos.map { it.sinMonto() } else recibidos)
                 }
-                Seccion.ALARMAS -> Alarmas(eventos, almacen, actividades, finanzas, avisos, pedirPermiso)
+                Seccion.ALARMAS -> {
+                    Alarmas(
+                        eventos, almacen, actividades, finanzas, bienestar, avisos, pedirPermiso, alAbrirRecordatorios,
+                    )
+                }
                 Seccion.AJUSTES -> SeccionAjustes(ajustes.actuales) { nuevos ->
                     avisos.cambiar { ajustes.guardar(nuevos) }
                 }
@@ -297,8 +306,10 @@ private fun Alarmas(
     almacen: AlmacenActividades,
     actividades: List<Actividad>,
     finanzas: AlmacenFinanzas,
+    bienestar: AlmacenBienestar,
     avisos: ControlAvisos,
     pedirPermiso: () -> Unit,
+    alAbrirRecordatorios: () -> Unit,
 ) {
     val hoy = LocalDate.now()
     var cambios by remember { mutableIntStateOf(0) }
@@ -306,6 +317,7 @@ private fun Alarmas(
     val deActividades = actividades.filter { it.alarma != null }
     val dePagos = remember(finanzas.version) { finanzas.pagosFijos().filter { it.alarma != null } }
     val resueltos = remember(finanzas.version) { finanzas.cobrosResueltos() }
+    val deBienestar = remember(bienestar.version) { bienestar.configurados() }
     var evento by remember { mutableStateOf<Evento?>(null) }
     var pago by remember { mutableStateOf<PagoFijo?>(null) }
     var actividad by remember { mutableStateOf<Actividad?>(null) }
@@ -325,7 +337,7 @@ private fun Alarmas(
         if (cambiado.alarma?.activa == true) pedirPermiso()
     }
 
-    if (deEventos.isEmpty() && deActividades.isEmpty() && dePagos.isEmpty()) {
+    if (deEventos.isEmpty() && deActividades.isEmpty() && dePagos.isEmpty() && deBienestar.isEmpty()) {
         Vacio(R.string.sin_alarmas)
         return
     }
@@ -377,6 +389,22 @@ private fun Alarmas(
                 alQuitar = { guardar(it.copy(alarma = null)) },
             )
         }
+        if (deBienestar.isNotEmpty()) item { TituloDeSeccion(R.string.bienestar) }
+        items(deBienestar, key = { "bienestar-${it.tipo}" }) {
+            FilaAlarma(
+                nombre = stringResource(it.tipo.nombre),
+                detalle = diasDeLaSemana.filter { dia -> dia in it.dias }.joinToString(" ") { dia -> dia.inicial() },
+                aviso = if (it.tipo == TipoRecordatorio.AGUA) rangoCorto(it.desde, it.hasta) else horaCorta(it.desde),
+                color = ColorEvento.LAVANDA,
+                activa = it.activo,
+                alAlternar = { activo ->
+                    avisos.cambiar { bienestar.guardar(it.copy(activo = activo)) }
+                    if (activo) pedirPermiso()
+                },
+                alTocar = alAbrirRecordatorios,
+                alQuitar = null, // Se apaga: siempre están en Bienestar.
+            )
+        }
     }
 
     evento?.let {
@@ -415,7 +443,7 @@ private fun FilaAlarma(
     activa: Boolean,
     alAlternar: (Boolean) -> Unit,
     alTocar: () -> Unit,
-    alQuitar: () -> Unit,
+    alQuitar: (() -> Unit)?,
 ) {
     val descripcion = stringResource(R.string.alarma_de, nombre)
     Surface(
@@ -456,12 +484,14 @@ private fun FilaAlarma(
                 onCheckedChange = alAlternar,
                 modifier = Modifier.semantics { contentDescription = descripcion },
             )
-            IconButton(onClick = alQuitar) {
-                Icon(
-                    painterResource(R.drawable.ic_borrar),
-                    stringResource(R.string.quitar_alarma_de, nombre),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (alQuitar != null) {
+                IconButton(onClick = alQuitar) {
+                    Icon(
+                        painterResource(R.drawable.ic_borrar),
+                        stringResource(R.string.quitar_alarma_de, nombre),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

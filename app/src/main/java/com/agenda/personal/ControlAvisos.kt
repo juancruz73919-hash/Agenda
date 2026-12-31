@@ -12,8 +12,10 @@ import com.agenda.personal.datos.ClaveAviso
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.Recordatorio
 import com.agenda.personal.datos.SEPARADOR_MONTO
 import com.agenda.personal.datos.TipoAviso
+import com.agenda.personal.datos.TipoRecordatorio
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -45,6 +47,7 @@ class ControlAvisos(
     private val ocultarMontos: () -> Boolean = { false },
     private val reloj: () -> Instant = Instant::now,
     private val zona: () -> ZoneId = ZoneId::systemDefault,
+    private val bienestar: RecordatoriosBienestar? = null,
 ) {
     /**
      * Muestra lo que venció desde la última revisión y programa lo siguiente. Se puede llamar las
@@ -63,7 +66,7 @@ class ControlAvisos(
     }
 
     /**
-     * Hace un [cambio] en eventos, actividades, pagos fijos o ajustes y reprograma. Lo que ya había pasado antes
+     * Hace un [cambio] en eventos, actividades, pagos fijos, recordatorios o ajustes y reprograma. Lo que ya había pasado antes
      * del cambio no avisa: poner a las 8pm una alarma de las 7am empieza a contar mañana.
      */
     fun <T> cambiar(cambio: () -> T): T {
@@ -115,7 +118,13 @@ class ControlAvisos(
                 Aviso(TipoAviso.PAGO, pago.id, momento, pago.nombre, seCobra(pago, cobro, hoy))
             }
         }
-        return deEventos + deActividades + deResumen + deCobros
+        // Del agua se avisa una vez aunque se hayan pasado varias horas con el celular apagado.
+        val deBienestar = bienestar?.activos().orEmpty().mapNotNull { recordatorio ->
+            recordatorio.momentos(hoy).lastOrNull(::vencio)
+                ?.takeUnless { bienestar?.cumplido(recordatorio.tipo, hoy) == true }
+                ?.let { recordar(recordatorio.tipo, it) }
+        }
+        return deEventos + deActividades + deResumen + deCobros + deBienestar
     }
 
     /** Los pagos con aviso y sus cobros sin resolver desde [hoy], cada uno con el momento de avisar. */
@@ -158,7 +167,26 @@ class ControlAvisos(
         val deCobros = cobrosPorAvisar(hoy).map { (pago, cobros) ->
             cobros.map { it.second }.first { falta(TipoAviso.PAGO, pago.id, it) }
         }
-        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros).minOrNull()
+        val deBienestar = bienestar?.activos().orEmpty().mapNotNull { recordatorio ->
+            dias.firstNotNullOfOrNull { dia ->
+                recordatorio.momentos(dia).firstOrNull { falta(TipoAviso.BIENESTAR, recordatorio.tipo.codigo, it) }
+            }
+        }
+        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros + deBienestar).minOrNull()
+    }
+
+    private fun Recordatorio.momentos(dia: LocalDate) = minutos(dia).map { dia.atStartOfDay().plusMinutes(it.toLong()) }
+
+    private fun recordar(tipo: TipoRecordatorio, momento: LocalDateTime): Aviso {
+        val (titulo, texto) = when (tipo) {
+            TipoRecordatorio.AGUA -> R.string.recordar_agua to R.string.recordar_agua_texto
+            TipoRecordatorio.SUENO -> R.string.recordar_sueno to R.string.recordar_sueno_texto
+            TipoRecordatorio.EJERCICIO -> R.string.recordar_ejercicio to R.string.recordar_ejercicio_texto
+            TipoRecordatorio.DESAYUNO -> R.string.recordar_desayuno to R.string.recordar_comida_texto
+            TipoRecordatorio.ALMUERZO -> R.string.recordar_almuerzo to R.string.recordar_comida_texto
+            TipoRecordatorio.CENA -> R.string.recordar_cena to R.string.recordar_comida_texto
+        }
+        return Aviso(TipoAviso.BIENESTAR, tipo.codigo, momento, recursos.getString(titulo), recursos.getString(texto))
     }
 
     private fun nombreDe(dia: LocalDate, hoy: LocalDate): String = when (dia) {

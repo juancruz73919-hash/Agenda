@@ -276,7 +276,7 @@ private fun textoConEstilo(texto: String, colorEnlace: Color, fondoCodigo: Color
 
 /** La imagen se lee aparte para no trabar la pantalla. Tocarla la abre completa. */
 @Composable
-private fun ImagenAdjunta(archivo: File, nombre: String, alTocar: () -> Unit) {
+internal fun ImagenAdjunta(archivo: File, nombre: String, alTocar: () -> Unit) {
     val leida by produceState<Result<ImageBitmap>?>(null, archivo) {
         value = withContext(Dispatchers.IO) { runCatching { leerImagen(archivo) } }
     }
@@ -317,7 +317,7 @@ private fun leerImagen(archivo: File): ImageBitmap {
 private const val LADO_MAXIMO = 1200
 
 /** Devuelve false si ninguna app sabe abrirlo o si el archivo ya no está. */
-private fun Context.abrirConOtraApp(archivo: File, tipo: String): Boolean {
+internal fun Context.abrirConOtraApp(archivo: File, tipo: String): Boolean {
     if (!archivo.exists()) return false
     val direccion = FileProvider.getUriForFile(this, "$packageName.adjuntos", archivo)
     val pedido = Intent(Intent.ACTION_VIEW)

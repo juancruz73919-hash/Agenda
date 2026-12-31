@@ -8,6 +8,7 @@ import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.MINUTOS_DEL_DIA
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.RegistroTiempo
+import com.agenda.personal.datos.Sueno
 import com.agenda.personal.datos.TiempoReal
 import com.agenda.personal.datos.TimerSession
 import com.agenda.personal.datos.Tramo
@@ -18,9 +19,9 @@ import java.time.LocalDateTime
 /** Un rato vacío más corto que esto no se muestra. */
 const val HUECO_MINIMO = 15
 
-enum class TipoElemento { EVENTO, ACTIVIDAD, LIBRE }
+enum class TipoElemento { EVENTO, ACTIVIDAD, LIBRE, SUENO }
 
-/** Identifica un elemento dentro de su día: el id es el del evento, la actividad o el registro. */
+/** Identifica un elemento dentro de su día: el id es el del evento, la actividad, el registro o el sueño. */
 data class Clave(val tipo: TipoElemento, val id: Long) : Serializable
 
 enum class EstadoElemento {
@@ -111,7 +112,8 @@ fun Collection<Elemento>.resumen(): ResumenPlan {
 /**
  * Junta lo que guardan los demás módulos, sin copiar nada: los [eventos] y [registros] de las fechas
  * que se quieran ver y los de la víspera, y todo lo de las [actividades]. [enMarcha] es la sesión que
- * quedaría si el temporizador se cerrara ahora.
+ * quedaría si el temporizador se cerrara ahora. Los [suenos] solo ocupan su lugar en [linea]: no son
+ * parte del plan ni de lo que se hizo, así que no están en [elementos].
  */
 class Jornadas(
     eventos: List<Evento>,
@@ -120,6 +122,7 @@ class Jornadas(
     registros: List<RegistroTiempo>,
     private val enMarcha: TimerSession?,
     private val ahora: LocalDateTime,
+    private val suenos: List<Sueno> = emptyList(),
 ) {
     private val hoy = ahora.toLocalDate()
     private val eventosPorDia = eventos.groupBy { it.fecha }
@@ -147,6 +150,8 @@ class Jornadas(
             .flatMap(::elementos)
         val real = (anteriores + delDia).flatMap { e ->
             e.tiempos.mapNotNull { t -> t.parteDe(dia)?.let { (inicio, fin) -> BloqueReal(e, t, inicio, fin) } }
+        } + suenos.mapNotNull { sueno ->
+            sueno.parteDe(dia)?.let { (inicio, fin) -> BloqueReal(sueno.comoElemento(sueno.dia), sueno, inicio, fin) }
         }
         return LineaDelDia(delDia, plan, real, huecos(dia, plan + real))
     }

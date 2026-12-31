@@ -5,5 +5,21 @@
         <exclude
             domain="file"
             path="adjuntos/" />
+        <!-- Los datos de bienestar no salen del celular. -->
+        <exclude
+            domain="file"
+            path="comidas/" />
+        <exclude
+            domain="database"
+            path="bienestar.db" />
+        <exclude
+            domain="database"
+            path="bienestar.db-journal" />
+        <exclude
+            domain="database"
+            path="bienestar.db-wal" />
+        <exclude
+            domain="database"
+            path="bienestar.db-shm" />
     </cloud-backup>
 </data-extraction-rules>
