@@ -73,7 +73,8 @@ class PantallaMasTest {
         tocar("Niveles")
         tocar("Programar, nivel 1")
         pantalla.onNodeWithText("Racha actual").assertIsDisplayed()
-        pantalla.onNodeWithText("32 de 100 XP para el nivel 2").assertIsDisplayed()
+        // Quitarla esta semana quita también su premio: quedan 10 por el tiempo y 21 por cumplir.
+        pantalla.onNodeWithText("31 de 100 XP para el nivel 2").assertIsDisplayed()
     }
 
     @Test

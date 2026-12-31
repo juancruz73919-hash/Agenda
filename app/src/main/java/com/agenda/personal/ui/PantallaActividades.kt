@@ -52,6 +52,7 @@ import com.agenda.personal.CompletionRate
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.Nivel
 import com.agenda.personal.R
+import com.agenda.personal.Ritmo
 import com.agenda.personal.StreakStats
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ActivityLog
@@ -87,7 +88,9 @@ fun PantallaActividades(
     enMarcha: Long?,
     abierta: Long?,
     alAbrir: (Long?) -> Unit,
+    ritmo: Ritmo,
     alIniciar: (Actividad, cuentaRegresiva: Boolean) -> Unit,
+    alEnfocar: (Actividad, Ritmo) -> Unit,
     alBorrar: (Long) -> Unit,
     pedirPermiso: () -> Unit,
     campana: @Composable () -> Unit,
@@ -121,7 +124,9 @@ fun PantallaActividades(
             nivel = niveles.getValue(detalle.id),
             hoy = hoy,
             enMarcha = detalle.id == enMarcha,
+            ritmo = ritmo,
             alIniciar = { alIniciar(detalle, it) },
+            alEnfocar = { alEnfocar(detalle, it) },
             alMarcar = { dia, marca -> almacen.marcar(detalle.id, dia, marca) },
             alBorrarSesion = almacen::borrarSesion,
             alEditar = { enFormulario = detalle.id },

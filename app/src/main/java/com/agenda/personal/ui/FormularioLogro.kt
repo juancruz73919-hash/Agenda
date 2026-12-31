@@ -103,7 +103,7 @@ internal fun FormularioLogro(
             modifier = Modifier.fillMaxWidth(),
         )
         Colores(color) { color = it }
-        Titulo(R.string.que_pide)
+        TituloCampo(R.string.que_pide)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MedidaLogro.entries.forEach {
                 FilterChip(selected = it == medida, onClick = { medida = it }, label = { Text(stringResource(it.nombre)) })
@@ -124,7 +124,7 @@ internal fun FormularioLogro(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            Titulo(R.string.actividad)
+            TituloCampo(R.string.actividad)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = actividadId == null,
@@ -141,7 +141,7 @@ internal fun FormularioLogro(
             }
         }
         if (conDesde) {
-            Titulo(R.string.contar)
+            TituloCampo(R.string.contar)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = desde == null,
@@ -170,7 +170,7 @@ internal fun FormularioLogro(
             TextButton(onClick = { hasta = null }) { Text(stringResource(R.string.quitar_fecha_limite)) }
         }
         if (manual && avances.isNotEmpty()) {
-            Titulo(R.string.avances)
+            TituloCampo(R.string.avances)
             avances.asReversed().forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val texto = stringResource(R.string.avance_en, it.cantidad, it.dia.fechaCorta())
@@ -257,7 +257,7 @@ internal fun PantallaFormulario(
 }
 
 @Composable
-internal fun Titulo(texto: Int) =
+internal fun TituloCampo(texto: Int) =
     Text(stringResource(texto), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private val MedidaLogro.nombre: Int

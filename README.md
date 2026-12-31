@@ -11,6 +11,7 @@ Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un b
 La pestaña **Actividades** es para lo que haces ciertos días sin hora fija, como correr o estudiar:
 
 - El botón de iniciar abre un cronómetro, o una cuenta regresiva con aviso final si la actividad tiene duración. Sigue corriendo aunque cierres la app o reinicies el celular.
+- **Enfoque**, dentro de cada actividad, reparte el trabajo en bloques con descansos (Pomodoro). Tú eliges los minutos.
 - La llama es la racha, y al lado va el cumplimiento del mes. Toca la tarjeta para ver el historial y corregir días pasados.
 
 La pestaña **Mi día** compara lo planeado con lo que pasó, en las 24 horas de un día:
@@ -27,6 +28,12 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
+La pestaña **Más** reúne lo que te motiva a seguir:
+
+- **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
+- **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
+- **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
+
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
 ## Alarmas y notificaciones
@@ -40,6 +47,15 @@ La **campana** reúne el historial de notificaciones, todas las alarmas y los aj
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
 - Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado o la actividad es de hoy.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Modo enfoque
+
+Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es una cuenta regresiva normal y guarda su sesión.
+
+- Al terminar un bloque, el descanso empieza solo. Al terminar el descanso llega un aviso con el botón **Empezar bloque**: el trabajo nunca arranca sin ti, así que no se registra tiempo en el que no estabas.
+- El descanso no se guarda en ninguna parte. Se puede saltar, o terminar ahí el modo enfoque, desde la barra de abajo.
+- Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
+- Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
 
 ## Cómo se arma la línea de tiempo
 
@@ -65,6 +81,23 @@ Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que co
 - Una sesión pertenece al día en que empezó, aunque pase de medianoche o cambie la zona horaria.
 - Cambiar los días, el mínimo o los fallos perdonados vale desde hoy y no toca el historial.
 - Solo hay un temporizador a la vez. Empezar otro guarda antes el que estaba en marcha.
+
+## Cómo se calculan los niveles
+
+Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, también el anterior a esta función. Corregir un día pasado puede subir o bajar un nivel, o quitar un logro.
+
+| Qué | Experiencia |
+| --- | --- |
+| Cada minuto registrado en una actividad | 1 |
+| Un día cumplido | 20 |
+| Ese día, si tocaba | 1 más por cada día de racha, hasta 10 |
+| Misión de días | 10 por cada día que pide |
+| Misión de minutos | 1 por cada 5 minutos que pide |
+
+- Pasar al nivel 2 cuesta 100, y cada nivel siguiente cuesta 50 más que el anterior.
+- Cambiar o quitar una misión vale desde esta semana. Las semanas anteriores conservan su premio.
+- Lo hecho después de la fecha límite de un logro no cuenta.
+- Borrar una actividad borra también su experiencia, sus misiones y sus logros.
 
 ## Requisitos
 

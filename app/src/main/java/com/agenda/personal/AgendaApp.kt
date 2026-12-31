@@ -4,6 +4,7 @@ import android.app.Application
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
@@ -22,7 +23,11 @@ class AgendaApp : Application() {
     val ajustesAvisos by lazy { AjustesAvisos(this) }
     val notificador by lazy { Notificador(this) }
     val temporizador by lazy {
-        ControlTemporizador(actividades, AvisoTemporizador(this, historial, ajustesAvisos, notificador))
+        ControlTemporizador(
+            almacen = actividades,
+            enfoques = AlmacenEnfoque(this),
+            aviso = AvisoTemporizador(this, historial, ajustesAvisos, notificador),
+        )
     }
     val avisos by lazy {
         ControlAvisos(
@@ -32,7 +37,7 @@ class AgendaApp : Application() {
             ajustes = ajustesAvisos,
             sistema = notificador,
             recursos = resources,
-            enMarcha = { temporizador.activo?.actividadId },
+            enMarcha = { temporizador.actividadId },
         )
     }
 }

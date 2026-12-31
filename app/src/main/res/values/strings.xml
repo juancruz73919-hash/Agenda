@@ -64,6 +64,28 @@
     <string name="canal_temporizador">Temporizador</string>
     <string name="aviso_titulo">Terminaste: %1$s</string>
 
+    <string name="enfoque">Enfoque</string>
+    <string name="modo_enfoque">Modo enfoque</string>
+    <string name="ayuda_enfoque">Trabajas por bloques, con un descanso después de cada uno. Solo cuenta el tiempo de trabajo.</string>
+    <string name="minutos_trabajo">Trabajo (min)</string>
+    <string name="minutos_descanso">Descanso (min)</string>
+    <string name="minutos_descanso_largo">Descanso largo (min)</string>
+    <string name="bloques_por_vuelta">Bloques antes del largo</string>
+    <string name="reducir">Reducir: %1$s</string>
+    <string name="aumentar">Aumentar: %1$s</string>
+    <string name="bloque_corto">Para marcar el día como hecho, esta actividad pide sesiones de %1$s. Cada bloque es una sesión.</string>
+    <string name="empezar">Empezar</string>
+    <string name="empezar_bloque">Empezar bloque</string>
+    <string name="terminar_enfoque">Terminar el modo enfoque</string>
+    <string name="bloque_de">Bloque %1$d de %2$d</string>
+    <string name="bloque_en_pausa">Bloque %1$d de %2$d, en pausa</string>
+    <string name="descanso_sigue">Descanso. Sigue el bloque %1$d de %2$d</string>
+    <string name="descansa">Descansa %1$d min</string>
+    <string name="bloque_guardado">%1$s: bloque %2$d de %3$d guardado, %4$s.</string>
+    <string name="descanso_terminado">Terminó el descanso</string>
+    <string name="sigue_bloque">Terminó el descanso. Sigue el bloque %1$d de %2$d</string>
+    <string name="sigue_bloque_de">Sigue %1$s, bloque %2$d de %3$d.</string>
+
     <string name="marcar_hecha">Marcar %1$s como hecha</string>
     <string name="racha">Racha</string>
     <string name="racha_actual">Racha actual</string>

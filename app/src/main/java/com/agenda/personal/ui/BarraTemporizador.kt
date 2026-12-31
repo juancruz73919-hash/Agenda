@@ -29,10 +29,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.ControlTemporizador
+import com.agenda.personal.Enfoque
 import com.agenda.personal.R
 import com.agenda.personal.Temporizador
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.formatoReloj
+import java.time.Duration
 import kotlinx.coroutines.delay
 
 /** El mini reproductor: qué está en marcha, cuánto va y los botones para pausar y terminar. */
@@ -53,10 +55,77 @@ fun BarraTemporizador(
         }
     }
     val objetivo = temporizador.objetivo
-    val milis = temporizador.visible(ahora).toMillis()
-    // La cuenta regresiva redondea hacia arriba, para llegar a 0:00 justo al terminar.
-    val segundos = if (objetivo != null) (milis + 999) / 1000 else milis / 1000
+    val visible = temporizador.visible(ahora)
+    val bloque = control.enfoque
+    Barra(
+        actividad = actividad,
+        detalle = when {
+            bloque != null -> stringResource(
+                if (temporizador.corriendo) R.string.bloque_de else R.string.bloque_en_pausa,
+                bloque.posicion,
+                bloque.ritmo.bloques,
+            )
+            temporizador.corriendo -> null
+            else -> stringResource(R.string.en_pausa)
+        },
+        segundos = if (objetivo != null) visible.segundosQueFaltan() else visible.seconds,
+        avance = objetivo?.let { 1f - visible.toMillis().toFloat() / it.toMillis() },
+    ) {
+        if (temporizador.corriendo) {
+            Boton(R.drawable.ic_pausar, R.string.pausar, control::pausar)
+        } else {
+            Boton(R.drawable.ic_iniciar, R.string.reanudar, control::reanudar)
+        }
+        Boton(R.drawable.ic_terminar, R.string.terminar, alTerminar)
+    }
+}
 
+/** El descanso del modo enfoque. Al terminar se queda esperando a que la persona empiece el bloque. */
+@Composable
+fun BarraDescanso(actividad: Actividad, enfoque: Enfoque, control: ControlTemporizador) {
+    var ahora by remember(enfoque) { mutableStateOf(control.ahora()) }
+    LaunchedEffect(enfoque) {
+        while (!enfoque.avisado) {
+            ahora = control.ahora()
+            val resto = enfoque.restante(ahora).toMillis()
+            if (resto == 0L) control.recuperar()
+            delay((resto - 1).mod(1000L) + 1)
+        }
+    }
+    val restante = enfoque.restante(ahora)
+    val siguiente = enfoque.siguienteBloque()
+    Barra(
+        actividad = actividad,
+        detalle = stringResource(
+            if (restante > Duration.ZERO) R.string.descanso_sigue else R.string.sigue_bloque,
+            siguiente.posicion,
+            siguiente.ritmo.bloques,
+        ),
+        segundos = restante.segundosQueFaltan(),
+        avance = 1f - restante.toMillis() / (enfoque.minutosDescanso * 60_000f),
+    ) {
+        Boton(R.drawable.ic_iniciar, R.string.empezar_bloque, control::empezarBloque)
+        Boton(R.drawable.ic_terminar, R.string.terminar_enfoque) { control.finalizar() }
+    }
+}
+
+/** Redondea hacia arriba, para llegar a 0:00 justo al terminar. */
+private fun Duration.segundosQueFaltan(): Long = (toMillis() + 999) / 1000
+
+@Composable
+private fun Boton(icono: Int, nombre: Int, alTocar: () -> Unit) {
+    IconButton(onClick = alTocar) { Icon(painterResource(icono), stringResource(nombre)) }
+}
+
+/** [avance] va de 0 a 1, o es null si no hay un final. */
+@Composable
+private fun Barra(
+    actividad: Actividad,
+    detalle: String?,
+    segundos: Long,
+    avance: Float?,
+    botones: @Composable () -> Unit,
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -82,9 +151,9 @@ fun BarraTemporizador(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!temporizador.corriendo) {
+                    if (detalle != null) {
                         Text(
-                            stringResource(R.string.en_pausa),
+                            detalle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -95,24 +164,11 @@ fun BarraTemporizador(
                     // Cifras del mismo ancho, para que el texto no tiemble cada segundo.
                     style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 )
-                Row {
-                    if (temporizador.corriendo) {
-                        IconButton(onClick = control::pausar) {
-                            Icon(painterResource(R.drawable.ic_pausar), stringResource(R.string.pausar))
-                        }
-                    } else {
-                        IconButton(onClick = control::reanudar) {
-                            Icon(painterResource(R.drawable.ic_iniciar), stringResource(R.string.reanudar))
-                        }
-                    }
-                    IconButton(onClick = alTerminar) {
-                        Icon(painterResource(R.drawable.ic_terminar), stringResource(R.string.terminar))
-                    }
-                }
+                Row { botones() }
             }
-            if (objetivo != null) {
+            if (avance != null) {
                 LinearProgressIndicator(
-                    progress = { 1f - milis.toFloat() / objetivo.toMillis() },
+                    progress = { avance },
                     modifier = Modifier.fillMaxWidth(),
                     trackColor = MaterialTheme.colorScheme.outlineVariant,
                     drawStopIndicator = { },

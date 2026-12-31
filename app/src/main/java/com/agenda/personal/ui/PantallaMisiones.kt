@@ -129,7 +129,7 @@ private fun FormularioMision(
     ) {
         // La recompensa ya ganada es de una actividad, así que una misión no cambia de dueña.
         if (mision == null) {
-            Titulo(R.string.actividad)
+            TituloCampo(R.string.actividad)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 actividades.forEach {
                     FilterChip(
@@ -142,7 +142,7 @@ private fun FormularioMision(
         } else {
             Text(actividades.first { it.id == actividadId }.nombre, style = MaterialTheme.typography.titleLarge)
         }
-        Titulo(R.string.que_pide)
+        TituloCampo(R.string.que_pide)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MedidaMision.entries.forEach {
                 FilterChip(selected = it == medida, onClick = { medida = it }, label = { Text(stringResource(it.nombre)) })
