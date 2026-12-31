@@ -43,7 +43,12 @@ private const val RECORDATORIO_INICIAL = 8 * 60
 
 /** El interruptor de la alarma de un evento y, si está encendida, con cuánta anticipación avisa. */
 @Composable
-internal fun AlarmaDeEvento(evento: Evento, anticipacionInicial: Int, alCambiar: (Alarma?) -> Unit) {
+internal fun AlarmaDeEvento(
+    evento: Evento,
+    anticipacionInicial: Int,
+    conFecha: Boolean = true,
+    alCambiar: (Alarma?) -> Unit,
+) {
     var eligiendo by remember { mutableStateOf(false) }
     val alarma = evento.alarma
     val activa = alarma?.activa == true
@@ -54,7 +59,7 @@ internal fun AlarmaDeEvento(evento: Evento, anticipacionInicial: Int, alCambiar:
         if (alarma != null && activa) {
             Dato(R.string.avisar, textoAnticipacion(alarma.minutos)) { eligiendo = true }
             if (evento.todoElDia) Ayuda(R.string.ayuda_todo_el_dia)
-            val momento = evento.momentoDelAviso()
+            val momento = evento.momentoDelAviso().takeIf { conFecha }
             if (momento != null && momento <= LocalDateTime.now()) Ayuda(R.string.alarma_pasada)
         }
     }

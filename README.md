@@ -35,6 +35,7 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
 
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
+- **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
@@ -69,6 +70,14 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
 - Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado, la actividad es de hoy o el cobro no ha pasado.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Rutinas
+
+Insertar una rutina crea eventos normales (`AlmacenRutinas.kt`), que se mueven, se editan o se borran uno por uno.
+
+- Cambiar o borrar la rutina no toca los días donde ya está.
+- Si ese día ya hay algo a la misma hora, la app lo dice y pregunta antes de insertar.
+- **Deshacer**, en el mensaje que sale al insertarla, quita de una vez todo lo insertado.
 
 ## Límites y pagos fijos
 

@@ -41,6 +41,7 @@ import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.Rutina
 import com.agenda.personal.inicioDeSemana
 import com.agenda.personal.mesCorto
 import java.time.LocalDate
@@ -62,6 +63,8 @@ fun PantallaAgenda(
     avisos: ControlAvisos,
     anticipacionInicial: Int,
     pedirPermiso: () -> Unit,
+    rutinas: List<Rutina>,
+    alInsertarRutina: (Rutina, LocalDate) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     var ahora by remember { mutableStateOf(LocalDateTime.now()) }
@@ -106,6 +109,15 @@ fun PantallaAgenda(
             pedirPermiso = pedirPermiso,
             alCambiar = { borrador = it },
             alGuardar = { dia = enEdicion.fecha },
+            alPrincipio = {
+                if (enEdicion.id == 0L && rutinas.isNotEmpty()) {
+                    ElegirRutina(rutinas) {
+                        dia = enEdicion.fecha
+                        borrador = null
+                        alInsertarRutina(it, enEdicion.fecha)
+                    }
+                }
+            },
         )
         return
     }

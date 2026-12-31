@@ -531,6 +531,36 @@
         <item quantity="other">%1$d de %2$d pasos</item>
     </plurals>
 
+    <string name="rutinas">Rutinas</string>
+    <string name="rutinas_vacio">Guarda un día y repítelo cuando quieras</string>
+    <string name="sin_rutinas">Una rutina es un grupo de eventos con sus horas, como tu mañana o un día de estudio. Guárdala una vez e insértala en los días que quieras. Toca + para crear la primera.</string>
+    <string name="nueva_rutina">Nueva rutina</string>
+    <string name="editar_rutina">Editar rutina</string>
+    <string name="agregar_evento">Agregar evento</string>
+    <string name="copiar_de_un_dia">Copiar los eventos de un día</string>
+    <string name="dia_sin_eventos">El %1$s no tiene eventos.</string>
+    <string name="ayuda_rutina">Los cambios valen para la próxima vez que la insertes. Los días donde ya está no cambian.</string>
+    <string name="descartar_rutina">Se pierde lo que cambiaste en esta rutina.</string>
+    <string name="confirmar_borrar_rutina">¿Borrar esta rutina?</string>
+    <string name="borrar_rutina_texto">Se borra %1$s de tus rutinas. Los eventos que ya insertaste siguen en el calendario.</string>
+    <string name="insertar_en_un_dia">Insertar en un día</string>
+    <string name="insertar_rutina">Insertar una rutina</string>
+    <string name="insertar">Insertar</string>
+    <string name="rutina_insertada">Agregaste %1$s al %2$s</string>
+    <string name="deshacer">Deshacer</string>
+    <string name="insertar_igual">¿Insertar %1$s de todas formas?</string>
+    <string name="rutina_choca">El %1$s ya tienes a esas horas: %2$s.</string>
+    <plurals name="cantidad_rutinas">
+        <item quantity="one">%1$d rutina guardada</item>
+        <item quantity="many">%1$d rutinas guardadas</item>
+        <item quantity="other">%1$d rutinas guardadas</item>
+    </plurals>
+    <plurals name="cantidad_eventos">
+        <item quantity="one">%1$d evento</item>
+        <item quantity="many">%1$d eventos</item>
+        <item quantity="other">%1$d eventos</item>
+    </plurals>
+
     <string name="universidad">Universidad</string>
     <string name="universidad_vacio">Tus materias, notas, promedio y fechas</string>
     <string name="sin_materias">Aquí van tus materias. Toca + para crear la primera y luego añádele sus parciales y entregas, con su porcentaje, su fecha y su nota.</string>

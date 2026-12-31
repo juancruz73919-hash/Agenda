@@ -80,7 +80,7 @@ class PantallaMasTest {
     @Test
     fun creaUnLogroPropioYLoConsigue() {
         tocar("Más")
-        tocar("Logros y metas")
+        pantalla.onNodeWithText("Logros y metas").performScrollTo().performClick()
         pantalla.onNodeWithContentDescription("Nuevo logro").performClick()
         pantalla.onNodeWithText("Nombre").performTextInput("Correr una maratón")
         tocar("Lo anoto yo")
