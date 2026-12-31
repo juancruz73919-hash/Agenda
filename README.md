@@ -28,8 +28,9 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
-La pestaña **Más** reúne lo que te motiva a seguir:
+La pestaña **Más** reúne tus estadísticas y lo que te motiva a seguir:
 
+- **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
@@ -81,6 +82,16 @@ Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que co
 - Una sesión pertenece al día en que empezó, aunque pase de medianoche o cambie la zona horaria.
 - Cambiar los días, el mínimo o los fallos perdonados vale desde hoy y no toca el historial.
 - Solo hay un temporizador a la vez. Empezar otro guarda antes el que estaba en marcha.
+
+## Cómo se calculan las estadísticas
+
+`Estadisticas.kt` las saca de la misma línea de tiempo de Mi día, así que no guardan nada y corregir un registro las cambia.
+
+- El cumplimiento sigue las reglas de las rachas: una actividad que tocaba y no se registró cuenta como fallo. Un evento sin registrar no cuenta, porque no se sabe si se hizo; uno marcado con "No lo hice", sí.
+- Un periodo que va por la mitad se compara con los mismos días del anterior, no con el periodo entero.
+- Los días anteriores a tu primer dato no bajan el promedio.
+- Lo estimado y lo real solo se comparan donde existen los dos.
+- **Tendencias** mira las últimas 8 semanas. Con pocos casos dice qué falta en vez de sacar conclusiones. Los eventos se agrupan por su título.
 
 ## Cómo se calculan los niveles
 
