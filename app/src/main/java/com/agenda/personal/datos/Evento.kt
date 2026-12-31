@@ -8,19 +8,28 @@ const val MINUTOS_DEL_DIA = 24 * 60
 /** Los nombres se guardan en la base de datos: no renombrarlos. */
 enum class ColorEvento { AZUL, ROJO, AMARILLO, LAVANDA, VERDE }
 
+/** Un trozo del día, en minutos desde la medianoche. [fin] puede ser [MINUTOS_DEL_DIA]. */
+interface Tramo {
+    val inicio: Int
+    val fin: Int
+}
+
 /**
  * Un evento de la agenda. [inicio] y [fin] son minutos desde la medianoche;
  * [fin] puede ser [MINUTOS_DEL_DIA]. Con [todoElDia] las horas no se muestran.
  * El [id] es 0 mientras no se ha guardado.
+ * [omitido] es que la persona marcó que no lo hizo; se cambia con [AlmacenEventos.marcarOmitido].
  */
 data class Evento(
     val id: Long = 0,
     val titulo: String = "",
     val fecha: LocalDate,
-    val inicio: Int,
-    val fin: Int,
+    override val inicio: Int,
+    override val fin: Int,
     val todoElDia: Boolean = false,
     val color: ColorEvento = ColorEvento.AZUL,
     val notas: String = "",
     val alarma: Alarma? = null,
-) : Serializable
+    val categoria: CategoriaTiempo? = null,
+    val omitido: Boolean = false,
+) : Tramo, Serializable

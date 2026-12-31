@@ -59,6 +59,7 @@ import com.agenda.personal.datos.Marca
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.rachas
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.delay
 
 /** Lo que muestra una tarjeta: la actividad, lo registrado hoy y sus rachas. */
@@ -81,6 +82,8 @@ fun PantallaActividades(
     avisos: ControlAvisos,
     actividades: List<Actividad>,
     enMarcha: Long?,
+    abierta: Long?,
+    alAbrir: (Long?) -> Unit,
     alIniciar: (Actividad, cuentaRegresiva: Boolean) -> Unit,
     alBorrar: (Long) -> Unit,
     pedirPermiso: () -> Unit,
@@ -88,7 +91,6 @@ fun PantallaActividades(
 ) {
     val hoy = fechaActual()
     val registros = remember(almacen.version) { almacen.registros() }
-    var abierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es una nueva.
 
     val detalle = actividades.find { it.id == abierta }
@@ -105,7 +107,7 @@ fun PantallaActividades(
             alBorrar = {
                 avisos.cambiar { alBorrar(formulario) }
                 enFormulario = null
-                abierta = null
+                alAbrir(null)
             },
             alCerrar = { enFormulario = null },
         )
@@ -119,7 +121,7 @@ fun PantallaActividades(
             alMarcar = { dia, marca -> almacen.marcar(detalle.id, dia, marca) },
             alBorrarSesion = almacen::borrarSesion,
             alEditar = { enFormulario = detalle.id },
-            alCerrar = { abierta = null },
+            alCerrar = { alAbrir(null) },
         )
     } else {
         val resumenes = remember(actividades, registros, hoy) {
@@ -136,12 +138,12 @@ fun PantallaActividades(
             alAlternar = {
                 // Lo que cuenta por una sesión no se desmarca de un toque: se revisa en el detalle.
                 if (it.hechaPorSesion) {
-                    abierta = it.actividad.id
+                    alAbrir(it.actividad.id)
                 } else {
                     almacen.marcar(it.actividad.id, hoy, if (it.hecha) null else Marca.HECHO)
                 }
             },
-            alAbrir = { abierta = it },
+            alAbrir = alAbrir,
             alCrear = { enFormulario = 0 },
             campana = campana,
         )
@@ -347,17 +349,21 @@ internal fun CompletionRate.enTexto(): String =
 
 /** La fecha de hoy, al día aunque la app siga abierta a medianoche o cambie la zona horaria. */
 @Composable
-internal fun fechaActual(): LocalDate {
-    var hoy by remember { mutableStateOf(LocalDate.now()) }
+internal fun fechaActual(): LocalDate = horaActual().toLocalDate()
+
+/** La hora local, que avanza sola cada medio minuto. */
+@Composable
+internal fun horaActual(): LocalDateTime {
+    var ahora by remember { mutableStateOf(LocalDateTime.now()) }
     LifecycleResumeEffect(Unit) {
-        hoy = LocalDate.now()
+        ahora = LocalDateTime.now()
         onPauseOrDispose { }
     }
     LaunchedEffect(Unit) {
         while (true) {
             delay(30_000)
-            hoy = LocalDate.now()
+            ahora = LocalDateTime.now()
         }
     }
-    return hoy
+    return ahora
 }

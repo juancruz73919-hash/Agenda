@@ -1,0 +1,25 @@
+package com.agenda.personal
+
+import android.database.sqlite.SQLiteDatabase
+
+/** Quita lo que añadieron las versiones posteriores a [version], para probar la actualización. */
+fun SQLiteDatabase.volverALaVersion(version: Int) {
+    val tablas = listOf("eventos", "actividades")
+    if (version < 5) {
+        execSQL("DROP TABLE registros_tiempo")
+        execSQL("ALTER TABLE eventos DROP COLUMN omitido")
+        tablas.forEach { execSQL("ALTER TABLE $it DROP COLUMN categoria") }
+    }
+    if (version < 4) {
+        execSQL("DROP TABLE movimientos")
+        execSQL("DROP TABLE categorias")
+    }
+    if (version < 3) {
+        execSQL("DROP TABLE avisos")
+        tablas.forEach {
+            execSQL("ALTER TABLE $it DROP COLUMN alarma_min")
+            execSQL("ALTER TABLE $it DROP COLUMN alarma_activa")
+        }
+    }
+    this.version = version
+}

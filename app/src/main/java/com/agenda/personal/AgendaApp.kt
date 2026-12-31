@@ -6,6 +6,7 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.BaseDatos
 
 /** Lo que comparten las pantallas y las alarmas mientras el proceso vive. */
@@ -13,6 +14,7 @@ class AgendaApp : Application() {
     private val base by lazy { BaseDatos(this) }
     val eventos by lazy { AlmacenEventos(base) }
     val actividades by lazy { AlmacenActividades(base) }
+    val registros by lazy { AlmacenRegistros(base) }
     val finanzas by lazy { AlmacenFinanzas(base, getSharedPreferences("finanzas", MODE_PRIVATE)) }
     val historial by lazy { AlmacenAvisos(base) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }

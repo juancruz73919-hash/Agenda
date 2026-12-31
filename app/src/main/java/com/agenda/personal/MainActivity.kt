@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
                 PantallaPrincipal(
                     eventos = app.eventos,
                     almacen = app.actividades,
+                    registros = app.registros,
                     finanzas = app.finanzas,
                     control = app.temporizador,
                     avisos = app.avisos,

@@ -51,7 +51,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
+import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.MINUTOS_DEL_DIA
@@ -62,6 +64,35 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 private enum class Dialogo { FECHA, INICIO, FIN, BORRAR }
+
+/** El formulario que además guarda o borra. Al terminar deja el borrador en null. */
+@Composable
+internal fun EditorEvento(
+    evento: Evento,
+    almacen: AlmacenEventos,
+    avisos: ControlAvisos,
+    anticipacionInicial: Int,
+    pedirPermiso: () -> Unit,
+    alCambiar: (Evento?) -> Unit,
+    alGuardar: () -> Unit = {},
+) {
+    FormularioEvento(
+        evento = evento,
+        anticipacionInicial = anticipacionInicial,
+        alCambiar = alCambiar,
+        alGuardar = {
+            avisos.cambiar { almacen.guardar(evento.copy(titulo = evento.titulo.trim())) }
+            if (evento.alarma?.activa == true) pedirPermiso()
+            alGuardar()
+            alCambiar(null)
+        },
+        alBorrar = {
+            avisos.cambiar { almacen.borrar(evento.id) }
+            alCambiar(null)
+        },
+        alCerrar = { alCambiar(null) },
+    )
+}
 
 /** Pantalla para crear un evento o cambiar uno guardado. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,6 +153,7 @@ fun FormularioEvento(
                 modifier = Modifier.fillMaxWidth(),
             )
             Colores(evento.color) { alCambiar(evento.copy(color = it)) }
+            CampoCategoria(evento.categoria) { alCambiar(evento.copy(categoria = it)) }
             Row(
                 Modifier
                     .fillMaxWidth()

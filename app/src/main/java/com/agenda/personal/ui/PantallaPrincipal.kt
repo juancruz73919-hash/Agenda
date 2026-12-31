@@ -40,12 +40,14 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
 import kotlinx.coroutines.launch
 
 private enum class Pestana(val nombre: Int, val icono: Int) {
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
+    MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
 }
@@ -55,6 +57,7 @@ private enum class Pestana(val nombre: Int, val icono: Int) {
 fun PantallaPrincipal(
     eventos: AlmacenEventos,
     almacen: AlmacenActividades,
+    registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     control: ControlTemporizador,
     avisos: ControlAvisos,
@@ -64,6 +67,7 @@ fun PantallaPrincipal(
     alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
+    var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     // Al tocar una notificación se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
@@ -95,6 +99,14 @@ fun PantallaPrincipal(
     fun iniciar(actividad: Actividad, cuentaRegresiva: Boolean) {
         control.iniciar(actividad, cuentaRegresiva)
         if (cuentaRegresiva) pedirPermiso() // Solo la cuenta regresiva avisa.
+    }
+
+    fun pedirInicio(actividad: Actividad, cuentaRegresiva: Boolean) {
+        if (control.activo == null) {
+            iniciar(actividad, cuentaRegresiva)
+        } else {
+            enEspera = actividad to cuentaRegresiva
+        }
     }
 
     fun terminar() {
@@ -162,18 +174,30 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
                     )
+                    Pestana.MI_DIA -> PantallaDia(
+                        eventos = eventos,
+                        almacen = almacen,
+                        registros = registros,
+                        actividades = actividades,
+                        control = control,
+                        avisos = avisos,
+                        anticipacionInicial = ajustes.actuales.anticipacion,
+                        pedirPermiso = ::pedirPermiso,
+                        alIniciar = ::pedirInicio,
+                        alAbrirActividad = {
+                            actividadAbierta = it
+                            pestana = Pestana.ACTIVIDADES
+                        },
+                        campana = campana,
+                    )
                     Pestana.ACTIVIDADES -> PantallaActividades(
                         almacen = almacen,
                         avisos = avisos,
                         actividades = actividades,
                         enMarcha = enMarcha?.id,
-                        alIniciar = { actividad, cuentaRegresiva ->
-                            if (control.activo == null) {
-                                iniciar(actividad, cuentaRegresiva)
-                            } else {
-                                enEspera = actividad to cuentaRegresiva
-                            }
-                        },
+                        abierta = actividadAbierta,
+                        alAbrir = { actividadAbierta = it },
+                        alIniciar = ::pedirInicio,
                         alBorrar = control::borrarActividad,
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,

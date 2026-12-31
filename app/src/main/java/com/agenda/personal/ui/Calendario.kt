@@ -54,11 +54,11 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 val ALTO_HORA = 56.dp
-private val ANCHO_HORAS = 44.dp
-private val formaBloque = RoundedCornerShape(4.dp)
+internal val ANCHO_HORAS = 44.dp
+internal val formaBloque = RoundedCornerShape(4.dp)
 private val colorAhora = Color(0xFFF0705A)
 
-private val estiloBloque = TextStyle(
+internal val estiloBloque = TextStyle(
     color = Color.White,
     fontSize = 11.sp,
     lineHeight = 13.sp,
@@ -67,7 +67,7 @@ private val estiloBloque = TextStyle(
     localeList = LocaleList("es"),
 )
 
-private fun altoDe(minutos: Int): Dp = ALTO_HORA * (minutos / 60f)
+internal fun altoDe(minutos: Int): Dp = ALTO_HORA * (minutos / 60f)
 
 /** Horas a la izquierda, días arriba y un bloque de color por evento. */
 @Composable
@@ -187,7 +187,7 @@ private fun TextoHora(texto: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Horas() {
+internal fun Horas() {
     Box(Modifier.size(ANCHO_HORAS, ALTO_HORA * 24)) {
         for (hora in 1..23) {
             val doce = if (hora % 12 == 0) 12 else hora % 12
@@ -225,7 +225,7 @@ private fun ColumnaDia(
             BloqueEvento(
                 bloque = bloque,
                 ancho = anchoBloque,
-                alTocar = { alTocarEvento(bloque.evento) },
+                alTocar = { alTocarEvento(bloque.tramo) },
                 modifier = Modifier
                     .offset(x = 2.dp + anchoBloque * bloque.columna, y = altoDe(bloque.desde))
                     .size(anchoBloque, altoDe(bloque.hasta - bloque.desde))
@@ -233,26 +233,32 @@ private fun ColumnaDia(
             )
         }
         if (minutoActual != null) {
-            Box(
-                Modifier
-                    .offset(y = altoDe(minutoActual) - 1.dp)
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(colorAhora),
-            )
-            Box(
-                Modifier
-                    .offset(x = (-4).dp, y = altoDe(minutoActual) - 5.dp)
-                    .size(10.dp)
-                    .background(colorAhora, CircleShape),
-            )
+            LineaAhora(minutoActual)
         }
     }
 }
 
+/** La raya de la hora actual, dentro de una columna de 24 horas. */
 @Composable
-private fun BloqueEvento(bloque: Bloque, ancho: Dp, alTocar: () -> Unit, modifier: Modifier) {
-    val evento = bloque.evento
+internal fun LineaAhora(minuto: Int) {
+    Box(
+        Modifier
+            .offset(y = altoDe(minuto) - 1.dp)
+            .fillMaxWidth()
+            .height(2.dp)
+            .background(colorAhora),
+    )
+    Box(
+        Modifier
+            .offset(x = (-4).dp, y = altoDe(minuto) - 5.dp)
+            .size(10.dp)
+            .background(colorAhora, CircleShape),
+    )
+}
+
+@Composable
+private fun BloqueEvento(bloque: Bloque<Evento>, ancho: Dp, alTocar: () -> Unit, modifier: Modifier) {
+    val evento = bloque.tramo
     val duracion = bloque.hasta - bloque.desde
     // Sin espacio para el rango completo se muestra solo el inicio, y si tampoco cabe, nada.
     val horas = when {

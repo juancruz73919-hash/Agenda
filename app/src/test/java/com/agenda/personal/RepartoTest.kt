@@ -10,7 +10,7 @@ class RepartoTest {
         Evento(titulo = titulo, fecha = LocalDate.of(2026, 1, 6), inicio = inicio, fin = fin)
 
     private fun lugares(vararg eventos: Evento) =
-        repartir(eventos.toList()).associate { it.evento.titulo to (it.columna to it.columnas) }
+        repartir(eventos.toList()).associate { it.tramo.titulo to (it.columna to it.columnas) }
 
     @Test
     fun losEventosSeguidosUsanTodoElAncho() {

@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -70,7 +69,6 @@ fun PantallaAgenda(
     var dia by rememberSaveable { mutableStateOf(hoy) }
     var vista by rememberSaveable { mutableStateOf(Vista.SEMANA) }
     var borrador by rememberSaveable { mutableStateOf<Evento?>(null) }
-    var cambios by remember { mutableIntStateOf(0) }
 
     // Mueve la línea de la hora actual y, si se estaba viendo hoy, pasa al día nuevo a medianoche.
     fun actualizarHora() {
@@ -91,7 +89,7 @@ fun PantallaAgenda(
 
     val primero = vista.primerDia(dia)
     // Son pocas filas y hay un índice por fecha, así que se leen sin salir del hilo principal.
-    val eventos = remember(primero, vista, cambios) {
+    val eventos = remember(primero, vista, almacen.version) {
         almacen.entre(primero, primero.plusDays(vista.dias - 1L))
     }
 
@@ -100,23 +98,14 @@ fun PantallaAgenda(
 
     val enEdicion = borrador
     if (enEdicion != null) {
-        FormularioEvento(
+        EditorEvento(
             evento = enEdicion,
+            almacen = almacen,
+            avisos = avisos,
             anticipacionInicial = anticipacionInicial,
+            pedirPermiso = pedirPermiso,
             alCambiar = { borrador = it },
-            alGuardar = {
-                avisos.cambiar { almacen.guardar(enEdicion.copy(titulo = enEdicion.titulo.trim())) }
-                if (enEdicion.alarma?.activa == true) pedirPermiso()
-                dia = enEdicion.fecha
-                cambios++
-                borrador = null
-            },
-            alBorrar = {
-                avisos.cambiar { almacen.borrar(enEdicion.id) }
-                cambios++
-                borrador = null
-            },
-            alCerrar = { borrador = null },
+            alGuardar = { dia = enEdicion.fecha },
         )
         return
     }
@@ -155,16 +144,7 @@ fun PantallaAgenda(
             Modifier
                 .fillMaxSize()
                 .padding(margenes)
-                .pointerInput(Unit) {
-                    var arrastre = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { arrastre = 0f },
-                        onDragEnd = {
-                            if (arrastre > 56.dp.toPx()) mover(-1)
-                            if (arrastre < -56.dp.toPx()) mover(1)
-                        },
-                    ) { _, cantidad -> arrastre += cantidad }
-                },
+                .alDeslizar { mover(it) },
         ) {
             Calendario(
                 dias = List(vista.dias) { primero.plusDays(it.toLong()) },
@@ -176,6 +156,18 @@ fun PantallaAgenda(
             )
         }
     }
+}
+
+/** Avisa con -1 al deslizar hacia la derecha, para ver lo anterior, y con 1 hacia la izquierda. */
+internal fun Modifier.alDeslizar(mover: (Int) -> Unit): Modifier = pointerInput(Unit) {
+    var arrastre = 0f
+    detectHorizontalDragGestures(
+        onDragStart = { arrastre = 0f },
+        onDragEnd = {
+            if (arrastre > 56.dp.toPx()) mover(-1)
+            if (arrastre < -56.dp.toPx()) mover(1)
+        },
+    ) { _, cantidad -> arrastre += cantidad }
 }
 
 @Composable

@@ -324,14 +324,7 @@ class ControlAvisosTest {
         val ruta = contexto.getDatabasePath("agenda.db").path
         base.close()
         SQLiteDatabase.openDatabase(ruta, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("DROP TABLE movimientos")
-            it.execSQL("DROP TABLE categorias")
-            it.execSQL("DROP TABLE avisos")
-            for (tabla in listOf("eventos", "actividades")) {
-                it.execSQL("ALTER TABLE $tabla DROP COLUMN alarma_min")
-                it.execSQL("ALTER TABLE $tabla DROP COLUMN alarma_activa")
-            }
-            it.version = 2
+            it.volverALaVersion(2)
         }
         BaseDatos(contexto).use {
             assertEquals("Reunión", AlmacenEventos(it).entre(lunes, lunes).single().titulo)
