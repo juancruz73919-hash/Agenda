@@ -2,7 +2,11 @@
 
 Agenda de uso personal para Android, hecha con Kotlin y Jetpack Compose.
 
-Por ahora muestra la fecha y permite pasar de un día a otro. Todavía no guarda actividades.
+Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
+
+- Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
+- Desliza hacia los lados, o usa las flechas, para cambiar de semana.
+- Los eventos se guardan solo en el celular. Todavía no hay recordatorios.
 
 ## Requisitos
 

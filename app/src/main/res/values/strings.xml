@@ -2,7 +2,29 @@
 <resources>
     <string name="app_name">Agenda</string>
     <string name="hoy">Hoy</string>
-    <string name="dia_anterior">Anterior</string>
-    <string name="dia_siguiente">Siguiente</string>
-    <string name="sin_actividades">No hay actividades para este día</string>
+    <string name="anterior">Anterior</string>
+    <string name="siguiente">Siguiente</string>
+    <string name="vista_semana">Semana</string>
+    <string name="vista_tres_dias">3 días</string>
+    <string name="vista_dia">Día</string>
+    <string name="nuevo_evento">Nuevo evento</string>
+    <string name="editar_evento">Editar evento</string>
+    <string name="titulo">Título</string>
+    <string name="fecha">Fecha</string>
+    <string name="empieza">Empieza</string>
+    <string name="termina">Termina</string>
+    <string name="todo_el_dia">Todo el día</string>
+    <string name="notas">Notas</string>
+    <string name="error_horas">La hora de fin debe ser después de la de inicio.</string>
+    <string name="guardar">Guardar</string>
+    <string name="borrar">Borrar</string>
+    <string name="confirmar_borrar">¿Borrar este evento?</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="aceptar">Aceptar</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="color_azul">Azul</string>
+    <string name="color_rojo">Rojo</string>
+    <string name="color_amarillo">Amarillo</string>
+    <string name="color_lavanda">Lavanda</string>
+    <string name="color_verde">Verde</string>
 </resources>
