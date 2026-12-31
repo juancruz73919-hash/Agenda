@@ -19,6 +19,7 @@ import com.agenda.personal.datos.SEPARADOR_MONTO
 import com.agenda.personal.datos.SentidoDeuda
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.datos.TipoRecordatorio
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -52,6 +53,8 @@ class ControlAvisos(
     private val zona: () -> ZoneId = ZoneId::systemDefault,
     private val bienestar: RecordatoriosBienestar? = null,
     private val cuentas: AlmacenCuentas? = null,
+    /** El resumen de la semana que empieza ese domingo. */
+    private val resumenSemanal: ((domingo: LocalDate) -> ResumenSemanal)? = null,
 ) {
     /**
      * Muestra lo que venció desde la última revisión y programa lo siguiente. Se puede llamar las
@@ -138,7 +141,16 @@ class ControlAvisos(
                 .lastOrNull { (dia, momento) -> vencio(momento) && cuenta.empieza(dia).let { it == null || ahora < it } }
                 ?.let { (dia, momento) -> Aviso(TipoAviso.CUENTA, cuenta.id, momento, cuenta.titulo, falta(cuenta, dia, hoy)) }
         }
-        return deEventos + deActividades + deResumen + deCobros + deDeudas + deBienestar + deCuentas
+        // Si el celular estuvo apagado el domingo, el resumen sirve igual los días siguientes.
+        val domingo = hoy.inicioDeSemana()
+        val deSemana = ajustes.actuales.semanal.takeIf { it.activa }?.en(domingo)?.takeIf(::vencio)
+            ?.let { momento -> resumenSemanal?.invoke(domingo.minusWeeks(1))?.takeIf { it.hayAlgo }?.let { momento to it } }
+            ?.let { (momento, semana) ->
+                val titulo = recursos.getString(R.string.semana_titulo)
+                Aviso(TipoAviso.SEMANA, 0, momento, titulo, semana.enTexto(recursos))
+            }
+        return deEventos + deActividades + deResumen + deCobros + deDeudas + deBienestar + deCuentas +
+            listOfNotNull(deSemana)
     }
 
     /** Los pagos con aviso y sus cobros sin resolver desde [hoy], cada uno con el momento de avisar. */
@@ -199,8 +211,14 @@ class ControlAvisos(
         val deCuentas = cuentas?.todas().orEmpty().mapNotNull { cuenta ->
             cuenta.momentosDeAviso(hoy).map { it.second }.firstOrNull { falta(TipoAviso.CUENTA, cuenta.id, it) }
         }
-        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros + deDeudas + deBienestar + deCuentas)
-            .minOrNull()
+        val deSemana = ajustes.actuales.semanal.takeIf { it.activa && resumenSemanal != null }?.let { semanal ->
+            dias.filter { it.dayOfWeek == DayOfWeek.SUNDAY }.map(semanal::en)
+                .firstOrNull { falta(TipoAviso.SEMANA, 0, it) }
+        }
+        return (
+            deEventos + deActividades + listOfNotNull(deResumen, deSemana) + deCobros + deDeudas + deBienestar +
+                deCuentas
+            ).minOrNull()
     }
 
     private fun Recordatorio.momentos(dia: LocalDate) = minutos(dia).map { dia.atStartOfDay().plusMinutes(it.toLong()) }

@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 data class Alarma(val minutos: Int, val activa: Boolean = true) : Serializable
 
 /** De dónde sale un aviso. Los nombres se guardan en la base de datos: no renombrarlos. */
-enum class TipoAviso { EVENTO, ACTIVIDAD, PENDIENTES, TEMPORIZADOR, PAGO, BIENESTAR, CUENTA, DEUDA }
+enum class TipoAviso { EVENTO, ACTIVIDAD, PENDIENTES, TEMPORIZADOR, PAGO, BIENESTAR, CUENTA, DEUDA, SEMANA }
 
 /**
  * Una notificación del historial. [origen] es el id del evento, la actividad, el pago, la deuda o la cuenta regresiva, o el código del

@@ -29,7 +29,6 @@ import com.agenda.personal.Elemento
 import com.agenda.personal.Estadisticas
 import com.agenda.personal.Estimacion
 import com.agenda.personal.Generales
-import com.agenda.personal.Jornadas
 import com.agenda.personal.Periodo
 import com.agenda.personal.R
 import com.agenda.personal.Rango
@@ -40,6 +39,7 @@ import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.CategoriaTiempo
 import com.agenda.personal.duracionCorta
+import com.agenda.personal.estadisticasDe
 import com.agenda.personal.estimaciones
 import com.agenda.personal.fechaCorta
 import com.agenda.personal.marcasDeTiempo
@@ -77,14 +77,7 @@ internal fun recordarEstadisticas(
     val sueltos = remember(registros.version, eventos.version, hoy) { registros.entre(inicio, hoy) }
     val deActividades = remember(almacen.version) { almacen.registros() }
     return remember(deEventos, sueltos, deActividades, actividades, ahora) {
-        val primerDia = listOfNotNull(
-            deEventos.minOfOrNull { it.fecha },
-            sueltos.minOfOrNull { it.dia },
-            actividades.minOfOrNull { it.creada },
-            deActividades.values.flatten().minOfOrNull { it.dia },
-        ).minOrNull()?.takeIf { it <= hoy }
-        // Lo que está en marcha cuenta cuando se guarda.
-        Estadisticas(Jornadas(deEventos, actividades, deActividades, sueltos, null, ahora), primerDia, hoy)
+        estadisticasDe(deEventos, actividades, deActividades, sueltos, ahora)
     }
 }
 
@@ -216,7 +209,7 @@ private fun Resumen(generales: Generales, elementos: List<Elemento>, rango: Rang
 }
 
 @Composable
-private fun TiempoPorDia(elementos: List<Elemento>, rango: Rango) {
+internal fun TiempoPorDia(elementos: List<Elemento>, rango: Rango) {
     val dias = remember(elementos, rango) { elementos.segundosPorDia(rango.dias) }
     ColumnasDeTiempo(dias.map { (dia, segundos) -> Triple(dia.enElEje(rango), dia.fechaCorta(), segundos) })
 }
@@ -529,11 +522,11 @@ private fun parte(parte: Long, total: Long) = if (parte == 0L) "0 %" else parteD
 /** Como [duracionCorta], pero sin contar segundos cuando no hay nada. */
 internal fun enTiempo(segundos: Long): String = if (segundos == 0L) "0 min" else duracionCorta(segundos)
 
-private fun CompletionRate.corto(): String = porcentaje?.let { "$it %" } ?: SIN_VALOR
+internal fun CompletionRate.corto(): String = porcentaje?.let { "$it %" } ?: SIN_VALOR
 
 /** Por ejemplo "72 % (18 de 25)". */
 @Composable
-private fun CompletionRate.conCasos(): String =
+internal fun CompletionRate.conCasos(): String =
     porcentaje?.let { stringResource(R.string.porcentaje_y_casos, it, hechos, total) }
         ?: stringResource(R.string.sin_datos)
 

@@ -8,12 +8,14 @@ import java.time.LocalDateTime
 
 /**
  * Lo que se configura de las notificaciones. [anticipacion] es la que propone un evento nuevo.
- * [pendientes] es el resumen, a cierta hora, de las actividades del día que faltan.
+ * [pendientes] es el resumen, a cierta hora, de las actividades del día que faltan. [semanal] es el de
+ * los domingos, con lo logrado en la semana que terminó.
  */
 data class Ajustes(
     val activas: Boolean = true,
     val anticipacion: Int = 10,
     val pendientes: Alarma = Alarma(minutos = 20 * 60),
+    val semanal: Alarma = Alarma(minutos = 9 * 60),
 )
 
 /** Guarda los [Ajustes] y hasta qué hora se revisaron las alarmas. */
@@ -35,6 +37,8 @@ class AjustesAvisos(contexto: Context) {
             .putInt("anticipacion", nuevos.anticipacion)
             .putInt("pendientes_min", nuevos.pendientes.minutos)
             .putBoolean("pendientes_activa", nuevos.pendientes.activa)
+            .putInt("semanal_min", nuevos.semanal.minutos)
+            .putBoolean("semanal_activa", nuevos.semanal.activa)
             .apply()
         actuales = nuevos
     }
@@ -47,6 +51,10 @@ class AjustesAvisos(contexto: Context) {
             pendientes = Alarma(
                 minutos = datos.getInt("pendientes_min", inicial.pendientes.minutos),
                 activa = datos.getBoolean("pendientes_activa", inicial.pendientes.activa),
+            ),
+            semanal = Alarma(
+                minutos = datos.getInt("semanal_min", inicial.semanal.minutos),
+                activa = datos.getBoolean("semanal_activa", inicial.semanal.activa),
             ),
         )
     }
