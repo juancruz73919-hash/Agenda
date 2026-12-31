@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
                     registros = app.registros,
                     finanzas = app.finanzas,
                     logros = app.logros,
+                    bloqueo = app.bloqueo,
                     control = app.temporizador,
                     avisos = app.avisos,
                     historial = app.historial,
@@ -50,6 +51,12 @@ class MainActivity : ComponentActivity() {
         val app = application as AgendaApp
         app.temporizador.recuperar()
         app.avisos.revisar()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Girar el celular no es salir de la app.
+        if (!isChangingConfigurations) (application as AgendaApp).bloqueo.cerrar()
     }
 
     override fun onNewIntent(intent: Intent) {

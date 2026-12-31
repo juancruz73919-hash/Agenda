@@ -35,6 +35,8 @@ La pestaña **Más** reúne tus estadísticas y lo que te motiva a seguir:
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas.
+
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
 ## Alarmas y notificaciones
@@ -57,6 +59,18 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 - El descanso no se guarda en ninguna parte. Se puede saltar, o terminar ahí el modo enfoque, desde la barra de abajo.
 - Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
 - Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
+
+## Bloqueo con huella
+
+Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
+
+- Se pide al entrar en Finanzas y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
+- Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
+- Mientras está encendido, Finanzas no aparece en las capturas ni en la vista de apps recientes.
+- Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que Finanzas se abre sin él.
+- Solo cierra la pantalla: no cifra la base de datos.
+
+Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
 
 ## Cómo se arma la línea de tiempo
 

@@ -46,6 +46,7 @@ import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.novedadesDesde
@@ -68,6 +69,7 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    bloqueo: Bloqueo,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
@@ -253,9 +255,12 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
                     )
-                    Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
+                    Pestana.FINANZAS -> Protegido(bloqueo, R.string.finanzas, campana) {
+                        PantallaFinanzas(finanzas, campana)
+                    }
                     Pestana.MAS -> PantallaMas(
                         almacen = logros,
+                        bloqueo = bloqueo,
                         actividades = actividades,
                         progreso = progreso,
                         estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),

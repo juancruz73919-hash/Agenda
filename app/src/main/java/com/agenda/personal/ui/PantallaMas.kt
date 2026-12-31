@@ -42,15 +42,17 @@ import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
+import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { ESTADISTICAS, NIVELES, MISIONES, LOGROS }
+private enum class Modulo { ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaMas(
     almacen: AlmacenLogros,
+    bloqueo: Bloqueo,
     actividades: List<Actividad>,
     progreso: Progreso,
     estadisticas: Estadisticas,
@@ -65,6 +67,7 @@ fun PantallaMas(
         Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
+        Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         null -> Scaffold(
             topBar = {
                 TopAppBar(title = { Text(stringResource(R.string.mas)) }, actions = { campana() })
@@ -120,6 +123,9 @@ fun PantallaMas(
                             )
                         },
                     )
+                }
+                Entrada(R.drawable.ic_bloqueo, R.string.bloqueo, { modulo = Modulo.BLOQUEO }) {
+                    Nota(stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado))
                 }
             }
         }
