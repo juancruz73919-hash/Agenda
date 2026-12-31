@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 6) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 7) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -26,6 +26,14 @@ class BaseDatos(contexto: Context) :
         if (anterior < 4) crearFinanzas(db)
         if (anterior < 5) crearLineaDeTiempo(db)
         if (anterior < 6) crearLogros(db)
+    }
+
+    /**
+     * Lo que se añadió a la vez en ramas distintas se crea al abrir, si falta. Así aparece aunque el
+     * celular ya tenga una versión de prueba con un número más alto pero sin estas tablas.
+     */
+    override fun onOpen(db: SQLiteDatabase) {
+        if (!db.isReadOnly) crearProyectos(db)
     }
 
     /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */
@@ -204,6 +212,38 @@ class BaseDatos(contexto: Context) :
             )
             """.trimIndent(),
         )
+    }
+
+    /** Los proyectos y sus pasos. El avance se calcula, no se guarda. */
+    private fun crearProyectos(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS proyectos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL,
+                notas TEXT NOT NULL,
+                limite INTEGER
+            )
+            """.trimIndent(),
+        )
+        // La clave doble impide que una subtarea quede en un proyecto distinto al de su tarea.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS tareas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                proyecto_id INTEGER NOT NULL REFERENCES proyectos(id) ON DELETE CASCADE,
+                padre_id INTEGER,
+                nombre TEXT NOT NULL,
+                limite INTEGER,
+                hecha INTEGER,
+                UNIQUE (id, proyecto_id),
+                FOREIGN KEY (padre_id, proyecto_id) REFERENCES tareas(id, proyecto_id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS tareas_proyecto ON tareas (proyecto_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS tareas_padre ON tareas (padre_id)")
     }
 
     private fun crearFinanzas(db: SQLiteDatabase) {

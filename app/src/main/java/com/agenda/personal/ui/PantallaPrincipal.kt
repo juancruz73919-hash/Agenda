@@ -38,6 +38,7 @@ import com.agenda.personal.Novedad
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.Ritmo
+import com.agenda.personal.conTareas
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
@@ -45,9 +46,11 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
+import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
+import com.agenda.personal.entregas
 import com.agenda.personal.novedadesDesde
 import com.agenda.personal.recompensa
 import kotlinx.coroutines.launch
@@ -68,6 +71,7 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    proyectos: AlmacenProyectos,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
@@ -77,6 +81,7 @@ fun PantallaPrincipal(
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
+    var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     // Al tocar una notificación se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
@@ -89,6 +94,7 @@ fun PantallaPrincipal(
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
+    val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
     val progreso = remember(almacen.version, logros.version, hoy) {
         Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
     }
@@ -226,6 +232,7 @@ fun PantallaPrincipal(
                         eventos = eventos,
                         almacen = almacen,
                         registros = registros,
+                        entregas = { susProyectos.entregas(it, hoy) },
                         actividades = actividades,
                         control = control,
                         avisos = avisos,
@@ -235,6 +242,10 @@ fun PantallaPrincipal(
                         alAbrirActividad = {
                             actividadAbierta = it
                             pestana = Pestana.ACTIVIDADES
+                        },
+                        alAbrirProyecto = {
+                            proyectoAbierto = it
+                            pestana = Pestana.MAS
                         },
                         campana = campana,
                     )
@@ -256,6 +267,10 @@ fun PantallaPrincipal(
                     Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
                     Pestana.MAS -> PantallaMas(
                         almacen = logros,
+                        almacenProyectos = proyectos,
+                        proyectos = susProyectos,
+                        proyectoAbierto = proyectoAbierto,
+                        alAbrirProyecto = { proyectoAbierto = it },
                         actividades = actividades,
                         progreso = progreso,
                         estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),
