@@ -434,4 +434,17 @@
     <string name="duracion_promedio">Por sesión</string>
     <string name="tiempo_por_semana">Tiempo por semana</string>
     <string name="cumplimiento_por_mes">Cumplimiento por mes</string>
+
+    <string name="widget_dia_descripcion">Lo que tienes hoy, con un botón para empezar cada actividad.</string>
+    <string name="widget_temporizador_descripcion">Empieza, pausa o termina una actividad sin abrir la app.</string>
+    <string name="widget_dia_vacio">No tienes nada para hoy.</string>
+    <string name="widget_temporizador_vacio">Toca aquí para crear tu primera actividad.</string>
+    <string name="widget_y_mas">y %1$d más</string>
+    <string name="widget_ahora">Ahora</string>
+    <string name="ejemplo_fecha">Lunes 1 de junio</string>
+    <string name="ejemplo_evento">Reunión</string>
+    <string name="ejemplo_evento_horas">10 – 11am</string>
+    <string name="ejemplo_actividad">Estudiar</string>
+    <string name="ejemplo_actividad_duracion">45 min</string>
+    <string name="ejemplo_reloj" translatable="false">32:10</string>
 </resources>

@@ -37,6 +37,15 @@ La pestaña **Más** reúne tus estadísticas y lo que te motiva a seguir:
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
+## Widgets
+
+Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets** y busca **Agenda**. Los dos cambian de tamaño.
+
+- **Mi día:** lo de hoy, primero lo que falta. El botón de una actividad inicia su temporizador ahí mismo. Tocar el resto abre Mi día.
+- **Temporizador:** tus actividades para iniciar una. En marcha muestra el reloj, con pausar y terminar.
+
+`Widgets.kt` los dibuja al salir de la app, con cada paso del temporizador, cuando empieza o termina un evento y a medianoche. El reloj lo mueve Android, así que no gasta batería despertando la app. Con una actividad en marcha no se puede iniciar otra desde un widget: primero hay que terminarla.
+
 ## Alarmas y notificaciones
 
 - **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.

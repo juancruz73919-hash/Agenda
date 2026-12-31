@@ -27,6 +27,7 @@ class AgendaApp : Application() {
             almacen = actividades,
             enfoques = AlmacenEnfoque(this),
             aviso = AvisoTemporizador(this, historial, ajustesAvisos, notificador),
+            alCambiar = { widgets.actualizar() },
         )
     }
     val avisos by lazy {
@@ -40,4 +41,5 @@ class AgendaApp : Application() {
             enMarcha = { temporizador.actividadId },
         )
     }
+    val widgets by lazy { Widgets(this) }
 }

@@ -44,6 +44,8 @@ class ControlTemporizador(
     private val aviso: AvisoFinal,
     private val reloj: () -> Instant = Instant::now,
     private val zona: () -> ZoneId = ZoneId::systemDefault,
+    /** Se llama después de cada cambio, para lo que no observa [activo] ni [enfoque]: los widgets. */
+    private val alCambiar: () -> Unit = {},
 ) {
     /** El temporizador abierto, o null. Las pantallas lo observan. */
     var activo: Temporizador? by mutableStateOf(almacen.temporizador())
@@ -116,6 +118,7 @@ class ControlTemporizador(
         aviso.cancelar()
         almacen.cerrarTemporizador(sesion)
         activo = null
+        alCambiar()
         return sesion
     }
 
@@ -168,6 +171,7 @@ class ControlTemporizador(
             aviso.cancelar()
             activo = null
         }
+        alCambiar()
     }
 
     private fun cambiar(nuevo: Temporizador) {
@@ -175,6 +179,7 @@ class ControlTemporizador(
         activo = nuevo
         val vence = nuevo.vence
         if (vence != null) aviso.programar(vence, enfoque != null) else aviso.cancelar()
+        alCambiar()
     }
 
     private fun cerrarEnfoque() {
@@ -189,6 +194,7 @@ class ControlTemporizador(
     private fun guardarEnfoque(nuevo: Enfoque?) {
         enfoques.guardar(nuevo)
         enfoque = nuevo
+        alCambiar()
     }
 
     /** Trabajando hay un temporizador de la misma actividad; en descanso, ninguno. */
