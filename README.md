@@ -35,6 +35,7 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
 
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
+- **Listas rápidas:** mercado, compras o cosas por llevar. Toca algo para marcarlo; lo marcado baja al final. **Desmarcar** la deja como nueva para otra vez y **Quitar** borra lo marcado. Escribir algo que ya estaba no lo repite: lo vuelve a dejar pendiente.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.

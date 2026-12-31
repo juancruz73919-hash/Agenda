@@ -118,12 +118,22 @@ private fun CampoLimite(limite: LocalDate?, hoy: LocalDate, alCambiar: (LocalDat
 }
 
 @Composable
-internal fun ConfirmarBorrado(titulo: String, texto: String, alBorrar: () -> Unit, alCerrar: () -> Unit) {
+internal fun ConfirmarBorrado(titulo: String, texto: String, alBorrar: () -> Unit, alCerrar: () -> Unit) =
+    Confirmar(titulo, texto, stringResource(R.string.borrar), alBorrar, alCerrar)
+
+@Composable
+internal fun Confirmar(
+    titulo: String,
+    texto: String,
+    boton: String,
+    alConfirmar: () -> Unit,
+    alCerrar: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = alCerrar,
         title = { Text(titulo) },
         text = { Text(texto) },
-        confirmButton = { TextButton(onClick = alBorrar) { Text(stringResource(R.string.borrar)) } },
+        confirmButton = { TextButton(onClick = alConfirmar) { Text(boton) } },
         dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) } },
     )
 }

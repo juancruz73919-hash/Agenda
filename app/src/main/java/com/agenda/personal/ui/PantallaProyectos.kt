@@ -341,7 +341,7 @@ private fun FilaTarea(
 
 /** Un campo que se vacía al agregar, para escribir varias seguidas sin cerrar el teclado. */
 @Composable
-private fun CampoNuevo(etiqueta: Int, agregar: Int, modifier: Modifier = Modifier, alCrear: (String) -> Unit) {
+internal fun CampoNuevo(etiqueta: Int, agregar: Int, modifier: Modifier = Modifier, alCrear: (String) -> Unit) {
     var nombre by rememberSaveable { mutableStateOf("") }
     val crear = {
         if (nombre.isNotBlank()) {

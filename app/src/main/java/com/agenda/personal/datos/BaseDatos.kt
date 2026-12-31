@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 10) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 14) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -39,6 +39,7 @@ class BaseDatos(contexto: Context) :
         crearProyectos(db)
         crearPresupuestos(db)
         crearUniversidad(db)
+        crearListas(db)
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */
@@ -329,6 +330,30 @@ class BaseDatos(contexto: Context) :
             """.trimIndent(),
         )
         db.execSQL("INSERT OR IGNORE INTO escala_notas VALUES (1, 500, 300)")
+    }
+
+    /** Las listas rápidas, como la del mercado, y lo que tiene cada una. */
+    private fun crearListas(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS listas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS articulos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                lista_id INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+                nombre TEXT NOT NULL,
+                marcado INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS articulos_lista ON articulos (lista_id)")
     }
 
     /** Las notas y todo lo que las organiza. Los archivos adjuntos están aparte, en su carpeta. */

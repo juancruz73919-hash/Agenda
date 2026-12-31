@@ -48,6 +48,7 @@ import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
@@ -80,6 +81,7 @@ fun PantallaPrincipal(
     logros: AlmacenLogros,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    listas: AlmacenListas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
     bloqueo: Bloqueo,
@@ -347,6 +349,8 @@ fun PantallaPrincipal(
                                 PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
                             },
                             resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
+                            listas = { alCerrar -> PantallaListas(listas, alCerrar) },
+                            resumenListas = { ResumenListas(listas) },
                             conocimiento = { alCerrar ->
                                 PantallaConocimiento(conocimiento, bloqueo, notas, campana, alCerrar)
                             },
