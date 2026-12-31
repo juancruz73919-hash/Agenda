@@ -1,0 +1,308 @@
+package com.agenda.personal.ui
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.agenda.personal.Bloque
+import com.agenda.personal.R
+import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.MINUTOS_DEL_DIA
+import com.agenda.personal.diaCorto
+import com.agenda.personal.horaCorta
+import com.agenda.personal.rangoCorto
+import com.agenda.personal.repartir
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+val ALTO_HORA = 56.dp
+private val ANCHO_HORAS = 44.dp
+private val formaBloque = RoundedCornerShape(4.dp)
+private val colorAhora = Color(0xFFF0705A)
+
+private val estiloBloque = TextStyle(
+    color = Color.White,
+    fontSize = 11.sp,
+    lineHeight = 13.sp,
+    lineBreak = LineBreak.Paragraph,
+    hyphens = Hyphens.Auto,
+    localeList = LocaleList("es"),
+)
+
+private fun altoDe(minutos: Int): Dp = ALTO_HORA * (minutos / 60f)
+
+/** Horas a la izquierda, días arriba y un bloque de color por evento. */
+@Composable
+fun Calendario(
+    dias: List<LocalDate>,
+    eventos: List<Evento>,
+    ahora: LocalDateTime,
+    desplazamiento: ScrollState,
+    alTocarHueco: (LocalDate, Int) -> Unit,
+    alTocarEvento: (Evento) -> Unit,
+) {
+    val porDia = remember(eventos) { eventos.groupBy { it.fecha } }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(start = ANCHO_HORAS, top = 4.dp, bottom = 6.dp)) {
+            dias.forEach { CabeceraDia(it, esHoy = it == ahora.toLocalDate(), Modifier.weight(1f)) }
+        }
+        if (eventos.any { it.todoElDia }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextoHora(stringResource(R.string.todo_el_dia))
+                dias.forEach { dia ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .align(Alignment.Top)
+                            .padding(horizontal = 1.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        porDia[dia].orEmpty().filter { it.todoElDia }.forEach {
+                            BloqueTodoElDia(it) { alTocarEvento(it) }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalDivider(
+            Modifier.padding(top = 4.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(desplazamiento)
+                // Deja ver el final del día por encima del botón de crear.
+                .padding(bottom = 80.dp),
+        ) {
+            Horas()
+            val linea = MaterialTheme.colorScheme.outlineVariant
+            Row(
+                Modifier
+                    .weight(1f)
+                    .height(ALTO_HORA * 24)
+                    .drawBehind {
+                        for (hora in 1..24) {
+                            val y = ALTO_HORA.toPx() * hora
+                            drawLine(linea, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                        }
+                        for (columna in dias.indices) {
+                            val x = size.width * columna / dias.size
+                            drawLine(linea, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+                        }
+                    },
+            ) {
+                dias.forEach { dia ->
+                    ColumnaDia(
+                        eventos = porDia[dia].orEmpty().filterNot { it.todoElDia },
+                        minutoActual = (ahora.hour * 60 + ahora.minute)
+                            .takeIf { dia == ahora.toLocalDate() },
+                        alTocarHueco = { alTocarHueco(dia, it) },
+                        alTocarEvento = alTocarEvento,
+                        modifier = Modifier.weight(1f),
+                        clave = dia,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CabeceraDia(dia: LocalDate, esHoy: Boolean, modifier: Modifier) {
+    val colores = MaterialTheme.colorScheme
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = dia.diaCorto(),
+            color = if (esHoy) colores.primary else colores.onSurfaceVariant,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Box(
+            Modifier
+                .size(36.dp)
+                .background(if (esHoy) colores.primary else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = dia.dayOfMonth.toString(),
+                color = if (esHoy) colores.onPrimary else colores.onSurface,
+                fontSize = 20.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TextoHora(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        text = texto,
+        modifier = modifier
+            .width(ANCHO_HORAS)
+            .padding(end = 6.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 10.sp,
+        lineHeight = 12.sp,
+        textAlign = TextAlign.End,
+    )
+}
+
+@Composable
+private fun Horas() {
+    Box(Modifier.size(ANCHO_HORAS, ALTO_HORA * 24)) {
+        for (hora in 1..23) {
+            val doce = if (hora % 12 == 0) 12 else hora % 12
+            TextoHora(
+                texto = "$doce ${if (hora < 12) "AM" else "PM"}",
+                modifier = Modifier.offset(y = ALTO_HORA * hora - 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnaDia(
+    eventos: List<Evento>,
+    minutoActual: Int?,
+    alTocarHueco: (Int) -> Unit,
+    alTocarEvento: (Evento) -> Unit,
+    modifier: Modifier,
+    clave: LocalDate,
+) {
+    val bloques = remember(eventos) { repartir(eventos) }
+    BoxWithConstraints(
+        modifier
+            .height(ALTO_HORA * 24)
+            .pointerInput(clave) {
+                detectTapGestures { punto ->
+                    val minuto = (punto.y / ALTO_HORA.toPx() * 60).toInt()
+                    alTocarHueco(minuto.coerceIn(0, MINUTOS_DEL_DIA - 1))
+                }
+            },
+    ) {
+        val ancho = maxWidth - 3.dp
+        bloques.forEach { bloque ->
+            val anchoBloque = ancho / bloque.columnas
+            BloqueEvento(
+                bloque = bloque,
+                ancho = anchoBloque,
+                alTocar = { alTocarEvento(bloque.evento) },
+                modifier = Modifier
+                    .offset(x = 2.dp + anchoBloque * bloque.columna, y = altoDe(bloque.desde))
+                    .size(anchoBloque, altoDe(bloque.hasta - bloque.desde))
+                    .padding(end = 1.dp, bottom = 1.dp),
+            )
+        }
+        if (minutoActual != null) {
+            Box(
+                Modifier
+                    .offset(y = altoDe(minutoActual) - 1.dp)
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(colorAhora),
+            )
+            Box(
+                Modifier
+                    .offset(x = (-4).dp, y = altoDe(minutoActual) - 5.dp)
+                    .size(10.dp)
+                    .background(colorAhora, CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BloqueEvento(bloque: Bloque, ancho: Dp, alTocar: () -> Unit, modifier: Modifier) {
+    val evento = bloque.evento
+    val duracion = bloque.hasta - bloque.desde
+    // Sin espacio para el rango completo se muestra solo el inicio, y si tampoco cabe, nada.
+    val horas = when {
+        duracion < 45 || ancho < 36.dp -> null
+        duracion < 90 && ancho < 70.dp -> horaCorta(evento.inicio)
+        else -> rangoCorto(evento.inicio, evento.fin)
+    }
+    Column(
+        modifier
+            .clip(formaBloque)
+            .background(evento.color.fondo)
+            .clickable(onClick = alTocar)
+            .padding(
+                horizontal = if (ancho < 36.dp) 2.dp else 4.dp,
+                vertical = if (duracion < 45) 2.dp else 4.dp,
+            ),
+    ) {
+        Text(
+            text = evento.titulo,
+            modifier = Modifier.weight(1f, fill = false),
+            style = estiloBloque,
+            fontWeight = FontWeight.Bold,
+            maxLines = if (duracion < 45) 1 else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (horas != null) {
+            Text(
+                text = horas,
+                style = estiloBloque,
+                fontSize = 10.sp,
+                maxLines = if (duracion >= 90) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BloqueTodoElDia(evento: Evento, alTocar: () -> Unit) {
+    Text(
+        text = evento.titulo,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(formaBloque)
+            .background(evento.color.fondo)
+            .clickable(onClick = alTocar)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        style = estiloBloque,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
