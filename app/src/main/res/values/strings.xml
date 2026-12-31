@@ -447,4 +447,39 @@
     <string name="ejemplo_actividad">Estudiar</string>
     <string name="ejemplo_actividad_duracion">45 min</string>
     <string name="ejemplo_reloj" translatable="false">32:10</string>
+
+    <string name="proyectos">Proyectos</string>
+    <string name="proyectos_vacio">Divide algo grande en pasos y mira cuánto falta</string>
+    <string name="proyectos_resumen">En curso: %1$d · Terminados: %2$d</string>
+    <string name="sin_proyectos">Un proyecto es algo grande que haces por pasos, como un trabajo final o una mudanza. Toca + para crear el primero.</string>
+    <string name="nuevo_proyecto">Nuevo proyecto</string>
+    <string name="editar_proyecto">Editar proyecto</string>
+    <string name="en_curso_proyectos">En curso</string>
+    <string name="terminados">Terminados</string>
+    <string name="terminado_el">Terminado el %1$s</string>
+    <string name="vencio_el">Venció el %1$s</string>
+    <string name="sin_pasos">Aún no tiene tareas</string>
+    <string name="nueva_tarea">Nueva tarea</string>
+    <string name="agregar_tarea">Agregar tarea</string>
+    <string name="editar_tarea">Editar tarea</string>
+    <string name="nueva_subtarea">Nueva subtarea</string>
+    <string name="agregar_subtarea">Agregar subtarea</string>
+    <string name="editar_subtarea">Editar subtarea</string>
+    <string name="dividir_tarea">Dividir %1$s en subtareas</string>
+    <string name="dejar_de_dividir">Dejar de dividir %1$s</string>
+    <string name="marcar_tarea">%1$s, hecha</string>
+    <string name="fechas_limite">Para entregar</string>
+    <string name="confirmar_borrar_proyecto">¿Borrar este proyecto?</string>
+    <string name="borrar_proyecto_texto">Se borra %1$s con todas sus tareas.</string>
+    <string name="confirmar_borrar_tarea">¿Borrar esta tarea?</string>
+    <plurals name="borrar_tarea_texto">
+        <item quantity="one">Se borra %1$s con su subtarea.</item>
+        <item quantity="many">Se borra %1$s con sus %2$d subtareas.</item>
+        <item quantity="other">Se borra %1$s con sus %2$d subtareas.</item>
+    </plurals>
+    <plurals name="pasos_hechos">
+        <item quantity="one">%1$d de %2$d paso</item>
+        <item quantity="many">%1$d de %2$d pasos</item>
+        <item quantity="other">%1$d de %2$d pasos</item>
+    </plurals>
 </resources>

@@ -123,5 +123,5 @@ class AlmacenLogros(private val base: BaseDatos) {
     }
 }
 
-private fun Cursor.fechaONull(columna: Int): LocalDate? =
+internal fun Cursor.fechaONull(columna: Int): LocalDate? =
     if (isNull(columna)) null else LocalDate.ofEpochDay(getLong(columna))

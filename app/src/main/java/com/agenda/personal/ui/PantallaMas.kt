@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.EstadoProyecto
 import com.agenda.personal.Estadisticas
 import com.agenda.personal.Nivel
 import com.agenda.personal.Periodo
@@ -42,15 +43,20 @@ import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
+import com.agenda.personal.datos.AlmacenProyectos
 import java.time.LocalDate
 
-private enum class Modulo { ESTADISTICAS, NIVELES, MISIONES, LOGROS }
+private enum class Modulo { PROYECTOS, ESTADISTICAS, NIVELES, MISIONES, LOGROS }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaMas(
     almacen: AlmacenLogros,
+    almacenProyectos: AlmacenProyectos,
+    proyectos: List<EstadoProyecto>,
+    proyectoAbierto: Long?,
+    alAbrirProyecto: (Long?) -> Unit,
     actividades: List<Actividad>,
     progreso: Progreso,
     estadisticas: Estadisticas,
@@ -60,7 +66,19 @@ fun PantallaMas(
 ) {
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
     val volver = { modulo = null }
-    when (modulo) {
+    // También se llega a un proyecto desde Mi día, sin pasar por esta pantalla.
+    when (if (proyectoAbierto != null) Modulo.PROYECTOS else modulo) {
+        Modulo.PROYECTOS -> PantallaProyectos(
+            almacen = almacenProyectos,
+            proyectos = proyectos,
+            abierto = proyectoAbierto,
+            hoy = hoy,
+            alAbrir = {
+                modulo = Modulo.PROYECTOS
+                alAbrirProyecto(it)
+            },
+            alCerrar = volver,
+        )
         Modulo.ESTADISTICAS -> PantallaEstadisticas(estadisticas, volver)
         Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
@@ -78,6 +96,16 @@ fun PantallaMas(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Entrada(R.drawable.ic_proyecto, R.string.proyectos, { modulo = Modulo.PROYECTOS }) {
+                    Nota(
+                        if (proyectos.isEmpty()) {
+                            stringResource(R.string.proyectos_vacio)
+                        } else {
+                            val terminados = proyectos.count { it.terminado }
+                            stringResource(R.string.proyectos_resumen, proyectos.size - terminados, terminados)
+                        },
+                    )
+                }
                 Entrada(R.drawable.ic_estadisticas, R.string.estadisticas, { modulo = Modulo.ESTADISTICAS }) {
                     val semana = remember(estadisticas) {
                         estadisticas.generales(Periodo.SEMANA.rango(Periodo.SEMANA.inicio(hoy), hoy))
