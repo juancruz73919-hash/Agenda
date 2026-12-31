@@ -42,10 +42,10 @@ class PantallaIdiomasTest {
     @Test
     fun volteaUnaTarjetaLaCorrigeYAgregaOtra() {
         pantalla.irA("Inicio")
-        pantalla.onNodeWithText("Inglés: 100 palabras, aprendidas 0").assertExists()
+        pantalla.onNodeWithText("Inglés: 1000 palabras, aprendidas 0").assertExists()
         pantalla.abrirDeInicio("Idiomas")
-        campo("Buscar en inglés o español").performTextInput("ano")
-        tocar("year")
+        campo("Buscar en inglés o español").performTextInput("year")
+        pantalla.onNode(hasText("year") and !hasSetTextAction()).performClick()
         seVe("año")
         tocarIcono("Editar year")
         campo("Significado en español").performTextReplacement("año, curso")
@@ -57,10 +57,10 @@ class PantallaIdiomasTest {
         campo("Significado en español").performTextInput("algo")
         seVe("Ya tienes una tarjeta con esta palabra.")
         pantalla.onNodeWithText("Guardar").assertIsNotEnabled()
-        campo("Palabra en inglés").performTextReplacement("house")
-        campo("Significado en español").performTextReplacement("casa")
+        campo("Palabra en inglés").performTextReplacement("sloth")
+        campo("Significado en español").performTextReplacement("perezoso")
         tocar("Guardar")
-        assertEquals(101, tarjetas().size)
+        assertEquals(1001, tarjetas().size)
 
         tocarIcono("Editar year")
         tocarIcono("Borrar")

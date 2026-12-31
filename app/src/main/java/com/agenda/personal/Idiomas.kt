@@ -42,13 +42,26 @@ private fun aciertaCon(respuesta: String, validas: List<String>): Boolean {
 fun Tarjeta.acierta(respuesta: String, alReves: Boolean, todas: List<Tarjeta>): Boolean {
     if (!alReves) return aciertaCon(respuesta, significado.partes())
     val suyos = significado.partes().map { it.limpio() }.toSet()
-    val iguales = todas.filter { otra -> otra.significado.partes().any { it.limpio() in suyos } }
+    val dadas = respuesta.partes().map { it.limpio() }.toSet()
+    // Primero la palabra, que descarta casi todas.
+    val iguales = todas.filter { otra ->
+        otra.palabra.partes().any { it.limpio() in dadas } &&
+            otra.significado.partes().any { it.limpio() in suyos }
+    }
     return aciertaCon(respuesta, (iguales + this).flatMap { it.palabra.partes() })
 }
 
-/** Las que tocan en una ronda: primero las que más se fallan, luego las nuevas y al final las aprendidas. */
-fun List<Tarjeta>.paraPracticar(azar: Random = Random): List<Tarjeta> =
-    shuffled(azar).sortedBy { it.aciertos - it.fallos }.take(TARJETAS_POR_RONDA).shuffled(azar)
+/**
+ * Las que tocan en una ronda: la mitad ya practicadas, empezando por las que más se fallan, y la mitad
+ * nuevas, en su orden. Si faltan de un lado se completa con el otro, y al final con las aprendidas.
+ */
+fun List<Tarjeta>.paraPracticar(azar: Random = Random): List<Tarjeta> {
+    val (aprendidas, faltan) = partition { it.aprendida }
+    val (nuevas, practicadas) = faltan.partition { it.aciertos + it.fallos == 0 }
+    val repaso = practicadas.shuffled(azar).sortedBy { it.aciertos - it.fallos }
+        .take(maxOf(TARJETAS_POR_RONDA / 2, TARJETAS_POR_RONDA - nuevas.size))
+    return (repaso + nuevas + aprendidas.shuffled(azar)).take(TARJETAS_POR_RONDA).shuffled(azar)
+}
 
 /** Una ronda en marcha. Con [acierto] en null, la tarjeta actual está sin responder. */
 data class Ronda(

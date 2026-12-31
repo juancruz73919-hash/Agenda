@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 15) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 16) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -19,6 +19,7 @@ class BaseDatos(contexto: Context) :
         crearLogros(db)
         crearConocimiento(db)
         crearIdiomas(db)
+        agregarPalabras(db, MAS_PALABRAS)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
@@ -30,6 +31,7 @@ class BaseDatos(contexto: Context) :
         if (anterior < 6) crearLogros(db)
         if (anterior < 10) crearConocimiento(db)
         if (anterior < 15) crearIdiomas(db)
+        if (anterior < 16) agregarPalabras(db, MAS_PALABRAS)
     }
 
     /**
@@ -75,9 +77,14 @@ class BaseDatos(contexto: Context) :
             )
             """.trimIndent(),
         )
-        PALABRAS_INICIALES.forEach { (palabra, significado) ->
+        agregarPalabras(db, PALABRAS_INICIALES)
+    }
+
+    /** Si la persona ya tenía una tarjeta con esa palabra, se queda la suya. */
+    private fun agregarPalabras(db: SQLiteDatabase, palabras: List<Pair<String, String>>) {
+        palabras.forEach { (palabra, significado) ->
             db.execSQL(
-                "INSERT INTO tarjetas (idioma, palabra, significado) VALUES (?, ?, ?)",
+                "INSERT OR IGNORE INTO tarjetas (idioma, palabra, significado) VALUES (?, ?, ?)",
                 arrayOf(Idioma.INGLES.name, palabra, significado),
             )
         }
