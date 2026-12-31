@@ -35,6 +35,7 @@ La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva 
 
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
+- **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
@@ -123,6 +124,16 @@ Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que co
 - Los días anteriores a tu primer dato no bajan el promedio.
 - Lo estimado y lo real solo se comparan donde existen los dos.
 - **Tendencias** mira las últimas 8 semanas. Con pocos casos dice qué falta en vez de sacar conclusiones. Los eventos se agrupan por su título.
+
+## Cómo se calculan las notas
+
+Los promedios no se guardan: `Universidad.kt` los saca de las evaluaciones de cada materia.
+
+- El promedio de una materia usa solo lo que ya tiene nota, según su porcentaje. El del semestre y el acumulado pesan cada materia por sus créditos.
+- Nada se redondea hacia arriba: 2,996 se ve como 2,99 y no aprueba con 3,0. La nota que te falta, en cambio, sí, para que con ella alcance.
+- Una materia se da por terminada con el 99 % calificado, porque tres notas del 33 % no suman 100.
+- La fecha de un parcial o una entrega es un evento del calendario: moverlo allí la cambia en la materia, y borrarlo la deja sin fecha. Guardar la evaluación vuelve a poner su nombre y su color en el evento.
+- La escala va de 0 a 5 y aprueba con 3,0 al principio. Cambiarla convierte las notas que ya había.
 
 ## Cómo se calculan los niveles
 

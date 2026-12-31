@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
                     finanzas = app.finanzas,
                     logros = app.logros,
                     proyectos = app.proyectos,
+                    universidad = app.universidad,
                     control = app.temporizador,
                     avisos = app.avisos,
                     historial = app.historial,

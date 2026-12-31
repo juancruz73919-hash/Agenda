@@ -14,6 +14,11 @@ fun SQLiteDatabase.volverALaVersion(version: Int) {
         execSQL("DROP TABLE pagos_fijos")
         execSQL("DROP TABLE presupuestos")
     }
+    if (version < 9) {
+        execSQL("DROP TABLE evaluaciones")
+        execSQL("DROP TABLE materias")
+        execSQL("DROP TABLE escala_notas")
+    }
     if (version < 6) {
         execSQL("DROP TABLE avances")
         execSQL("DROP TABLE logros")
