@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
                     proyectos = app.proyectos,
                     universidad = app.universidad,
                     rutinas = app.rutinas,
+                    listas = app.listas,
                     conocimiento = app.conocimiento,
                     bienestar = app.bienestar,
                     bloqueo = app.bloqueo,

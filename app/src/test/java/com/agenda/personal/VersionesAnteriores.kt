@@ -9,6 +9,10 @@ fun SQLiteDatabase.volverALaVersion(version: Int) {
         execSQL("DROP TABLE rutina_eventos")
         execSQL("DROP TABLE rutinas")
     }
+    if (version < 14) {
+        execSQL("DROP TABLE articulos")
+        execSQL("DROP TABLE listas")
+    }
     if (version < 10) {
         execSQL("DROP TABLE notas_fts")
         listOf(

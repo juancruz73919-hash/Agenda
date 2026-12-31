@@ -855,4 +855,36 @@
     <string name="borrar_tipo">%1$s (%2$d)</string>
     <string name="borrar_todo_bienestar">Borrar todo</string>
     <string name="confirmar_borrar_bienestar">¿Borrar registros de bienestar? Son %1$d.</string>
+
+    <string name="listas">Listas rápidas</string>
+    <string name="listas_vacio">Mercado, compras o cosas por llevar</string>
+    <string name="listas_al_dia">Nada pendiente</string>
+    <plurals name="listas_pendientes">
+        <item quantity="one">Falta %1$d cosa</item>
+        <item quantity="many">Faltan %1$d cosas</item>
+        <item quantity="other">Faltan %1$d cosas</item>
+    </plurals>
+    <string name="sin_listas">Anota lo que no quieres olvidar y ve marcándolo. Elige una para empezar, o toca + para ponerle otro nombre.</string>
+    <string name="lista_mercado">Mercado</string>
+    <string name="lista_compras">Compras</string>
+    <string name="lista_por_llevar">Por llevar</string>
+    <string name="nueva_lista">Nueva lista</string>
+    <string name="editar_lista">Editar lista</string>
+    <string name="lista_vacia">Vacía</string>
+    <string name="lista_completa">Ya está todo</string>
+    <string name="lista_sin_nada">Escribe arriba lo primero. El teclado sigue abierto para que agregues varias cosas seguidas.</string>
+    <string name="agregar_articulo">Agregar</string>
+    <string name="agregar_a_la_lista">Agregar a la lista</string>
+    <string name="ya_estaba">%1$s ya estaba en la lista</string>
+    <string name="editar_articulo">Editar</string>
+    <string name="editar_articulo_de">Editar %1$s</string>
+    <string name="marcados">Marcado (%1$d)</string>
+    <string name="desmarcar_todo">Desmarcar</string>
+    <string name="confirmar_desmarcar">¿Usar la lista otra vez?</string>
+    <string name="desmarcar_texto">Todo lo marcado vuelve a quedar pendiente.</string>
+    <string name="quitar_marcados">Quitar</string>
+    <string name="confirmar_quitar">¿Quitar lo marcado?</string>
+    <string name="quitar_texto">Se borra de la lista. Lo pendiente se queda.</string>
+    <string name="confirmar_borrar_lista">¿Borrar esta lista?</string>
+    <string name="borrar_lista_texto">Se borra %1$s con todo lo que tiene.</string>
 </resources>
