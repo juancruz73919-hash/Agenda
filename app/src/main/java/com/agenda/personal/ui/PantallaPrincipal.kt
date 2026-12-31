@@ -54,6 +54,7 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.Apariencia
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.TipoVinculo
 import com.agenda.personal.datos.Vinculo
@@ -87,6 +88,7 @@ fun PantallaPrincipal(
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
     bloqueo: Bloqueo,
+    apariencia: Apariencia,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
@@ -344,6 +346,7 @@ fun PantallaPrincipal(
                             proyectoAbierto = proyectoAbierto,
                             alAbrirProyecto = { proyectoAbierto = it },
                             bloqueo = bloqueo,
+                            apariencia = apariencia,
                             actividades = actividades,
                             progreso = progreso,
                             estadisticas = generales,

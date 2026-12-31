@@ -13,11 +13,13 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.ui.Pestana
 import com.agenda.personal.ui.borde
+import com.agenda.personal.ui.colores
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -67,6 +69,7 @@ abstract class ProveedorWidget : AppWidgetProvider() {
  */
 class Widgets(private val app: AgendaApp) {
     private val manager = AppWidgetManager.getInstance(app)
+    private val colores get() = app.apariencia.paleta.colores
     private val alarmas = app.getSystemService(AlarmManager::class.java)
 
     fun actualizar() {
@@ -119,6 +122,7 @@ class Widgets(private val app: AgendaApp) {
         instante: Instant,
         alto: Int,
     ) = vista(R.layout.widget_dia).apply {
+        pintar(R.id.fondo, colores.background)
         setTextViewText(R.id.fecha, ahora.toLocalDate().enEspanol().substringBeforeLast(" de "))
         setTextViewText(R.id.cumplidos, app.getString(R.string.cumplidos_de, plan.cumplidos, plan.planeados))
         setContentDescription(
@@ -129,6 +133,7 @@ class Widgets(private val app: AgendaApp) {
         setOnClickPendingIntent(android.R.id.background, abrir(Pestana.MI_DIA))
 
         val marcha = enMarcha?.let { marcha(R.layout.widget_marcha, it, instante) }
+        marcha?.pintar(R.id.tarjeta, colores.surfaceContainerHighest)
         removeAllViews(R.id.marcha)
         if (marcha != null) addView(R.id.marcha, marcha)
 
@@ -141,6 +146,7 @@ class Widgets(private val app: AgendaApp) {
         val layout = if (alto < ALTO_MARCHA_GRANDE) R.layout.widget_marcha_baja else R.layout.widget_marcha_grande
         val marcha = enMarcha?.let { marcha(layout, it, instante) }
         return vista(R.layout.widget_temporizador).apply {
+            pintar(R.id.fondo, colores.background)
             setOnClickPendingIntent(android.R.id.background, abrir(Pestana.ACTIVIDADES))
             removeAllViews(R.id.marcha)
             if (marcha != null) addView(R.id.marcha, marcha)
@@ -188,13 +194,14 @@ class Widgets(private val app: AgendaApp) {
             setTextViewText(R.id.nombre, nombre)
             setTextViewText(R.id.detalle, detalle)
             setTextColor(R.id.nombre, app.getColor(if (atenuada) R.color.texto_suave else R.color.texto))
-            setInt(R.id.punto, "setColorFilter", color.borde.toArgb())
+            pintar(R.id.punto, color.borde)
             setInt(R.id.punto, "setImageAlpha", if (atenuada) 110 else 255)
             setViewVisibility(R.id.iniciar, View.GONE)
         }
 
     private fun RemoteViews.botonIniciar(id: Long, nombre: String) {
         setViewVisibility(R.id.iniciar, View.VISIBLE)
+        pintar(R.id.iniciar, colores.primary)
         setContentDescription(R.id.iniciar, app.getString(R.string.iniciar_actividad, nombre))
         setOnClickPendingIntent(R.id.iniciar, accion(ACCION_INICIAR, id))
     }
@@ -223,7 +230,7 @@ class Widgets(private val app: AgendaApp) {
         val enfoque = control.enfoque
         val vista = vista(layout)
         vista.setTextViewText(R.id.nombre, actividad.nombre)
-        vista.setInt(R.id.punto, "setColorFilter", actividad.color.borde.toArgb())
+        vista.pintar(R.id.punto, actividad.color.borde)
         vista.boton(R.id.terminar, ACCION_TERMINAR)
         if (activo != null) {
             val texto = when {
@@ -281,6 +288,9 @@ class Widgets(private val app: AgendaApp) {
     }
 
     private fun RemoteViews.boton(vista: Int, accion: String) = setOnClickPendingIntent(vista, accion(accion))
+
+    /** Solo para imágenes: es lo único que Android 8 deja teñir desde aquí. */
+    private fun RemoteViews.pintar(imagen: Int, color: Color) = setInt(imagen, "setColorFilter", color.toArgb())
 
     private fun vista(layout: Int) = RemoteViews(app.packageName, layout)
 

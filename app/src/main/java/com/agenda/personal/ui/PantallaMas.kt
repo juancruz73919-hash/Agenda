@@ -44,10 +44,11 @@ import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
+import com.agenda.personal.datos.Apariencia
 import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { PROYECTOS, LISTAS, RUTINAS, CONOCIMIENTO, BIENESTAR, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
+private enum class Modulo { PROYECTOS, LISTAS, RUTINAS, CONOCIMIENTO, BIENESTAR, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, COLORES, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +60,7 @@ fun PantallaMas(
     proyectoAbierto: Long?,
     alAbrirProyecto: (Long?) -> Unit,
     bloqueo: Bloqueo,
+    apariencia: Apariencia,
     actividades: List<Actividad>,
     progreso: Progreso,
     estadisticas: Estadisticas,
@@ -112,6 +114,7 @@ fun PantallaMas(
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
         Modulo.UNIVERSIDAD -> universidad(volver)
+        Modulo.COLORES -> PantallaColores(apariencia, volver)
         Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         null -> Scaffold(
             topBar = {
@@ -187,6 +190,9 @@ fun PantallaMas(
                             )
                         },
                     )
+                }
+                Entrada(R.drawable.ic_colores, R.string.colores, { modulo = Modulo.COLORES }) {
+                    Nota(stringResource(apariencia.paleta.nombre))
                 }
                 Entrada(R.drawable.ic_bloqueo, R.string.bloqueo, { modulo = Modulo.BLOQUEO }) {
                     Nota(stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado))

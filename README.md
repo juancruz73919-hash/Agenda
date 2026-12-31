@@ -45,6 +45,7 @@ La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva 
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 
+- **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
 - **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas y Salud y bienestar.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
@@ -97,6 +98,12 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 - El descanso no se guarda en ninguna parte. Se puede saltar, o terminar ahí el modo enfoque, desde la barra de abajo.
 - Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
 - Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
+
+## Paletas de colores
+
+Se eligen en **Más > Paleta de colores** y cambian al tocarlas. Los colores de los eventos, las rachas y las gráficas son los mismos en todas, porque identifican algo.
+
+`Tema.kt` tiene los colores de cada una. Las pantallas los toman de `MaterialTheme.colorScheme`, así que una pantalla nueva no necesita nada más. Para agregar una paleta: su nombre en `Paleta` (`Apariencia.kt`), sus colores en `Tema.kt` y su texto en `PantallaColores.kt`. `PaletasTest` comprueba que todo se lea bien.
 
 ## Bloqueo con huella
 

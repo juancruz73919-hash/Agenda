@@ -3,19 +3,26 @@ package com.agenda.personal
 import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.MINUTOS_DEL_DIA
+import com.agenda.personal.datos.Paleta
 import com.agenda.personal.datos.Regla
 import com.agenda.personal.ui.Pestana
+import com.agenda.personal.ui.colores
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -166,6 +173,21 @@ class WidgetsTest {
         assertTrue(widget.filas().isEmpty())
         pantalla.pause().stop()
         assertEquals(listOf("Cena"), widget.filas().nombres())
+    }
+
+    @Test
+    fun usanLaPaletaElegida() {
+        crear("Correr", null)
+        app.apariencia.elegir(Paleta.BOSQUE)
+        val widget = ponerDia()
+        fun View.filtro() = (this as ImageView).colorFilter
+        fun filtro(color: Color) = PorterDuffColorFilter(color.toArgb(), PorterDuff.Mode.SRC_ATOP)
+        val colores = Paleta.BOSQUE.colores
+        assertEquals(filtro(colores.background), widget.ver<View>(R.id.fondo)!!.filtro())
+        val iniciar = widget.filas().single().findViewById<View>(R.id.iniciar)
+        assertEquals(filtro(colores.primary), iniciar.filtro())
+        iniciar.tocar()
+        assertEquals(filtro(colores.surfaceContainerHighest), widget.ver<View>(R.id.tarjeta)!!.filtro())
     }
 
     @Test
