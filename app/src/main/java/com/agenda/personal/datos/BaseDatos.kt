@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 6) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 9) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -26,6 +26,56 @@ class BaseDatos(contexto: Context) :
         if (anterior < 4) crearFinanzas(db)
         if (anterior < 5) crearLineaDeTiempo(db)
         if (anterior < 6) crearLogros(db)
+    }
+
+    /**
+     * Lo que se añadió a la vez en ramas distintas se crea al abrir, si falta. Así aparece aunque el
+     * celular ya tenga una versión de prueba con un número más alto pero sin estas tablas.
+     */
+    override fun onOpen(db: SQLiteDatabase) {
+        if (db.isReadOnly) return
+        crearProyectos(db)
+        crearPresupuestos(db)
+        crearUniversidad(db)
+    }
+
+    /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */
+    private fun crearPresupuestos(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS presupuestos (
+                categoria_id INTEGER PRIMARY KEY NOT NULL REFERENCES categorias(id) ON DELETE CASCADE,
+                centavos INTEGER NOT NULL CHECK (centavos > 0)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS pagos_fijos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                categoria_id INTEGER NOT NULL REFERENCES categorias(id),
+                frecuencia TEXT NOT NULL,
+                desde INTEGER NOT NULL,
+                dias_antes INTEGER NOT NULL,
+                alarma_min INTEGER,
+                alarma_activa INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        // Los cobros resueltos: con movimiento, pagados; sin él, omitidos. Borrar el movimiento borra
+        // su fila, así que el cobro vuelve a quedar pendiente.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cobros (
+                pago_id INTEGER NOT NULL REFERENCES pagos_fijos(id) ON DELETE CASCADE,
+                fecha INTEGER NOT NULL,
+                movimiento_id INTEGER UNIQUE REFERENCES movimientos(id) ON DELETE CASCADE,
+                PRIMARY KEY (pago_id, fecha)
+            )
+            """.trimIndent(),
+        )
     }
 
     /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */
@@ -204,6 +254,79 @@ class BaseDatos(contexto: Context) :
             )
             """.trimIndent(),
         )
+    }
+
+    /** Los proyectos y sus pasos. El avance se calcula, no se guarda. */
+    private fun crearProyectos(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS proyectos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL,
+                notas TEXT NOT NULL,
+                limite INTEGER
+            )
+            """.trimIndent(),
+        )
+        // La clave doble impide que una subtarea quede en un proyecto distinto al de su tarea.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS tareas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                proyecto_id INTEGER NOT NULL REFERENCES proyectos(id) ON DELETE CASCADE,
+                padre_id INTEGER,
+                nombre TEXT NOT NULL,
+                limite INTEGER,
+                hecha INTEGER,
+                UNIQUE (id, proyecto_id),
+                FOREIGN KEY (padre_id, proyecto_id) REFERENCES tareas(id, proyecto_id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS tareas_proyecto ON tareas (proyecto_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS tareas_padre ON tareas (padre_id)")
+    }
+
+    /** Las materias y lo que se califica en ellas. Los promedios se calculan, no se guardan. */
+    private fun crearUniversidad(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS materias (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL,
+                creditos INTEGER NOT NULL CHECK (creditos >= 0),
+                periodo INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        // La fecha está solo en el evento. Borrarlo en el calendario deja la evaluación sin fecha.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS evaluaciones (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                materia_id INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
+                nombre TEXT NOT NULL,
+                tipo TEXT NOT NULL,
+                porcentaje INTEGER NOT NULL CHECK (porcentaje BETWEEN 0 AND 10000),
+                nota INTEGER CHECK (nota >= 0),
+                evento_id INTEGER UNIQUE REFERENCES eventos(id) ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS evaluaciones_materia ON evaluaciones (materia_id)")
+        // Una sola fila. Va aquí y no en los ajustes porque al cambiarla se convierten las notas.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS escala_notas (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                maxima INTEGER NOT NULL,
+                aprueba INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("INSERT OR IGNORE INTO escala_notas VALUES (1, 500, 300)")
     }
 
     private fun crearFinanzas(db: SQLiteDatabase) {

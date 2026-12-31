@@ -11,7 +11,10 @@ import androidx.compose.runtime.setValue
 import com.agenda.personal.Moneda
 import java.time.LocalDate
 
-/** Lee y guarda los movimientos de dinero y sus categorías. El saldo no se guarda: se calcula. */
+/**
+ * Lee y guarda los movimientos de dinero, sus categorías, los límites y los pagos fijos. El saldo no
+ * se guarda: se calcula.
+ */
 class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPreferences) {
     /** Sube con cada cambio, para que las pantallas vuelvan a leer. */
     var version by mutableIntStateOf(0)
@@ -56,7 +59,11 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
     }
 
     /** Crea el movimiento o cambia el que ya existía. Repetir la misma operación no lo duplica. */
-    fun guardar(movimiento: Movimiento) = escribir { db ->
+    fun guardar(movimiento: Movimiento) {
+        escribir { guardar(it, movimiento) }
+    }
+
+    private fun guardar(db: SQLiteDatabase, movimiento: Movimiento) {
         val valores = ContentValues().apply {
             put("operacion", movimiento.operacion)
             put("tipo", movimiento.tipo.name)
@@ -88,16 +95,117 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
         }
     }
 
-    /** Borra la categoría y pasa sus movimientos a la fija de su tipo, para que el saldo no cambie. */
+    /**
+     * Borra la categoría y pasa sus movimientos y pagos fijos a la fija de su tipo, para que el saldo
+     * no cambie. Su límite se borra con ella.
+     */
     fun borrarCategoria(categoria: Categoria) {
         require(!categoria.fija) { "La categoría fija no se puede borrar" }
         escribir { db ->
-            db.execSQL(
-                "UPDATE movimientos SET categoria_id = " +
-                    "(SELECT id FROM categorias WHERE tipo = ? AND fija = 1) WHERE categoria_id = ?",
-                arrayOf<Any>(categoria.tipo.name, categoria.id),
-            )
+            for (tabla in listOf("movimientos", "pagos_fijos")) {
+                db.execSQL(
+                    "UPDATE $tabla SET categoria_id = " +
+                        "(SELECT id FROM categorias WHERE tipo = ? AND fija = 1) WHERE categoria_id = ?",
+                    arrayOf<Any>(categoria.tipo.name, categoria.id),
+                )
+            }
             db.delete("categorias", "id = ${categoria.id}", null)
+        }
+    }
+
+    fun presupuestos(): List<Presupuesto> {
+        val categorias = categorias().associateBy { it.id }
+        return leer("SELECT categoria_id, centavos FROM presupuestos ORDER BY categoria_id") {
+            Presupuesto(categorias.getValue(it.getLong(0)), it.getLong(1))
+        }
+    }
+
+    /** Pone el límite de su categoría o cambia el que ya tenía. */
+    fun guardarPresupuesto(presupuesto: Presupuesto) {
+        require(presupuesto.categoria.tipo == TipoMovimiento.GASTO) { "Solo los gastos tienen límite" }
+        escribir {
+            it.execSQL(
+                "INSERT OR REPLACE INTO presupuestos (categoria_id, centavos) VALUES (?, ?)",
+                arrayOf<Any>(presupuesto.categoria.id, presupuesto.centavos),
+            )
+        }
+    }
+
+    fun borrarPresupuesto(categoriaId: Long) {
+        escribir { it.delete("presupuestos", "categoria_id = $categoriaId", null) }
+    }
+
+    fun pagosFijos(): List<PagoFijo> {
+        val categorias = categorias().associateBy { it.id }
+        return leer(
+            "SELECT id, nombre, centavos, categoria_id, frecuencia, desde, dias_antes, alarma_min, " +
+                "alarma_activa FROM pagos_fijos ORDER BY id",
+        ) {
+            PagoFijo(
+                id = it.getLong(0),
+                nombre = it.getString(1),
+                centavos = it.getLong(2),
+                categoria = categorias.getValue(it.getLong(3)),
+                frecuencia = Frecuencia.valueOf(it.getString(4)),
+                desde = LocalDate.ofEpochDay(it.getLong(5)),
+                diasAntes = it.getInt(6),
+                alarma = if (it.isNull(7)) null else Alarma(it.getInt(7), it.getInt(8) != 0),
+            )
+        }
+    }
+
+    /** Crea el pago fijo o cambia el que ya existía. Lo ya pagado no cambia. */
+    fun guardarPagoFijo(pago: PagoFijo) {
+        require(pago.categoria.tipo == TipoMovimiento.GASTO) { "Un pago fijo es un gasto" }
+        val valores = ContentValues().apply {
+            put("nombre", pago.nombre)
+            put("centavos", pago.centavos)
+            put("categoria_id", pago.categoria.id)
+            put("frecuencia", pago.frecuencia.name)
+            put("desde", pago.desde.toEpochDay())
+            put("dias_antes", pago.diasAntes)
+            put("alarma_min", pago.alarma?.minutos)
+            put("alarma_activa", if (pago.alarma?.activa == true) 1 else 0)
+        }
+        escribir { db ->
+            if (pago.id == 0L) {
+                db.insertOrThrow("pagos_fijos", null, valores)
+            } else {
+                db.update("pagos_fijos", valores, "id = ${pago.id}", null)
+            }
+        }
+    }
+
+    /** Borra el pago fijo. Los gastos que ya se registraron se quedan en el historial. */
+    fun borrarPagoFijo(id: Long) {
+        escribir { it.delete("pagos_fijos", "id = $id", null) }
+    }
+
+    /** Las fechas ya pagadas u omitidas de cada pago fijo, por su id. */
+    fun cobrosResueltos(): Map<Long, Set<LocalDate>> =
+        leer("SELECT pago_id, fecha FROM cobros") { it.getLong(0) to LocalDate.ofEpochDay(it.getLong(1)) }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { it.value.toSet() }
+
+    /** Registra el gasto y da por pagado ese [cobro], todo o nada. */
+    fun pagar(pagoId: Long, cobro: LocalDate, movimiento: Movimiento) {
+        escribir { db ->
+            guardar(db, movimiento)
+            db.execSQL(
+                "INSERT OR REPLACE INTO cobros (pago_id, fecha, movimiento_id) " +
+                    "SELECT ?, ?, id FROM movimientos WHERE operacion = ?",
+                arrayOf<Any>(pagoId, cobro.toEpochDay(), movimiento.operacion),
+            )
+        }
+    }
+
+    /** Da el [cobro] por resuelto sin registrar ningún gasto. */
+    fun omitir(pagoId: Long, cobro: LocalDate) {
+        escribir {
+            it.execSQL(
+                "INSERT OR IGNORE INTO cobros (pago_id, fecha) VALUES (?, ?)",
+                arrayOf<Any>(pagoId, cobro.toEpochDay()),
+            )
         }
     }
 

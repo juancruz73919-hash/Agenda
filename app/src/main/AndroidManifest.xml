@@ -44,6 +44,32 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- Los widgets de la pantalla de inicio. -->
+        <receiver
+            android:name=".WidgetDia"
+            android:exported="false"
+            android:label="@string/mi_dia">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dia" />
+        </receiver>
+        <receiver
+            android:name=".WidgetTemporizador"
+            android:exported="false"
+            android:label="@string/canal_temporizador">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_temporizador" />
+        </receiver>
+        <receiver
+            android:name=".ReceptorWidgets"
+            android:exported="false" />
     </application>
 
 </manifest>

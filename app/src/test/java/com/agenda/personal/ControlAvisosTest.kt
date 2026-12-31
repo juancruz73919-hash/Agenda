@@ -2,6 +2,7 @@ package com.agenda.personal
 
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import com.agenda.personal.datos.Actividad
@@ -10,12 +11,15 @@ import com.agenda.personal.datos.Alarma
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.Frecuencia
 import com.agenda.personal.datos.MAXIMO_AVISOS
 import com.agenda.personal.datos.Marca
+import com.agenda.personal.datos.PagoFijo
 import com.agenda.personal.datos.Regla
 import com.agenda.personal.datos.TipoAviso
 import java.time.DayOfWeek
@@ -49,6 +53,9 @@ class ControlAvisosTest {
     private val base by lazy { BaseDatos(contexto) }
     private val eventos by lazy { AlmacenEventos(base) }
     private val actividades by lazy { AlmacenActividades(base) }
+    private val finanzas by lazy {
+        AlmacenFinanzas(base, contexto.getSharedPreferences("prueba", Context.MODE_PRIVATE))
+    }
     private val historial by lazy { AlmacenAvisos(base) }
     private val ajustes = AjustesAvisos(contexto)
     private val sistema = SistemaFalso()
@@ -56,11 +63,12 @@ class ControlAvisosTest {
     private val lunes = LocalDate.of(2026, 6, 1)
     private var ahora = lunes.atStartOfDay(zona).toInstant()
     private var enMarcha: Long? = null
+    private var ocultarMontos = false
 
     /** Un control nuevo solo sabe lo que está guardado, como al despertar con la app cerrada. */
     private fun abrir() = ControlAvisos(
-        eventos, actividades, historial, ajustes, sistema, contexto.resources,
-        { enMarcha }, { ahora }, { zona },
+        eventos, actividades, finanzas, historial, ajustes, sistema, contexto.resources,
+        { enMarcha }, { ocultarMontos }, { ahora }, { zona },
     )
 
     private fun a(dia: LocalDate, hora: Int, minuto: Int = 0) {
@@ -273,6 +281,59 @@ class ControlAvisosTest {
         a(lunes.plusDays(1), 9)
         abrir().revisar()
         assertEquals("Mañana, todo el día", sistema.mostrados.single().texto)
+    }
+
+    private fun suscribir(diasAntes: Int = 1, desde: LocalDate = lunes.plusDays(4)): PagoFijo {
+        val categoria = finanzas.categorias().single { it.nombre == "Entretenimiento" }
+        val nuevo = PagoFijo(0, "Música", 1_990_000, categoria, Frecuencia.MENSUAL, desde, diasAntes, Alarma(540))
+        abrir().cambiar { finanzas.guardarPagoFijo(nuevo) }
+        return finanzas.pagosFijos().last()
+    }
+
+    @Test
+    fun avisaAntesDeCadaCobroAunqueElAnteriorSigaSinRegistrar() {
+        suscribir()
+        assertEquals(lunes.plusDays(3).atTime(9, 0), programado())
+        pasarHasta(lunes.plusMonths(1).plusDays(10).atStartOfDay())
+        assertEquals(
+            listOf(LocalDate.of(2026, 6, 4), LocalDate.of(2026, 7, 4)).map { it.atTime(9, 0) },
+            sistema.mostrados.map { it.momento },
+        )
+        assertEquals(TipoAviso.PAGO, sistema.mostrados.first().tipo)
+        assertEquals("Música", titulos().first())
+        assertEquals("$19.900 · Se cobra mañana", sistema.mostrados.first().texto)
+    }
+
+    @Test
+    fun conElBloqueoEncendidoElAvisoDeUnCobroNoDiceElValor() {
+        ocultarMontos = true
+        suscribir()
+        pasarHasta(lunes.plusDays(3).atTime(9, 0))
+        assertEquals("Se cobra mañana", sistema.mostrados.single().texto)
+        // El historial lo guarda completo, para mostrarlo si se apaga el bloqueo.
+        assertEquals("$19.900 · Se cobra mañana", historial.todos().single().texto)
+        val evento = historial.todos().single().copy(tipo = TipoAviso.EVENTO)
+        assertEquals(evento, evento.sinMonto())
+    }
+
+    @Test
+    fun noAvisaDeUnCobroYaPagadoUOmitidoNiDeUnoQueYaPaso() {
+        val pago = suscribir(diasAntes = 3)
+        val cobro = pago.desde
+        abrir().cambiar { finanzas.pagar(pago.id, cobro, pago.movimiento(cobro, lunes.atTime(8, 0))) }
+        assertEquals(LocalDate.of(2026, 7, 2).atTime(9, 0), programado())
+        // Borrar el gasto lo deja otra vez pendiente.
+        abrir().cambiar { finanzas.borrar(finanzas.movimientos().single().id) }
+        assertEquals(LocalDate.of(2026, 6, 2).atTime(9, 0), programado())
+        abrir().cambiar { finanzas.omitir(pago.id, cobro) }
+        assertEquals(LocalDate.of(2026, 7, 2).atTime(9, 0), programado())
+
+        a(LocalDate.of(2026, 7, 6), 8) // Apagado hasta después del cobro del 5 de julio.
+        abrir().revisar()
+        assertTrue(sistema.mostrados.isEmpty())
+        assertEquals(LocalDate.of(2026, 8, 2).atTime(9, 0), programado())
+        abrir().cambiar { finanzas.borrarPagoFijo(pago.id) }
+        assertNull(sistema.programado)
     }
 
     @Test

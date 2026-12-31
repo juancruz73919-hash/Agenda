@@ -56,6 +56,7 @@ import com.agenda.personal.EstadoDia
 import com.agenda.personal.Nivel
 import com.agenda.personal.R
 import com.agenda.personal.Ritmo
+import com.agenda.personal.Trayectoria
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ActivityLog
 import com.agenda.personal.datos.Marca
@@ -67,6 +68,7 @@ import com.agenda.personal.inicial
 import com.agenda.personal.mesCorto
 import com.agenda.personal.rachas
 import com.agenda.personal.rangoCorto
+import com.agenda.personal.trayectoria
 import java.time.Instant
 import java.time.LocalDate
 
@@ -153,6 +155,7 @@ fun DetalleActividad(
                 alMover = { mes = mes.plusMonths(it) },
                 alElegir = { elegido = it },
             )
+            Evolucion(remember(actividad, registros, hoy) { actividad.trayectoria(registros, rachas, hoy) })
         }
     }
 
@@ -180,11 +183,47 @@ fun DetalleActividad(
     }
 }
 
+/** El tiempo acumulado y cómo ha cambiado. Lo marcado a mano no tiene tiempo, pero sí cumplimiento. */
+@Composable
+private fun Evolucion(trayectoria: Trayectoria) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Cifra(R.string.tiempo_total, enTiempo(trayectoria.segundos), Modifier.weight(1f))
+        Cifra(R.string.sesiones_registradas, "${trayectoria.sesiones}", Modifier.weight(1f))
+        Cifra(
+            R.string.duracion_promedio,
+            if (trayectoria.sesiones == 0) stringResource(R.string.sin_datos) else enTiempo(trayectoria.promedio),
+            Modifier.weight(1f),
+        )
+    }
+    if (trayectoria.semanas.any { it.second > 0 }) {
+        Tarjeta {
+            Titulo(R.string.tiempo_por_semana)
+            ColumnasDeTiempo(
+                trayectoria.semanas.map { (domingo, segundos) ->
+                    val nombre = "${domingo.dayOfMonth}/${domingo.monthValue}"
+                    Triple(nombre, stringResource(R.string.semana_del, domingo.corta()), segundos)
+                },
+            )
+        }
+    }
+    if (trayectoria.meses.any { it.second.total > 0 }) {
+        Tarjeta {
+            Titulo(R.string.cumplimiento_por_mes)
+            ColumnasDeCumplimiento(
+                trayectoria.meses.map { (mes, tasa) ->
+                    val nombre = mes.atDay(1).mesCorto()
+                    Triple(nombre.substringBefore(' '), nombre, tasa)
+                },
+            )
+        }
+    }
+}
+
 @Composable
 private fun enDias(cantidad: Int) = pluralStringResource(R.plurals.dias_racha, cantidad, cantidad)
 
 @Composable
-private fun Cifra(titulo: Int, valor: String, modifier: Modifier) {
+internal fun Cifra(titulo: Int, valor: String, modifier: Modifier) {
     Surface(
         modifier,
         shape = RoundedCornerShape(12.dp),

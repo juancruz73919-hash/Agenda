@@ -50,6 +50,9 @@ val colorIngreso = Color(0xFF00A888)
 val colorGasto = Color(0xFFE76624)
 val colorSaldo = Color(0xFF338CED)
 
+/** El periodo con el que se compara, al lado de [colorSaldo]. */
+val colorAnterior = Color(0xFF7C838C)
+
 /** Tema de la app: siempre oscuro, sin importar el modo del celular. */
 @Composable
 fun AgendaTheme(contenido: @Composable () -> Unit) {

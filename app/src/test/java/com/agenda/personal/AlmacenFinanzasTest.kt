@@ -2,11 +2,15 @@ package com.agenda.personal
 
 import android.content.Context
 import android.database.SQLException
+import com.agenda.personal.datos.Alarma
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Categoria
+import com.agenda.personal.datos.Frecuencia
 import com.agenda.personal.datos.Movimiento
+import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.Presupuesto
 import com.agenda.personal.datos.TipoMovimiento
 import java.time.LocalDate
 import org.junit.After
@@ -94,6 +98,56 @@ class AlmacenFinanzasTest {
         assertEquals(Moneda.EUR, AlmacenFinanzas(base, ajustes).moneda)
     }
 
+    private fun arriendo() = PagoFijo(
+        nombre = "Arriendo", centavos = 90_000_000, categoria = categoria("Servicios"),
+        frecuencia = Frecuencia.MENSUAL, desde = dia, alarma = Alarma(540),
+    )
+
+    @Test
+    fun cadaCategoriaTieneUnSoloLimiteYSeVaConElla() {
+        almacen.guardarPresupuesto(Presupuesto(categoria("Compras"), 5_000))
+        almacen.guardarPresupuesto(Presupuesto(categoria("Compras"), 8_000))
+        assertEquals(listOf(Presupuesto(categoria("Compras"), 8_000)), almacen.presupuestos())
+        assertThrows(IllegalArgumentException::class.java) {
+            almacen.guardarPresupuesto(Presupuesto(categoria("Salario"), 100))
+        }
+        almacen.borrarCategoria(categoria("Compras"))
+        assertEquals(emptyList<Presupuesto>(), almacen.presupuestos())
+    }
+
+    @Test
+    fun pagarUnCobroLoRegistraUnaVezYBorrarElGastoLoReabre() {
+        almacen.guardarPagoFijo(arriendo())
+        val pago = almacen.pagosFijos().single()
+        assertEquals(arriendo().copy(id = pago.id), pago)
+        fun pendiente() = pago.pendiente(almacen.cobrosResueltos()[pago.id].orEmpty())
+
+        val gasto = pago.movimiento(dia, dia.plusDays(2).atTime(10, 0))
+        repeat(2) { almacen.pagar(pago.id, dia, gasto.copy(centavos = 95_000_000)) }
+        assertEquals(-95_000_000L, saldo())
+        assertEquals(dia, almacen.movimientos().single().fecha)
+        assertEquals(dia.plusMonths(1), pendiente())
+
+        almacen.omitir(pago.id, dia.plusMonths(1))
+        assertEquals(dia.plusMonths(2), pendiente())
+        assertEquals(1, almacen.movimientos().size)
+
+        almacen.borrar(almacen.movimientos().single().id)
+        assertEquals(dia, pendiente())
+    }
+
+    @Test
+    fun borrarElPagoFijoOSuCategoriaNoPierdeLosGastos() {
+        almacen.guardarPagoFijo(arriendo())
+        val pago = almacen.pagosFijos().single()
+        almacen.pagar(pago.id, dia, pago.movimiento(dia, dia.atTime(10, 0)))
+        almacen.borrarCategoria(categoria("Servicios"))
+        assertEquals("Otros gastos", almacen.pagosFijos().single().categoria.nombre)
+        almacen.borrarPagoFijo(pago.id)
+        assertEquals(emptyMap<Long, Set<LocalDate>>(), almacen.cobrosResueltos())
+        assertEquals("Arriendo", almacen.movimientos().single().concepto)
+    }
+
     /** Guarda una actividad y deja la base como en esa [version]. */
     private fun prepararVersion(version: Int) {
         base.writableDatabase.run {
@@ -124,5 +178,36 @@ class AlmacenFinanzasTest {
     fun actualizaDesdeLaVersion3SinPerderNada() {
         prepararVersion(3)
         compruebaActualizacion()
+    }
+
+    @Test
+    fun creaLosPresupuestosAunqueLaBaseVengaDeOtraRama() {
+        almacen.guardar(mov("a", "Compras", 5_000))
+        // La base ya tiene este número de versión, pero sin las tablas: no hay nada que actualizar.
+        base.writableDatabase.run {
+            val actual = version
+            volverALaVersion(6)
+            version = actual
+        }
+        base.close()
+        BaseDatos(contexto).use { nueva ->
+            val finanzas = AlmacenFinanzas(nueva, ajustes)
+            assertEquals("a", finanzas.movimientos().single().concepto)
+            finanzas.guardarPresupuesto(Presupuesto(finanzas.movimientos().single().categoria, 100))
+            assertEquals(1, finanzas.presupuestos().size)
+            assertEquals(emptyList<PagoFijo>(), finanzas.pagosFijos())
+        }
+    }
+
+    @Test
+    fun actualizaDesdeLaVersion6SinPerderMovimientos() {
+        almacen.guardar(mov("a", "Compras", 5_000))
+        base.writableDatabase.volverALaVersion(6)
+        base.close()
+        BaseDatos(contexto).use { nueva ->
+            val finanzas = AlmacenFinanzas(nueva, ajustes)
+            assertEquals("a", finanzas.movimientos().single().concepto)
+            assertEquals(emptyList<Presupuesto>(), finanzas.presupuestos())
+        }
     }
 }

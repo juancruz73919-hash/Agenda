@@ -116,7 +116,7 @@ fun Collection<Elemento>.resumen(): ResumenPlan {
 class Jornadas(
     eventos: List<Evento>,
     private val actividades: List<Actividad>,
-    private val registrosDeActividades: Map<Long, List<ActivityLog>>,
+    registrosDeActividades: Map<Long, List<ActivityLog>>,
     registros: List<RegistroTiempo>,
     private val enMarcha: TimerSession?,
     private val ahora: LocalDateTime,
@@ -125,6 +125,8 @@ class Jornadas(
     private val eventosPorDia = eventos.groupBy { it.fecha }
     private val registrosPorEvento = registros.filter { it.eventoId != null }.associateBy { it.eventoId }
     private val sueltosPorDia = registros.filter { it.eventoId == null }.groupBy { it.dia }
+    private val registrosPorDia =
+        registrosDeActividades.mapValues { (_, suyos) -> suyos.associateBy { it.dia } }
     private val tiempos: List<TiempoReal> =
         registros + registrosDeActividades.values.flatten().flatMap { it.sesiones } + listOfNotNull(enMarcha)
 
@@ -196,7 +198,7 @@ class Jornadas(
     /** Null si ese día no tocaba ni se hizo. */
     private fun deActividad(actividad: Actividad, dia: LocalDate): Elemento? {
         val regla = actividad.reglaDe(dia)
-        val registro = registrosDeActividades[actividad.id]?.find { it.dia == dia } ?: ActivityLog(dia)
+        val registro = registrosPorDia[actividad.id]?.get(dia) ?: ActivityLog(dia)
         val abierta = enMarcha?.takeIf { it.actividadId == actividad.id && it.dia == dia }
         val toca = dia >= actividad.creada && dia.dayOfWeek in regla.dias
         if (!toca && abierta == null && registro.marca == null && registro.sesiones.isEmpty()) return null

@@ -38,6 +38,7 @@ import com.agenda.personal.Novedad
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.Ritmo
+import com.agenda.personal.conTareas
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
@@ -45,14 +46,17 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
+import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
-import com.agenda.personal.datos.TipoAviso
+import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.duracionCorta
+import com.agenda.personal.entregas
 import com.agenda.personal.novedadesDesde
 import com.agenda.personal.recompensa
 import kotlinx.coroutines.launch
 
-private enum class Pestana(val nombre: Int, val icono: Int) {
+enum class Pestana(val nombre: Int, val icono: Int) {
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
@@ -68,20 +72,27 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    proyectos: AlmacenProyectos,
+    universidad: AlmacenUniversidad,
+    bloqueo: Bloqueo,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
-    destino: TipoAviso?,
+    destino: Pestana?,
     alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
+    var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var enAvisos by rememberSaveable { mutableStateOf(false) }
-    // Al tocar una notificación se abre la pestaña de la que habla.
+    var verPlan by rememberSaveable { mutableStateOf(false) }
+    // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
-            pestana = if (destino == TipoAviso.EVENTO) Pestana.CALENDARIO else Pestana.ACTIVIDADES
+            pestana = destino
+            // A Finanzas solo se llega así desde el aviso de un cobro.
+            verPlan = destino == Pestana.FINANZAS
             enAvisos = false
             alLlegar()
         }
@@ -89,6 +100,7 @@ fun PantallaPrincipal(
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
+    val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
     val progreso = remember(almacen.version, logros.version, hoy) {
         Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
     }
@@ -204,9 +216,11 @@ fun PantallaPrincipal(
                     eventos = eventos,
                     almacen = almacen,
                     actividades = actividades,
+                    finanzas = finanzas,
                     avisos = avisos,
                     historial = historial,
                     ajustes = ajustes,
+                    ocultarMontos = bloqueo.activo,
                     pedirPermiso = ::pedirPermiso,
                     alCerrar = { enAvisos = false },
                 )
@@ -226,6 +240,7 @@ fun PantallaPrincipal(
                         eventos = eventos,
                         almacen = almacen,
                         registros = registros,
+                        entregas = { susProyectos.entregas(it, hoy) },
                         actividades = actividades,
                         control = control,
                         avisos = avisos,
@@ -235,6 +250,10 @@ fun PantallaPrincipal(
                         alAbrirActividad = {
                             actividadAbierta = it
                             pestana = Pestana.ACTIVIDADES
+                        },
+                        alAbrirProyecto = {
+                            proyectoAbierto = it
+                            pestana = Pestana.MAS
                         },
                         campana = campana,
                     )
@@ -253,16 +272,35 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
                     )
-                    Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
+                    Pestana.FINANZAS -> Protegido(bloqueo, R.string.finanzas, campana) {
+                        PantallaFinanzas(
+                            almacen = finanzas,
+                            avisos = avisos,
+                            verPlan = verPlan,
+                            alVerPlan = { verPlan = false },
+                            pedirPermiso = ::pedirPermiso,
+                            campana = campana,
+                        )
+                    }
                     Pestana.MAS -> PantallaMas(
                         almacen = logros,
+                        almacenProyectos = proyectos,
+                        proyectos = susProyectos,
+                        proyectoAbierto = proyectoAbierto,
+                        alAbrirProyecto = { proyectoAbierto = it },
+                        bloqueo = bloqueo,
                         actividades = actividades,
                         progreso = progreso,
+                        estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),
                         hoy = hoy,
                         alAbrirActividad = {
                             actividadAbierta = it
                             pestana = Pestana.ACTIVIDADES
                         },
+                        universidad = { alCerrar ->
+                            PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
+                        },
+                        resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
                         campana = campana,
                     )
                 }

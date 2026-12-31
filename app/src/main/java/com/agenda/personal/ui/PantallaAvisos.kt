@@ -64,14 +64,17 @@ import com.agenda.personal.datos.Alarma
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.PagoFijo
 import com.agenda.personal.diasDeLaSemana
 import com.agenda.personal.enEspanol
 import com.agenda.personal.horaCorta
 import com.agenda.personal.icono
 import com.agenda.personal.inicial
+import com.agenda.personal.pendiente
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -109,9 +112,11 @@ fun PantallaAvisos(
     eventos: AlmacenEventos,
     almacen: AlmacenActividades,
     actividades: List<Actividad>,
+    finanzas: AlmacenFinanzas,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
+    ocultarMontos: Boolean,
     pedirPermiso: () -> Unit,
     alCerrar: () -> Unit,
 ) {
@@ -157,9 +162,9 @@ fun PantallaAvisos(
                 Seccion.HISTORIAL -> {
                     // Verlas es leerlas, también si llega una con el historial abierto.
                     LaunchedEffect(recibidos) { historial.marcarLeidos() }
-                    Historial(recibidos)
+                    Historial(if (ocultarMontos) recibidos.map { it.sinMonto() } else recibidos)
                 }
-                Seccion.ALARMAS -> Alarmas(eventos, almacen, actividades, avisos, pedirPermiso)
+                Seccion.ALARMAS -> Alarmas(eventos, almacen, actividades, finanzas, avisos, pedirPermiso)
                 Seccion.AJUSTES -> SeccionAjustes(ajustes.actuales) { nuevos ->
                     avisos.cambiar { ajustes.guardar(nuevos) }
                 }
@@ -291,6 +296,7 @@ private fun Alarmas(
     eventos: AlmacenEventos,
     almacen: AlmacenActividades,
     actividades: List<Actividad>,
+    finanzas: AlmacenFinanzas,
     avisos: ControlAvisos,
     pedirPermiso: () -> Unit,
 ) {
@@ -298,7 +304,10 @@ private fun Alarmas(
     var cambios by remember { mutableIntStateOf(0) }
     val deEventos = remember(cambios, hoy) { eventos.conAlarma(hoy) }
     val deActividades = actividades.filter { it.alarma != null }
+    val dePagos = remember(finanzas.version) { finanzas.pagosFijos().filter { it.alarma != null } }
+    val resueltos = remember(finanzas.version) { finanzas.cobrosResueltos() }
     var evento by remember { mutableStateOf<Evento?>(null) }
+    var pago by remember { mutableStateOf<PagoFijo?>(null) }
     var actividad by remember { mutableStateOf<Actividad?>(null) }
 
     fun guardar(cambiado: Evento) {
@@ -311,7 +320,12 @@ private fun Alarmas(
         if (cambiada.alarma?.activa == true) pedirPermiso()
     }
 
-    if (deEventos.isEmpty() && deActividades.isEmpty()) {
+    fun guardar(cambiado: PagoFijo) {
+        avisos.cambiar { finanzas.guardarPagoFijo(cambiado) }
+        if (cambiado.alarma?.activa == true) pedirPermiso()
+    }
+
+    if (deEventos.isEmpty() && deActividades.isEmpty() && dePagos.isEmpty()) {
         Vacio(R.string.sin_alarmas)
         return
     }
@@ -349,6 +363,20 @@ private fun Alarmas(
                 alQuitar = { guardar(it.copy(alarma = null)) },
             )
         }
+        if (dePagos.isNotEmpty()) item { TituloDeSeccion(R.string.pagos_fijos) }
+        items(dePagos, key = { "pago-${it.id}" }) {
+            val alarma = it.alarma!!
+            FilaAlarma(
+                nombre = it.nombre,
+                detalle = cuandoSeCobra(it.pendiente(resueltos[it.id].orEmpty()), hoy),
+                aviso = "${textoDiasAntes(it.diasAntes)}, ${horaCorta(alarma.minutos)}",
+                color = ColorEvento.VERDE,
+                activa = alarma.activa,
+                alAlternar = { activa -> guardar(it.copy(alarma = alarma.copy(activa = activa))) },
+                alTocar = { pago = it },
+                alQuitar = { guardar(it.copy(alarma = null)) },
+            )
+        }
     }
 
     evento?.let {
@@ -358,6 +386,11 @@ private fun Alarmas(
     }
     actividad?.let {
         ElegirHora(R.string.hora_recordatorio, it.alarma!!.minutos, { actividad = null }) { minutos ->
+            guardar(it.copy(alarma = Alarma(minutos)))
+        }
+    }
+    pago?.let {
+        ElegirHora(R.string.hora_aviso, it.alarma!!.minutos, { pago = null }) { minutos ->
             guardar(it.copy(alarma = Alarma(minutos)))
         }
     }

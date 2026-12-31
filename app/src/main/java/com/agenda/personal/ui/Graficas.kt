@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -98,21 +100,12 @@ internal fun Graficas(movimientos: List<Movimiento>, moneda: Moneda, hoy: LocalD
             .padding(PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 88.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                mes.atDay(1).mesCorto(),
-                Modifier
-                    .weight(1f)
-                    .padding(start = 4.dp),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            IconButton(onClick = { elegido = mes.minusMonths(1) }, enabled = mes > primero) {
-                Icon(painterResource(R.drawable.ic_anterior), stringResource(R.string.anterior))
-            }
-            IconButton(onClick = { elegido = mes.plusMonths(1) }, enabled = mes < actual) {
-                Icon(painterResource(R.drawable.ic_siguiente), stringResource(R.string.siguiente))
-            }
-        }
+        Navegador(
+            titulo = mes.atDay(1).mesCorto(),
+            hayAnterior = mes > primero,
+            haySiguiente = mes < actual,
+            alMover = { elegido = mes.plusMonths(it) },
+        )
         Tarjeta { TotalesDelMes(delMes.totales(), moneda, saldo = movimientos.totales().diferencia) }
         Tarjeta {
             Titulo(R.string.gastos_por_categoria)
@@ -144,12 +137,32 @@ internal fun Graficas(movimientos: List<Movimiento>, moneda: Moneda, hoy: LocalD
     }
 }
 
+/** El periodo que se mira, con flechas para cambiarlo. */
 @Composable
-private fun Titulo(texto: Int) =
+internal fun Navegador(titulo: String, hayAnterior: Boolean, haySiguiente: Boolean, alMover: (Long) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            titulo,
+            Modifier
+                .weight(1f)
+                .padding(start = 4.dp),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        IconButton(onClick = { alMover(-1) }, enabled = hayAnterior) {
+            Icon(painterResource(R.drawable.ic_anterior), stringResource(R.string.anterior))
+        }
+        IconButton(onClick = { alMover(1) }, enabled = haySiguiente) {
+            Icon(painterResource(R.drawable.ic_siguiente), stringResource(R.string.siguiente))
+        }
+    }
+}
+
+@Composable
+internal fun Titulo(texto: Int) =
     Text(stringResource(texto), style = MaterialTheme.typography.titleMedium)
 
 @Composable
-private fun Leyenda(nombre: Int, color: Color) {
+internal fun Leyenda(nombre: Int, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(color, CircleShape))
         Text(
@@ -167,21 +180,33 @@ private fun BarrasPorCategoria(gastos: List<Pair<Categoria, Long>>, moneda: Mone
     val total = gastos.sumOf { it.second }
     val mayor = gastos.first().second
     gastos.forEach { (categoria, centavos) ->
-        Column(Modifier.padding(top = 12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(categoria.nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                val parte = (centavos * 100.0 / total).let { if (it < 1) "<1 %" else "${it.roundToInt()} %" }
-                Text(
-                    stringResource(R.string.monto_y_parte, moneda.formato(centavos), parte),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+        BarraConDato(
+            nombre = categoria.nombre,
+            dato = stringResource(R.string.monto_y_parte, moneda.formato(centavos), parteDe(centavos, total)),
+            barras = listOf(centavos.toFloat() / mayor to colorGasto),
+        )
+    }
+}
+
+/** El porcentaje de [total] que es [parte], por ejemplo "40 %". */
+internal fun parteDe(parte: Long, total: Long): String =
+    (parte * 100.0 / total).let { if (it < 1) "<1 %" else "${it.roundToInt()} %" }
+
+/** Un nombre con su cantidad y, debajo, sus barras: el largo, de 0 a 1, y el color de cada una. */
+@Composable
+internal fun BarraConDato(nombre: String, dato: String, barras: List<Pair<Float, Color>>) {
+    Column(Modifier.padding(top = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(nombre, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(dato, style = MaterialTheme.typography.bodyMedium)
+        }
+        barras.filter { it.first > 0f }.forEachIndexed { i, (largo, color) ->
             Box(
                 Modifier
-                    .padding(top = 4.dp)
-                    .fillMaxWidth((centavos.toFloat() / mayor).coerceAtLeast(0.01f))
+                    .padding(top = if (i == 0) 4.dp else 2.dp)
+                    .fillMaxWidth(largo.coerceIn(0.01f, 1f))
                     .height(8.dp)
-                    .background(colorGasto, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)),
+                    .background(color, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)),
             )
         }
     }
@@ -214,32 +239,73 @@ private fun DrawScope.eje(
 
 @Composable
 private fun ColumnasPorMes(meses: List<Pair<YearMonth, Totales>>, moneda: Moneda) {
+    // Las cantidades exactas se leen en la tabla de debajo.
+    Columnas(
+        grupos = meses.map { (mes, totales) ->
+            Grupo(
+                mes.atDay(1).mesCorto().substringBefore(' '),
+                listOf(totales.ingresos to colorIngreso, totales.gastos to colorGasto),
+            )
+        },
+        marcas = marcasDeEje(0, meses.maxOf { maxOf(it.second.ingresos, it.second.gastos) }),
+        formato = moneda::formatoCorto,
+        descripcion = stringResource(R.string.ingresos_y_gastos),
+    )
+}
+
+/** Las columnas de un punto del eje, una al lado de la otra. El [nombre] puede ir vacío. */
+internal class Grupo(val nombre: String, val valores: List<Pair<Long, Color>>)
+
+/** Columnas desde cero. Con [alTocar], avisa qué grupo se tocó; [tocado] queda señalado. */
+@Composable
+internal fun Columnas(
+    grupos: List<Grupo>,
+    marcas: List<Long>,
+    formato: (Long) -> String,
+    descripcion: String,
+    tocado: Int? = null,
+    alTocar: ((Int) -> Unit)? = null,
+) {
     val medidor = rememberTextMeasurer()
     val estilo = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val linea = MaterialTheme.colorScheme.surfaceContainerHighest
     val cero = MaterialTheme.colorScheme.outline
-    val marcas = marcasDeEje(0, meses.maxOf { maxOf(it.second.ingresos, it.second.gastos) })
-    // Las cantidades exactas se leen en la tabla de debajo.
-    val descripcion = stringResource(R.string.ingresos_y_gastos)
+    val textos = marcas.map { medidor.measure(formato(it), estilo) }
+    val izquierda = textos.maxOf { it.size.width } + with(LocalDensity.current) { SEPARACION_EJE.toPx() }
+    val avisar by rememberUpdatedState(alTocar)
     Canvas(
         Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
             .height(180.dp)
-            .semantics { contentDescription = descripcion },
+            .semantics { contentDescription = descripcion }
+            .then(
+                if (alTocar == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(grupos.size, izquierda) {
+                        detectTapGestures {
+                            val parte = (it.x - izquierda) / (size.width - izquierda)
+                            avisar?.invoke((parte * grupos.size).toInt().coerceIn(grupos.indices))
+                        }
+                    }
+                },
+            ),
     ) {
-        val nombres = meses.map { medidor.measure(it.first.atDay(1).mesCorto().substringBefore(' '), estilo) }
-        val zona = eje(
-            marcas, marcas.map { medidor.measure(moneda.formatoCorto(it), estilo) },
-            nombres.first().size.height + 6.dp.toPx(), linea, cero,
-        )
-        val franja = zona.area.width / meses.size
+        val nombres = grupos.map { medidor.measure(it.nombre, estilo) }
+        val zona = eje(marcas, textos, nombres.maxOf { it.size.height } + 6.dp.toPx(), linea, cero)
+        val franja = zona.area.width / grupos.size
         val separacion = 2.dp.toPx()
-        val ancho = minOf(16.dp.toPx(), franja * 0.35f)
-        meses.forEachIndexed { i, (_, totales) ->
-            val centro = zona.area.left + franja * (i + 0.5f)
-            columna(centro - separacion / 2 - ancho, ancho, zona, totales.ingresos, colorIngreso)
-            columna(centro + separacion / 2, ancho, zona, totales.gastos, colorGasto)
+        grupos.forEachIndexed { i, grupo ->
+            val inicio = zona.area.left + franja * i
+            val centro = inicio + franja / 2
+            if (i == tocado) drawRect(linea, Offset(inicio, zona.area.top), Size(franja, zona.area.height))
+            val cuantas = grupo.valores.size
+            val ancho = minOf(16.dp.toPx(), franja * 0.7f / cuantas)
+            val primera = centro - (ancho * cuantas + separacion * (cuantas - 1)) / 2
+            grupo.valores.forEachIndexed { n, (valor, color) ->
+                columna(primera + (ancho + separacion) * n, ancho, zona, valor, color)
+            }
             val nombre = nombres[i]
             drawText(nombre, topLeft = Offset(centro - nombre.size.width / 2f, size.height - nombre.size.height))
         }
@@ -257,28 +323,31 @@ private fun DrawScope.columna(x: Float, ancho: Float, zona: Zona, centavos: Long
     drawPath(Path().apply { addRoundRect(forma) }, color)
 }
 
-/** El resumen mensual: las cantidades exactas de cada mes, del más reciente al más antiguo. */
 @Composable
-private fun TablaPorMes(meses: List<Pair<YearMonth, Totales>>, moneda: Moneda) {
-    @Composable
-    fun fila(celdas: List<String>, color: Color) = Row(Modifier.padding(vertical = 6.dp)) {
+internal fun FilaDeTabla(celdas: List<String>, color: Color, anchoPrimera: Float = 0.8f) {
+    Row(Modifier.padding(vertical = 6.dp)) {
         celdas.forEachIndexed { i, celda ->
             Text(
                 celda,
-                Modifier.weight(if (i == 0) 0.8f else 1f),
+                Modifier.weight(if (i == 0) anchoPrimera else 1f),
                 style = MaterialTheme.typography.bodySmall,
                 color = color,
                 textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
             )
         }
     }
+}
+
+/** El resumen mensual: las cantidades exactas de cada mes, del más reciente al más antiguo. */
+@Composable
+private fun TablaPorMes(meses: List<Pair<YearMonth, Totales>>, moneda: Moneda) {
     Column(Modifier.padding(top = 12.dp)) {
         val titulos = listOf(R.string.mes, R.string.ingresos, R.string.gastos, R.string.diferencia)
-        fila(titulos.map { stringResource(it) }, MaterialTheme.colorScheme.onSurfaceVariant)
+        FilaDeTabla(titulos.map { stringResource(it) }, MaterialTheme.colorScheme.onSurfaceVariant)
         meses.reversed().forEach { (mes, totales) ->
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHighest)
             val cantidades = listOf(totales.ingresos, totales.gastos, totales.diferencia)
-            fila(
+            FilaDeTabla(
                 listOf(mes.atDay(1).mesCorto()) + cantidades.map { moneda.formato(it) },
                 MaterialTheme.colorScheme.onSurface,
             )

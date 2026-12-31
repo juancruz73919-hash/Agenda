@@ -6,10 +6,13 @@ import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.ClaveAviso
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Marca
+import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.SEPARADOR_MONTO
 import com.agenda.personal.datos.TipoAviso
 import java.time.Instant
 import java.time.LocalDate
@@ -33,11 +36,13 @@ interface SistemaAvisos {
 class ControlAvisos(
     private val eventos: AlmacenEventos,
     private val actividades: AlmacenActividades,
+    private val finanzas: AlmacenFinanzas,
     private val historial: AlmacenAvisos,
     private val ajustes: AjustesAvisos,
     private val sistema: SistemaAvisos,
     private val recursos: Resources,
     private val enMarcha: () -> Long?,
+    private val ocultarMontos: () -> Boolean = { false },
     private val reloj: () -> Instant = Instant::now,
     private val zona: () -> ZoneId = ZoneId::systemDefault,
 ) {
@@ -50,7 +55,7 @@ class ControlAvisos(
         val desde = ajustes.revisado ?: ahora
         if (ajustes.actuales.activas) {
             vencidos(desde, ahora).sortedBy { it.momento }.forEach {
-                if (historial.agregar(it)) sistema.mostrar(it)
+                if (historial.agregar(it)) sistema.mostrar(if (ocultarMontos()) it.sinMonto() else it)
             }
         }
         ajustes.revisado = ahora
@@ -58,7 +63,7 @@ class ControlAvisos(
     }
 
     /**
-     * Hace un [cambio] en eventos, actividades o ajustes y reprograma. Lo que ya había pasado antes
+     * Hace un [cambio] en eventos, actividades, pagos fijos o ajustes y reprograma. Lo que ya había pasado antes
      * del cambio no avisa: poner a las 8pm una alarma de las 7am empieza a contar mañana.
      */
     fun <T> cambiar(cambio: () -> T): T {
@@ -103,7 +108,24 @@ class ControlAvisos(
         } else {
             emptyList()
         }
-        return deEventos + deActividades + deResumen
+
+        // Desde hoy: avisar de un cobro que ya pasó no sirve. Se ve como vencido en Finanzas.
+        val deCobros = cobrosPorAvisar(hoy).flatMap { (pago, cobros) ->
+            cobros.takeWhile { it.second <= ahora }.filter { vencio(it.second) }.map { (cobro, momento) ->
+                Aviso(TipoAviso.PAGO, pago.id, momento, pago.nombre, seCobra(pago, cobro, hoy))
+            }
+        }
+        return deEventos + deActividades + deResumen + deCobros
+    }
+
+    /** Los pagos con aviso y sus cobros sin resolver desde [hoy], cada uno con el momento de avisar. */
+    private fun cobrosPorAvisar(hoy: LocalDate): List<Pair<PagoFijo, Sequence<Pair<LocalDate, LocalDateTime>>>> {
+        val resueltos = finanzas.cobrosResueltos()
+        return finanzas.pagosFijos().filter { it.alarma?.activa == true }.map { pago ->
+            pago to pago.cobrosDesde(hoy)
+                .filter { it !in resueltos[pago.id].orEmpty() }
+                .map { it to pago.momentoDelAviso(it)!! }
+        }
     }
 
     private fun programar(ahora: LocalDateTime) {
@@ -133,15 +155,29 @@ class ControlAvisos(
         val deResumen = resumen?.let {
             dias.map(it::en).firstOrNull { momento -> falta(TipoAviso.PENDIENTES, 0, momento) }
         }
-        return (deEventos + deActividades + listOfNotNull(deResumen)).minOrNull()
+        val deCobros = cobrosPorAvisar(hoy).map { (pago, cobros) ->
+            cobros.map { it.second }.first { falta(TipoAviso.PAGO, pago.id, it) }
+        }
+        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros).minOrNull()
+    }
+
+    private fun nombreDe(dia: LocalDate, hoy: LocalDate): String = when (dia) {
+        hoy -> recursos.getString(R.string.hoy)
+        hoy.plusDays(1) -> recursos.getString(R.string.manana)
+        else -> dia.enEspanol()
+    }
+
+    private fun seCobra(pago: PagoFijo, cobro: LocalDate, hoy: LocalDate): String {
+        val dia = when (cobro) {
+            hoy -> recursos.getString(R.string.se_cobra_hoy)
+            hoy.plusDays(1) -> recursos.getString(R.string.se_cobra_manana)
+            else -> recursos.getString(R.string.se_cobra_el, cobro.enEspanol().lowercase())
+        }
+        return "${finanzas.moneda.formato(pago.centavos)}$SEPARADOR_MONTO$dia"
     }
 
     private fun cuando(evento: Evento, hoy: LocalDate): String {
-        val dia = when (evento.fecha) {
-            hoy -> recursos.getString(R.string.hoy)
-            hoy.plusDays(1) -> recursos.getString(R.string.manana)
-            else -> evento.fecha.enEspanol()
-        }
+        val dia = nombreDe(evento.fecha, hoy)
         val horas = if (evento.todoElDia) {
             recursos.getString(R.string.todo_el_dia).lowercase()
         } else {

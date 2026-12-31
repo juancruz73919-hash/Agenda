@@ -13,17 +13,18 @@ import androidx.compose.runtime.setValue
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.ui.AgendaTheme
 import com.agenda.personal.ui.PantallaPrincipal
+import com.agenda.personal.ui.Pestana
 
 class MainActivity : ComponentActivity() {
-    /** De qué habla la notificación que se tocó, hasta que la pantalla lo muestra. */
-    private var destino: TipoAviso? by mutableStateOf(null)
+    /** Lo que abre la notificación o el widget que se tocó, hasta que la pantalla lo muestra. */
+    private var destino: Pestana? by mutableStateOf(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val barras = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barras, navigationBarStyle = barras)
         // Al girar el celular el intent es el mismo, pero ya se atendió.
-        if (savedInstanceState == null) destino = tipoDe(intent)
+        if (savedInstanceState == null) destino = destinoDe(intent)
         val app = application as AgendaApp
         setContent {
             AgendaTheme {
@@ -33,6 +34,9 @@ class MainActivity : ComponentActivity() {
                     registros = app.registros,
                     finanzas = app.finanzas,
                     logros = app.logros,
+                    proyectos = app.proyectos,
+                    universidad = app.universidad,
+                    bloqueo = app.bloqueo,
                     control = app.temporizador,
                     avisos = app.avisos,
                     historial = app.historial,
@@ -52,11 +56,25 @@ class MainActivity : ComponentActivity() {
         app.avisos.revisar()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        destino = tipoDe(intent)
+    override fun onStop() {
+        super.onStop()
+        val app = application as AgendaApp
+        // Al volver a la pantalla de inicio, los widgets muestran lo que se cambió aquí.
+        app.widgets.actualizar()
+        // Girar el celular no es salir de la app.
+        if (!isChangingConfigurations) app.bloqueo.cerrar()
     }
 
-    private fun tipoDe(intent: Intent): TipoAviso? =
-        TipoAviso.entries.find { it.name == intent.getStringExtra(EXTRA_TIPO) }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        destino = destinoDe(intent)
+    }
+
+    private fun destinoDe(intent: Intent): Pestana? =
+        when (TipoAviso.entries.find { it.name == intent.getStringExtra(EXTRA_TIPO) }) {
+            null -> Pestana.entries.find { it.name == intent.getStringExtra(EXTRA_PESTANA) }
+            TipoAviso.EVENTO -> Pestana.CALENDARIO
+            TipoAviso.PAGO -> Pestana.FINANZAS
+            TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Pestana.ACTIVIDADES
+        }
 }

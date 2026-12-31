@@ -1,6 +1,7 @@
 package com.agenda.personal.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,32 +35,60 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.EstadoProyecto
+import com.agenda.personal.Estadisticas
 import com.agenda.personal.Nivel
+import com.agenda.personal.Periodo
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
+import com.agenda.personal.datos.AlmacenProyectos
+import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { NIVELES, MISIONES, LOGROS }
+private enum class Modulo { PROYECTOS, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaMas(
     almacen: AlmacenLogros,
+    almacenProyectos: AlmacenProyectos,
+    proyectos: List<EstadoProyecto>,
+    proyectoAbierto: Long?,
+    alAbrirProyecto: (Long?) -> Unit,
+    bloqueo: Bloqueo,
     actividades: List<Actividad>,
     progreso: Progreso,
+    estadisticas: Estadisticas,
     hoy: LocalDate,
     alAbrirActividad: (Long) -> Unit,
+    universidad: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenUniversidad: @Composable () -> Unit,
     campana: @Composable () -> Unit,
 ) {
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
     val volver = { modulo = null }
-    when (modulo) {
+    // También se llega a un proyecto desde Mi día, sin pasar por esta pantalla.
+    when (if (proyectoAbierto != null) Modulo.PROYECTOS else modulo) {
+        Modulo.PROYECTOS -> PantallaProyectos(
+            almacen = almacenProyectos,
+            proyectos = proyectos,
+            abierto = proyectoAbierto,
+            hoy = hoy,
+            alAbrir = {
+                modulo = Modulo.PROYECTOS
+                alAbrirProyecto(it)
+            },
+            alCerrar = volver,
+        )
+        Modulo.ESTADISTICAS -> PantallaEstadisticas(estadisticas, volver)
         Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
+        Modulo.UNIVERSIDAD -> universidad(volver)
+        Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         null -> Scaffold(
             topBar = {
                 TopAppBar(title = { Text(stringResource(R.string.mas)) }, actions = { campana() })
@@ -72,6 +102,31 @@ fun PantallaMas(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Entrada(R.drawable.ic_proyecto, R.string.proyectos, { modulo = Modulo.PROYECTOS }) {
+                    Nota(
+                        if (proyectos.isEmpty()) {
+                            stringResource(R.string.proyectos_vacio)
+                        } else {
+                            val terminados = proyectos.count { it.terminado }
+                            stringResource(R.string.proyectos_resumen, proyectos.size - terminados, terminados)
+                        },
+                    )
+                }
+                Entrada(R.drawable.ic_estadisticas, R.string.estadisticas, { modulo = Modulo.ESTADISTICAS }) {
+                    val semana = remember(estadisticas) {
+                        estadisticas.generales(Periodo.SEMANA.rango(Periodo.SEMANA.inicio(hoy), hoy))
+                    }
+                    Nota(
+                        if (estadisticas.primerDia == null) {
+                            stringResource(R.string.estadisticas_vacio)
+                        } else {
+                            stringResource(R.string.estadisticas_resumen, enTiempo(semana.segundos), semana.completadas)
+                        },
+                    )
+                }
+                Entrada(R.drawable.ic_universidad, R.string.universidad, { modulo = Modulo.UNIVERSIDAD }) {
+                    resumenUniversidad()
+                }
                 Entrada(R.drawable.ic_nivel, R.string.niveles, { modulo = Modulo.NIVELES }) {
                     AvanceNivel(
                         "${stringResource(R.string.nivel_general)}: ${progreso.general.numero}",
@@ -102,6 +157,9 @@ fun PantallaMas(
                             )
                         },
                     )
+                }
+                Entrada(R.drawable.ic_bloqueo, R.string.bloqueo, { modulo = Modulo.BLOQUEO }) {
+                    Nota(stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado))
                 }
             }
         }
@@ -172,7 +230,7 @@ internal fun AvanceNivel(titulo: String, nivel: Nivel, color: Color) {
     }
 }
 
-/** Una pantalla que se abre desde otra. Con [alCrear], lleva el botón de añadir. */
+/** Una pantalla que se abre desde otra. Con [alCrear], lleva el botón de añadir. [debajoDelTitulo] no se desplaza. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SubPantalla(
@@ -180,19 +238,24 @@ internal fun SubPantalla(
     alCerrar: () -> Unit,
     nombreCrear: Int = R.string.mas,
     alCrear: (() -> Unit)? = null,
+    desplazamiento: ScrollState = rememberScrollState(),
+    debajoDelTitulo: @Composable () -> Unit = {},
     contenido: @Composable () -> Unit,
 ) {
     BackHandler(onBack = alCerrar)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(titulo)) },
-                navigationIcon = {
-                    IconButton(onClick = alCerrar) {
-                        Icon(painterResource(R.drawable.ic_cerrar), stringResource(R.string.cerrar))
-                    }
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(titulo)) },
+                    navigationIcon = {
+                        IconButton(onClick = alCerrar) {
+                            Icon(painterResource(R.drawable.ic_cerrar), stringResource(R.string.cerrar))
+                        }
+                    },
+                )
+                debajoDelTitulo()
+            }
         },
         floatingActionButton = {
             if (alCrear != null) {
@@ -206,7 +269,7 @@ internal fun SubPantalla(
             Modifier
                 .fillMaxSize()
                 .padding(margenes)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(desplazamiento)
                 // Deja ver la última tarjeta por encima del botón de crear.
                 .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (alCrear == null) 12.dp else 88.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

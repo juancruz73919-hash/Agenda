@@ -21,6 +21,9 @@ class AlmacenEventos(private val base: BaseDatos) {
     fun conAlarma(desde: LocalDate): List<Evento> =
         leer("fecha >= ${desde.toEpochDay()} AND alarma_min IS NOT NULL")
 
+    /** Los que son la fecha de una evaluación de la universidad. */
+    fun deEvaluaciones(): List<Evento> = leer("id IN (SELECT evento_id FROM evaluaciones)")
+
     private fun leer(condicion: String): List<Evento> =
         base.readableDatabase.query(
             "eventos",
@@ -55,8 +58,9 @@ class AlmacenEventos(private val base: BaseDatos) {
     /**
      * Crea el evento si es nuevo o cambia el que ya existía. Si pasa a otra fecha vuelve a estar
      * pendiente, y lo que se hubiera hecho en la anterior queda allí como un registro suelto.
+     * Devuelve su id.
      */
-    fun guardar(evento: Evento) {
+    fun guardar(evento: Evento): Long {
         val valores = ContentValues().apply {
             put("titulo", evento.titulo)
             put("fecha", evento.fecha.toEpochDay())
@@ -70,8 +74,8 @@ class AlmacenEventos(private val base: BaseDatos) {
         }
         val db = base.writableDatabase
         db.beginTransaction()
-        try {
-            if (evento.id == 0L) {
+        val id = try {
+            val guardado = if (evento.id == 0L) {
                 db.insertOrThrow("eventos", null, valores)
             } else {
                 val dia = evento.fecha.toEpochDay()
@@ -79,12 +83,15 @@ class AlmacenEventos(private val base: BaseDatos) {
                 db.execSQL("UPDATE eventos SET omitido = 0 WHERE id = ${evento.id} AND fecha <> $dia")
                 // Sin REPLACE: borraría la fila anterior y soltaría su registro.
                 db.update("eventos", valores, "id = ${evento.id}", null)
+                evento.id
             }
             db.setTransactionSuccessful()
+            guardado
         } finally {
             db.endTransaction()
         }
         version++
+        return id
     }
 
     fun marcarOmitido(id: Long, omitido: Boolean) {

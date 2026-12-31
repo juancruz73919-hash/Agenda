@@ -76,6 +76,7 @@ import com.agenda.personal.Clave
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Elemento
+import com.agenda.personal.Entrega
 import com.agenda.personal.EstadoElemento
 import com.agenda.personal.Hueco
 import com.agenda.personal.Jornadas
@@ -88,6 +89,7 @@ import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.TiempoReal
@@ -99,6 +101,7 @@ import com.agenda.personal.guardar
 import com.agenda.personal.inicial
 import com.agenda.personal.inicioDeSemana
 import com.agenda.personal.lapso
+import com.agenda.personal.paso
 import com.agenda.personal.propuesta
 import com.agenda.personal.repartir
 import com.agenda.personal.resumen
@@ -114,6 +117,7 @@ fun PantallaDia(
     eventos: AlmacenEventos,
     almacen: AlmacenActividades,
     registros: AlmacenRegistros,
+    entregas: (LocalDate) -> List<Entrega>,
     actividades: List<Actividad>,
     control: ControlTemporizador,
     avisos: ControlAvisos,
@@ -121,6 +125,7 @@ fun PantallaDia(
     pedirPermiso: () -> Unit,
     alIniciar: (Actividad, cuentaRegresiva: Boolean) -> Unit,
     alAbrirActividad: (Long) -> Unit,
+    alAbrirProyecto: (Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     val ahora = horaActual()
@@ -262,9 +267,12 @@ fun PantallaDia(
             when (seccion) {
                 SeccionDia.LINEA -> LineaDeTiempo(
                     linea = linea,
+                    entregas = entregas(dia),
+                    hoy = hoy,
                     minutoActual = (ahora.hour * 60 + ahora.minute).takeIf { dia == hoy },
                     desplazamiento = desplazamiento,
                     alAbrir = abrir,
+                    alAbrirProyecto = alAbrirProyecto,
                     alTocarHueco = { hueco, minuto ->
                         val (inicio, fin) = hueco.propuesta(minuto)
                         if (hueco.pasado) {
@@ -478,14 +486,36 @@ private fun Secciones(elegida: SeccionDia, alElegir: (SeccionDia) -> Unit) {
 @Composable
 private fun LineaDeTiempo(
     linea: LineaDelDia,
+    entregas: List<Entrega>,
+    hoy: LocalDate,
     minutoActual: Int?,
     desplazamiento: ScrollState,
     alAbrir: (Elemento) -> Unit,
+    alAbrirProyecto: (Long) -> Unit,
     alTocarHueco: (Hueco, Int) -> Unit,
 ) {
     val sinHora = linea.elementos.filter { it.programado == null && it.tiempos.isEmpty() }
     Column(Modifier.fillMaxSize()) {
-        if (sinHora.isNotEmpty()) SinHora(sinHora, alAbrir)
+        if (sinHora.isNotEmpty()) {
+            Fichas(R.string.sin_hora_fija) {
+                sinHora.forEach {
+                    val hecho = it.estado == EstadoElemento.HECHO
+                    Ficha(it.nombre, stringResource(it.estado.nombre), it.color, hecho) { alAbrir(it) }
+                }
+            }
+        }
+        if (entregas.isNotEmpty()) {
+            Fichas(R.string.fechas_limite) {
+                entregas.forEach {
+                    val estado = when {
+                        it.hecha -> stringResource(R.string.hecho)
+                        it.limite.paso(hoy) -> stringResource(R.string.vencio_el, it.limite.fechaCorta())
+                        else -> stringResource(R.string.estado_pendiente)
+                    }
+                    Ficha(it.nombre, estado, it.color, it.hecha) { alAbrirProyecto(it.proyectoId) }
+                }
+            }
+        }
         Row(Modifier.padding(start = ANCHO_HORAS, top = 6.dp, bottom = 4.dp)) {
             listOf(R.string.planeado, R.string.realizado).forEach {
                 Text(
@@ -539,9 +569,9 @@ private fun LineaDeTiempo(
     }
 }
 
-/** Lo que no ocupa un lugar en las horas: actividades flexibles, eventos de todo el día y marcas a mano. */
+/** Lo que no ocupa un lugar en las horas, como una actividad flexible o una fecha límite. */
 @Composable
-private fun SinHora(elementos: List<Elemento>, alAbrir: (Elemento) -> Unit) {
+private fun Fichas(titulo: Int, fichas: @Composable () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -551,24 +581,27 @@ private fun SinHora(elementos: List<Elemento>, alAbrir: (Elemento) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.sin_hora_fija),
+            stringResource(titulo),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        elementos.forEach {
-            val hecho = it.estado == EstadoElemento.HECHO
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (hecho) it.color.fondo else Color.Transparent)
-                    .border(1.dp, if (hecho) it.color.fondo else it.color.borde, RoundedCornerShape(8.dp))
-                    .clickable { alAbrir(it) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Text(it.nombre, style = MaterialTheme.typography.labelLarge, color = Color.White)
-                Text(stringResource(it.estado.nombre), fontSize = 11.sp, lineHeight = 13.sp, color = Color.White)
-            }
-        }
+        fichas()
+    }
+}
+
+/** Rellena si ya se hizo; si no, solo el contorno. */
+@Composable
+private fun Ficha(nombre: String, estado: String, color: ColorEvento, hecho: Boolean, alTocar: () -> Unit) {
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (hecho) color.fondo else Color.Transparent)
+            .border(1.dp, if (hecho) color.fondo else color.borde, RoundedCornerShape(8.dp))
+            .clickable(onClick = alTocar)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Text(nombre, style = MaterialTheme.typography.labelLarge, color = Color.White)
+        Text(estado, fontSize = 11.sp, lineHeight = 13.sp, color = Color.White)
     }
 }
 

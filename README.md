@@ -24,29 +24,56 @@ La pestaña **Mi día** compara lo planeado con lo que pasó, en las 24 horas de
 La pestaña **Finanzas** lleva tus ingresos y gastos:
 
 - El botón **+** registra un movimiento. **Historial** permite buscar, filtrar por fechas, categoría o tipo, y tocar un movimiento para editarlo o borrarlo.
+- **Plan** tiene los límites y los pagos fijos:
+  - Un **límite** es lo máximo que quieres gastar al mes en una categoría. Muestra cuánto te queda y avisa, mientras escribes un gasto, si te vas a pasar. No impide guardarlo.
+  - Un **pago fijo** es un gasto que se repite, como el arriendo o una suscripción. Avisa antes de cada cobro. **Registrar pago** abre el gasto ya escrito para que corrijas el valor si cambió.
 - **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
-La pestaña **Más** reúne lo que te motiva a seguir:
+La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
 
+- **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
+- **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
+- **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas.
+
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
+
+## Widgets
+
+Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets** y busca **Agenda**. Los dos cambian de tamaño.
+
+- **Mi día:** lo de hoy, primero lo que falta. El botón de una actividad inicia su temporizador ahí mismo. Tocar el resto abre Mi día.
+- **Temporizador:** tus actividades para iniciar una. En marcha muestra el reloj, con pausar y terminar.
+
+`Widgets.kt` los dibuja al salir de la app, con cada paso del temporizador, cuando empieza o termina un evento y a medianoche. El reloj lo mueve Android, así que no gasta batería despertando la app. Con una actividad en marcha no se puede iniciar otra desde un widget: primero hay que terminarla.
 
 ## Alarmas y notificaciones
 
 - **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.
 - **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
+- **Pago fijo:** avisa a la hora que elijas, el mismo día del cobro o hasta 7 días antes, si aún no lo has registrado.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
 
 `ControlAvisos.kt` decide qué avisar. Programa una sola alarma del sistema, la del próximo aviso, y la recalcula al sonar, al abrir la app, al reiniciar el celular y al cambiar la hora o la zona.
 
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
-- Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado o la actividad es de hoy.
+- Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado, la actividad es de hoy o el cobro no ha pasado.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Límites y pagos fijos
+
+`Presupuestos.kt` calcula lo gastado y los cobros a partir del historial. Un pago fijo no descuenta nada del saldo hasta que registras el cobro.
+
+- Los límites empiezan de nuevo el día 1 de cada mes.
+- Un cobro sin registrar queda como vencido hasta que lo registres o lo omitas. Los siguientes avisan igual.
+- Si borras del historial el gasto de un cobro, ese cobro vuelve a quedar pendiente.
+- Un pago del día 31 se cobra el último día en los meses más cortos.
 
 ## Modo enfoque
 
@@ -56,6 +83,19 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 - El descanso no se guarda en ninguna parte. Se puede saltar, o terminar ahí el modo enfoque, desde la barra de abajo.
 - Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
 - Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
+
+## Bloqueo con huella
+
+Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
+
+- Se pide al entrar en Finanzas y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
+- Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
+- Mientras está encendido, Finanzas no aparece en las capturas ni en la vista de apps recientes.
+- Los avisos de pagos fijos muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
+- Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que Finanzas se abre sin él.
+- Solo cierra la pantalla: no cifra la base de datos.
+
+Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
 
 ## Cómo se arma la línea de tiempo
 
@@ -81,6 +121,34 @@ Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que co
 - Una sesión pertenece al día en que empezó, aunque pase de medianoche o cambie la zona horaria.
 - Cambiar los días, el mínimo o los fallos perdonados vale desde hoy y no toca el historial.
 - Solo hay un temporizador a la vez. Empezar otro guarda antes el que estaba en marcha.
+
+## Cómo se calcula el avance de un proyecto
+
+`Proyectos.kt` lo saca de sus tareas (tablas `proyectos` y `tareas`), así que tampoco se guarda.
+
+- Cada subtarea es un paso, y cada tarea sin subtareas también. Una tarea dividida no cuenta aparte: está hecha cuando lo están todas sus subtareas.
+- Un proyecto termina con su último paso. Si agregas otro, vuelve a estar en curso.
+- Los proyectos no dan experiencia ni cambian las estadísticas, que salen del tiempo registrado.
+
+## Cómo se calculan las estadísticas
+
+`Estadisticas.kt` las saca de la misma línea de tiempo de Mi día, así que no guardan nada y corregir un registro las cambia.
+
+- El cumplimiento sigue las reglas de las rachas: una actividad que tocaba y no se registró cuenta como fallo. Un evento sin registrar no cuenta, porque no se sabe si se hizo; uno marcado con "No lo hice", sí.
+- Un periodo que va por la mitad se compara con los mismos días del anterior, no con el periodo entero.
+- Los días anteriores a tu primer dato no bajan el promedio.
+- Lo estimado y lo real solo se comparan donde existen los dos.
+- **Tendencias** mira las últimas 8 semanas. Con pocos casos dice qué falta en vez de sacar conclusiones. Los eventos se agrupan por su título.
+
+## Cómo se calculan las notas
+
+Los promedios no se guardan: `Universidad.kt` los saca de las evaluaciones de cada materia.
+
+- El promedio de una materia usa solo lo que ya tiene nota, según su porcentaje. El del semestre y el acumulado pesan cada materia por sus créditos.
+- Nada se redondea hacia arriba: 2,996 se ve como 2,99 y no aprueba con 3,0. La nota que te falta, en cambio, sí, para que con ella alcance.
+- Una materia se da por terminada con el 99 % calificado, porque tres notas del 33 % no suman 100.
+- La fecha de un parcial o una entrega es un evento del calendario: moverlo allí la cambia en la materia, y borrarlo la deja sin fecha. Guardar la evaluación vuelve a poner su nombre y su color en el evento.
+- La escala va de 0 a 5 y aprueba con 3,0 al principio. Cambiarla convierte las notas que ya había.
 
 ## Cómo se calculan los niveles
 
