@@ -45,6 +45,11 @@ val ColorEvento.borde: Color
 /** La llama de las rachas. */
 val colorRacha = Color(0xFFF2A65A)
 
+/** Marcas de ingresos, gastos y saldo; se distinguen también con daltonismo. */
+val colorIngreso = Color(0xFF00A888)
+val colorGasto = Color(0xFFE76624)
+val colorSaldo = Color(0xFF338CED)
+
 /** Tema de la app: siempre oscuro, sin importar el modo del celular. */
 @Composable
 fun AgendaTheme(contenido: @Composable () -> Unit) {

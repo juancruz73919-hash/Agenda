@@ -313,9 +313,9 @@ private fun EditarDia(
                 if (hechoPorSesion) {
                     Text(stringResource(R.string.hecho_por_sesion), Modifier.padding(bottom = 8.dp))
                 } else {
-                    Opcion(R.string.hecho, registro.marca == Marca.HECHO) { alMarcar(Marca.HECHO) }
-                    Opcion(R.string.descanso, registro.marca == Marca.DESCANSO) { alMarcar(Marca.DESCANSO) }
-                    Opcion(R.string.sin_marcar, registro.marca == null) { alMarcar(null) }
+                    Opcion(stringResource(R.string.hecho), registro.marca == Marca.HECHO) { alMarcar(Marca.HECHO) }
+                    Opcion(stringResource(R.string.descanso), registro.marca == Marca.DESCANSO) { alMarcar(Marca.DESCANSO) }
+                    Opcion(stringResource(R.string.sin_marcar), registro.marca == null) { alMarcar(null) }
                 }
                 if (registro.sesiones.isNotEmpty()) {
                     Text(
@@ -334,7 +334,7 @@ private fun EditarDia(
 }
 
 @Composable
-private fun Opcion(texto: Int, elegida: Boolean, alElegir: () -> Unit) {
+internal fun Opcion(texto: String, elegida: Boolean, alElegir: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -344,7 +344,7 @@ private fun Opcion(texto: Int, elegida: Boolean, alElegir: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RadioButton(selected = elegida, onClick = null)
-        Text(stringResource(texto))
+        Text(texto)
     }
 }
 

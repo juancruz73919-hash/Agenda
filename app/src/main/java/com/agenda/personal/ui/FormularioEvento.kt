@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +68,7 @@ private enum class Dialogo { FECHA, INICIO, FIN, BORRAR }
 @Composable
 fun FormularioEvento(
     evento: Evento,
+    anticipacionInicial: Int,
     alCambiar: (Evento) -> Unit,
     alGuardar: () -> Unit,
     alBorrar: () -> Unit,
@@ -144,6 +146,7 @@ fun FormularioEvento(
                     )
                 }
             }
+            AlarmaDeEvento(evento, anticipacionInicial) { alCambiar(evento.copy(alarma = it)) }
             OutlinedTextField(
                 value = evento.notas,
                 onValueChange = { alCambiar(evento.copy(notas = it)) },
@@ -183,7 +186,7 @@ fun FormularioEvento(
 }
 
 @Composable
-private fun Dato(etiqueta: Int, valor: String, alTocar: () -> Unit) {
+internal fun Dato(etiqueta: Int, valor: String, alTocar: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -227,12 +230,19 @@ internal fun Colores(elegido: ColorEvento, alElegir: (ColorEvento) -> Unit) {
     }
 }
 
+/** Con [hasta], los días posteriores no se pueden elegir. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ElegirFecha(fecha: LocalDate, alCerrar: () -> Unit, alElegir: (LocalDate) -> Unit) {
+internal fun ElegirFecha(
+    fecha: LocalDate,
+    alCerrar: () -> Unit,
+    hasta: LocalDate = LocalDate.MAX,
+    alElegir: (LocalDate) -> Unit,
+) {
     // El selector de Material trabaja con la medianoche en UTC.
     val estado = rememberDatePickerState(
         initialSelectedDateMillis = fecha.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = remember(hasta) { fechasHasta(hasta) },
     )
     DatePickerDialog(
         onDismissRequest = alCerrar,
@@ -254,7 +264,7 @@ private fun ElegirFecha(fecha: LocalDate, alCerrar: () -> Unit, alElegir: (Local
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ElegirHora(titulo: Int, minuto: Int, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
+internal fun ElegirHora(titulo: Int, minuto: Int, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
     val estado = rememberTimePickerState(
         initialHour = minuto / 60 % 24,
         initialMinute = minuto % 60,
@@ -276,4 +286,12 @@ private fun ElegirHora(titulo: Int, minuto: Int, alCerrar: () -> Unit, alElegir:
             TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) }
         },
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun fechasHasta(ultima: LocalDate) = object : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long) =
+        Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= ultima
+
+    override fun isSelectableYear(year: Int) = year <= ultima.year
 }

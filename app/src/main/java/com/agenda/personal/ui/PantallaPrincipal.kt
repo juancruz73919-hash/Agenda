@@ -19,6 +19,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,27 +31,48 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
+import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
 import kotlinx.coroutines.launch
 
 private enum class Pestana(val nombre: Int, val icono: Int) {
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
+    FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
 }
 
-/** Las dos pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
+/** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
 fun PantallaPrincipal(
     eventos: AlmacenEventos,
     almacen: AlmacenActividades,
+    finanzas: AlmacenFinanzas,
     control: ControlTemporizador,
+    avisos: ControlAvisos,
+    historial: AlmacenAvisos,
+    ajustes: AjustesAvisos,
+    destino: TipoAviso?,
+    alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
+    var enAvisos by rememberSaveable { mutableStateOf(false) }
+    // Al tocar una notificación se abre la pestaña de la que habla.
+    LaunchedEffect(destino) {
+        if (destino != null) {
+            pestana = if (destino == TipoAviso.EVENTO) Pestana.CALENDARIO else Pestana.ACTIVIDADES
+            enAvisos = false
+            alLlegar()
+        }
+    }
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val activo = control.activo
@@ -63,12 +85,16 @@ fun PantallaPrincipal(
     // La actividad que espera a que se confirme el cierre de la que está en marcha.
     var enEspera by remember { mutableStateOf<Pair<Actividad, Boolean>?>(null) }
 
-    fun iniciar(actividad: Actividad, cuentaRegresiva: Boolean) {
-        control.iniciar(actividad, cuentaRegresiva)
-        // Solo la cuenta regresiva avisa. Si ya se respondió, el sistema no vuelve a preguntar.
-        if (cuentaRegresiva && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    fun pedirPermiso() {
+        // Si ya se respondió, el sistema no vuelve a preguntar.
+        if (ajustes.actuales.activas && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    fun iniciar(actividad: Actividad, cuentaRegresiva: Boolean) {
+        control.iniciar(actividad, cuentaRegresiva)
+        if (cuentaRegresiva) pedirPermiso() // Solo la cuenta regresiva avisa.
     }
 
     fun terminar() {
@@ -95,8 +121,11 @@ fun PantallaPrincipal(
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
                         NavigationBarItem(
-                            selected = opcion == pestana,
-                            onClick = { pestana = opcion },
+                            selected = opcion == pestana && !enAvisos,
+                            onClick = {
+                                pestana = opcion
+                                enAvisos = false
+                            },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
                             label = { Text(stringResource(opcion.nombre)) },
                         )
@@ -110,11 +139,32 @@ fun PantallaPrincipal(
                 .padding(margenes)
                 .consumeWindowInsets(margenes),
         ) {
+            if (enAvisos) {
+                PantallaAvisos(
+                    eventos = eventos,
+                    almacen = almacen,
+                    actividades = actividades,
+                    avisos = avisos,
+                    historial = historial,
+                    ajustes = ajustes,
+                    pedirPermiso = ::pedirPermiso,
+                    alCerrar = { enAvisos = false },
+                )
+                return@Box
+            }
+            val campana = @Composable { Campana(historial) { enAvisos = true } }
             estados.SaveableStateProvider(pestana) {
                 when (pestana) {
-                    Pestana.CALENDARIO -> PantallaAgenda(eventos)
+                    Pestana.CALENDARIO -> PantallaAgenda(
+                        almacen = eventos,
+                        avisos = avisos,
+                        anticipacionInicial = ajustes.actuales.anticipacion,
+                        pedirPermiso = ::pedirPermiso,
+                        campana = campana,
+                    )
                     Pestana.ACTIVIDADES -> PantallaActividades(
                         almacen = almacen,
+                        avisos = avisos,
                         actividades = actividades,
                         enMarcha = enMarcha?.id,
                         alIniciar = { actividad, cuentaRegresiva ->
@@ -125,7 +175,10 @@ fun PantallaPrincipal(
                             }
                         },
                         alBorrar = control::borrarActividad,
+                        pedirPermiso = ::pedirPermiso,
+                        campana = campana,
                     )
+                    Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
                 }
             }
         }

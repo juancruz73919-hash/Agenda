@@ -1,0 +1,36 @@
+package com.agenda.personal.datos
+
+import java.time.LocalDate
+
+/** Los nombres se guardan en la base de datos: no renombrarlos. */
+enum class TipoMovimiento { INGRESO, GASTO }
+
+/** Una categoría de ingresos o de gastos. La [fija] recibe lo de las que se borran. */
+data class Categoria(
+    val id: Long = 0,
+    val tipo: TipoMovimiento,
+    val nombre: String,
+    val fija: Boolean = false,
+)
+
+/**
+ * Un ingreso o un gasto. [centavos] siempre es positivo: el signo lo pone la categoría, que es
+ * de ingresos o de gastos. [fecha] y [minuto] son los del lugar donde se hizo, así que no cambian
+ * con la zona horaria.
+ * [operacion] identifica el registro desde que se abre el formulario, para no guardarlo dos veces.
+ */
+data class Movimiento(
+    val id: Long = 0,
+    val operacion: String,
+    val centavos: Long,
+    val concepto: String,
+    val categoria: Categoria,
+    val fecha: LocalDate,
+    val minuto: Int,
+    val notas: String = "",
+) {
+    val tipo: TipoMovimiento get() = categoria.tipo
+
+    /** Lo que suma o resta al saldo. */
+    val efecto: Long get() = if (tipo == TipoMovimiento.INGRESO) centavos else -centavos
+}

@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.agenda.personal.CompletionRate
+import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
 import com.agenda.personal.StreakStats
 import com.agenda.personal.datos.Actividad
@@ -77,10 +78,13 @@ private class Resumen(
 @Composable
 fun PantallaActividades(
     almacen: AlmacenActividades,
+    avisos: ControlAvisos,
     actividades: List<Actividad>,
     enMarcha: Long?,
     alIniciar: (Actividad, cuentaRegresiva: Boolean) -> Unit,
     alBorrar: (Long) -> Unit,
+    pedirPermiso: () -> Unit,
+    campana: @Composable () -> Unit,
 ) {
     val hoy = fechaActual()
     val registros = remember(almacen.version) { almacen.registros() }
@@ -94,11 +98,12 @@ fun PantallaActividades(
             actividad = actividades.find { it.id == formulario },
             hoy = hoy,
             alGuardar = {
-                almacen.guardar(it)
+                avisos.cambiar { almacen.guardar(it) }
+                pedirPermiso()
                 enFormulario = null
             },
             alBorrar = {
-                alBorrar(formulario)
+                avisos.cambiar { alBorrar(formulario) }
                 enFormulario = null
                 abierta = null
             },
@@ -138,6 +143,7 @@ fun PantallaActividades(
             },
             alAbrir = { abierta = it },
             alCrear = { enFormulario = 0 },
+            campana = campana,
         )
     }
 }
@@ -151,9 +157,15 @@ private fun Lista(
     alAlternar: (Resumen) -> Unit,
     alAbrir: (Long) -> Unit,
     alCrear: () -> Unit,
+    campana: @Composable () -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.actividades)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.actividades)) },
+                actions = { campana() },
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = alCrear) {
                 Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nueva_actividad))
@@ -335,7 +347,7 @@ internal fun CompletionRate.enTexto(): String =
 
 /** La fecha de hoy, al día aunque la app siga abierta a medianoche o cambie la zona horaria. */
 @Composable
-private fun fechaActual(): LocalDate {
+internal fun fechaActual(): LocalDate {
     var hoy by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) {
         hoy = LocalDate.now()

@@ -6,18 +6,45 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 2) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 4) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
     override fun onCreate(db: SQLiteDatabase) {
         crearEventos(db)
         crearActividades(db)
+        crearAvisos(db)
+        crearFinanzas(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
     override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) {
         if (anterior < 2) crearActividades(db)
+        if (anterior < 3) crearAvisos(db)
+        if (anterior < 4) crearFinanzas(db)
+    }
+
+    /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */
+    private fun crearAvisos(db: SQLiteDatabase) {
+        for (tabla in listOf("eventos", "actividades")) {
+            db.execSQL("ALTER TABLE $tabla ADD COLUMN alarma_min INTEGER")
+            db.execSQL("ALTER TABLE $tabla ADD COLUMN alarma_activa INTEGER NOT NULL DEFAULT 0")
+        }
+        // El UNIQUE garantiza que nada avise dos veces por lo mismo.
+        db.execSQL(
+            """
+            CREATE TABLE avisos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                tipo TEXT NOT NULL,
+                origen INTEGER NOT NULL,
+                momento TEXT NOT NULL,
+                titulo TEXT NOT NULL,
+                texto TEXT NOT NULL,
+                leido INTEGER NOT NULL,
+                UNIQUE (tipo, origen, momento)
+            )
+            """.trimIndent(),
+        )
     }
 
     private fun crearEventos(db: SQLiteDatabase) {
@@ -104,5 +131,56 @@ class BaseDatos(contexto: Context) :
             )
             """.trimIndent(),
         )
+    }
+
+    private fun crearFinanzas(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE categorias (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                tipo TEXT NOT NULL,
+                nombre TEXT NOT NULL,
+                fija INTEGER NOT NULL,
+                UNIQUE (tipo, nombre),
+                UNIQUE (id, tipo)
+            )
+            """.trimIndent(),
+        )
+        // El saldo sale siempre de sumar estas filas. La clave doble impide que un gasto quede en
+        // una categoría de ingresos, y la operación única, que se guarde dos veces.
+        db.execSQL(
+            """
+            CREATE TABLE movimientos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                operacion TEXT NOT NULL UNIQUE,
+                tipo TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                concepto TEXT NOT NULL,
+                categoria_id INTEGER NOT NULL,
+                fecha INTEGER NOT NULL,
+                minuto INTEGER NOT NULL,
+                notas TEXT NOT NULL,
+                FOREIGN KEY (categoria_id, tipo) REFERENCES categorias(id, tipo)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX movimientos_categoria ON movimientos (categoria_id)")
+        val iniciales = mapOf(
+            TipoMovimiento.INGRESO to
+                listOf("Salario", "Trabajos independientes", "Venta de productos", "Otros ingresos"),
+            TipoMovimiento.GASTO to listOf(
+                "Alimentación", "Transporte", "Entretenimiento", "Educación", "Servicios", "Compras",
+                "Otros gastos",
+            ),
+        )
+        iniciales.forEach { (tipo, nombres) ->
+            nombres.forEach {
+                val fija = if (it == nombres.last()) 1 else 0
+                db.execSQL(
+                    "INSERT INTO categorias (tipo, nombre, fija) VALUES (?, ?, ?)",
+                    arrayOf<Any>(tipo.name, it, fija),
+                )
+            }
+        }
     }
 }

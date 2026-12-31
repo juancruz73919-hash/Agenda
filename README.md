@@ -6,12 +6,33 @@ Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un b
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
 - Desliza hacia los lados, o usa las flechas, para cambiar de semana.
-- Los datos se guardan solo en el celular. Todavía no hay recordatorios de eventos.
+- Los datos se guardan solo en el celular.
 
 La pestaña **Actividades** es para lo que haces ciertos días sin hora fija, como correr o estudiar:
 
 - El botón de iniciar abre un cronómetro, o una cuenta regresiva con aviso final si la actividad tiene duración. Sigue corriendo aunque cierres la app o reinicies el celular.
 - La llama es la racha, y al lado va el cumplimiento del mes. Toca la tarjeta para ver el historial y corregir días pasados.
+
+La pestaña **Finanzas** lleva tus ingresos y gastos:
+
+- El botón **+** registra un movimiento. **Historial** permite buscar, filtrar por fechas, categoría o tipo, y tocar un movimiento para editarlo o borrarlo.
+- **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
+- En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
+- El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
+
+La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
+
+## Alarmas y notificaciones
+
+- **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.
+- **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
+- **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
+
+`ControlAvisos.kt` decide qué avisar. Programa una sola alarma del sistema, la del próximo aviso, y la recalcula al sonar, al abrir la app, al reiniciar el celular y al cambiar la hora o la zona.
+
+- Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
+- Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado o la actividad es de hoy.
+- Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
 
 ## Cómo se calculan las rachas
 
