@@ -34,8 +34,8 @@ import java.time.LocalDateTime
 
 private val opcionesDiasAntes = listOf(0, 1, 2, 3, 7)
 
-/** A qué hora se propone avisar de un cobro. */
-private const val HORA_INICIAL = 9 * 60
+/** A qué hora se propone avisar de un cobro o de una deuda. */
+internal const val HORA_INICIAL = 9 * 60
 
 /** Pone el límite mensual de una de las [libres], o cambia el de [presupuesto] si no es null. */
 @Composable
@@ -94,7 +94,6 @@ internal fun FormularioPagoFijo(
     var diasAntes by rememberSaveable { mutableStateOf(pago?.diasAntes ?: 1) }
     var minuto by rememberSaveable { mutableStateOf(pago?.alarma?.minutos ?: HORA_INICIAL) }
     var eligiendoFecha by rememberSaveable { mutableStateOf(false) }
-    var eligiendoHora by rememberSaveable { mutableStateOf(false) }
     var borrando by rememberSaveable { mutableStateOf(false) }
     val categoria = categorias.find { it.id == categoriaId }
     val centavos = aCentavos(cantidad)
@@ -144,26 +143,20 @@ internal fun FormularioPagoFijo(
             }
         }
         Dato(R.string.proximo_cobro, fecha.enEspanol()) { eligiendoFecha = true }
-        Interruptor(R.string.avisar_antes, avisa) { avisa = it }
-        if (avisa) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                opcionesDiasAntes.forEach {
-                    FilterChip(
-                        selected = it == diasAntes,
-                        onClick = { diasAntes = it },
-                        label = { Text(textoDiasAntes(it)) },
-                    )
-                }
-            }
-            Dato(R.string.hora_aviso, horaCorta(minuto)) { eligiendoHora = true }
-            if (Alarma(minuto).en(fecha.minusDays(diasAntes.toLong())) <= LocalDateTime.now()) {
-                Ayuda(R.string.aviso_cobro_pasado)
-            }
-        }
+        AvisoPrevio(
+            etiqueta = R.string.avisar_antes,
+            avisa = avisa,
+            diasAntes = diasAntes,
+            minuto = minuto,
+            dia = fecha,
+            siYaPaso = R.string.aviso_cobro_pasado,
+            alAvisar = { avisa = it },
+            alElegirDias = { diasAntes = it },
+            alElegirHora = { minuto = it },
+        )
     }
 
     if (eligiendoFecha) ElegirFecha(fecha, { eligiendoFecha = false }) { fecha = it }
-    if (eligiendoHora) ElegirHora(R.string.hora_aviso, minuto, { eligiendoHora = false }) { minuto = it }
     if (borrando) {
         AlertDialog(
             onDismissRequest = { borrando = false },
@@ -177,6 +170,37 @@ internal fun FormularioPagoFijo(
             },
         )
     }
+}
+
+/** Si avisar de algo que se paga ese [dia], cuántos días antes y a qué hora. */
+@Composable
+internal fun AvisoPrevio(
+    etiqueta: Int,
+    avisa: Boolean,
+    diasAntes: Int,
+    minuto: Int,
+    dia: LocalDate,
+    siYaPaso: Int,
+    alAvisar: (Boolean) -> Unit,
+    alElegirDias: (Int) -> Unit,
+    alElegirHora: (Int) -> Unit,
+) {
+    var eligiendoHora by rememberSaveable { mutableStateOf(false) }
+    Interruptor(etiqueta, avisa, alAvisar)
+    if (avisa) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            opcionesDiasAntes.forEach {
+                FilterChip(
+                    selected = it == diasAntes,
+                    onClick = { alElegirDias(it) },
+                    label = { Text(textoDiasAntes(it)) },
+                )
+            }
+        }
+        Dato(R.string.hora_aviso, horaCorta(minuto)) { eligiendoHora = true }
+        if (Alarma(minuto).en(dia.minusDays(diasAntes.toLong())) <= LocalDateTime.now()) Ayuda(siYaPaso)
+    }
+    if (eligiendoHora) ElegirHora(R.string.hora_aviso, minuto, { eligiendoHora = false }, alElegirHora)
 }
 
 /** Por ejemplo "El mismo día" o "3 días antes". */

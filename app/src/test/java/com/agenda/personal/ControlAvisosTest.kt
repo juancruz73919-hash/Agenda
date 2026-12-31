@@ -15,12 +15,14 @@ import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Deuda
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Frecuencia
 import com.agenda.personal.datos.MAXIMO_AVISOS
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.PagoFijo
 import com.agenda.personal.datos.Regla
+import com.agenda.personal.datos.SentidoDeuda
 import com.agenda.personal.datos.TipoAviso
 import java.time.DayOfWeek
 import java.time.Instant
@@ -314,6 +316,33 @@ class ControlAvisosTest {
         assertEquals("$19.900 · Se cobra mañana", historial.todos().single().texto)
         val evento = historial.todos().single().copy(tipo = TipoAviso.EVENTO)
         assertEquals(evento, evento.sinMonto())
+    }
+
+    @Test
+    fun avisaDeUnaDeudaMientrasFaltePagarla() {
+        val vence = lunes.plusDays(4)
+        fun deber(persona: String, sentido: SentidoDeuda): Deuda {
+            val nueva = Deuda(0, sentido, persona, "", 5_000_000, lunes, vence = vence, alarma = Alarma(540))
+            abrir().cambiar { finanzas.guardarDeuda(nueva) }
+            return finanzas.deudas().last()
+        }
+        val laura = deber("Laura", SentidoDeuda.ME_DEBEN)
+        val pagada = deber("Ana", SentidoDeuda.DEBO)
+        val cerrada = deber("Luis", SentidoDeuda.DEBO)
+        assertEquals(vence.minusDays(1).atTime(9, 0), programado())
+        abrir().cambiar {
+            finanzas.abonar(laura, "a", 2_000_000, lunes)
+            finanzas.abonar(pagada, "b", 5_000_000, lunes)
+            finanzas.guardarDeuda(cerrada.copy(cerrada = true))
+        }
+        ocultarMontos = true
+        pasarHasta(vence.plusDays(20).atStartOfDay())
+        val aviso = sistema.mostrados.single()
+        assertEquals(TipoAviso.DEUDA, aviso.tipo)
+        assertEquals("Cobrar a Laura", aviso.titulo)
+        assertEquals("Vence mañana", aviso.texto)
+        assertEquals("$30.000 · Vence mañana", historial.todos().single().texto)
+        assertNull(programado())
     }
 
     @Test

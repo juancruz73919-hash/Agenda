@@ -9,11 +9,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.agenda.personal.Moneda
+import com.agenda.personal.sinTildes
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
- * Lee y guarda los movimientos de dinero, sus categorías, los límites y los pagos fijos. El saldo no
- * se guarda: se calcula.
+ * Lee y guarda los movimientos de dinero, sus categorías, los límites, los pagos fijos, las metas de
+ * ahorro y las deudas. El saldo no se guarda: se calcula.
  */
 class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPreferences) {
     /** Sube con cada cambio, para que las pantallas vuelvan a leer. */
@@ -42,8 +44,8 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
     fun movimientos(): List<Movimiento> {
         val categorias = categorias().associateBy { it.id }
         return leer(
-            "SELECT id, operacion, centavos, concepto, categoria_id, fecha, minuto, notas " +
-                "FROM movimientos ORDER BY fecha DESC, minuto DESC, id DESC",
+            "SELECT id, operacion, centavos, concepto, categoria_id, fecha, minuto, notas, deuda_id " +
+                "FROM movimientos LEFT JOIN movimientos_deuda ON movimiento_id = id ORDER BY fecha DESC, minuto DESC, id DESC",
         ) {
             Movimiento(
                 id = it.getLong(0),
@@ -54,6 +56,7 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
                 fecha = LocalDate.ofEpochDay(it.getLong(5)),
                 minuto = it.getInt(6),
                 notas = it.getString(7),
+                deudaId = if (it.isNull(8)) null else it.getLong(8),
             )
         }
     }
@@ -209,6 +212,200 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
         }
     }
 
+    fun metas(): List<MetaAhorro> =
+        leer("SELECT id, nombre, centavos, fecha, movimiento_id FROM metas_ahorro ORDER BY id") {
+            MetaAhorro(
+                id = it.getLong(0),
+                nombre = it.getString(1),
+                centavos = it.getLong(2),
+                fecha = if (it.isNull(3)) null else LocalDate.ofEpochDay(it.getLong(3)),
+                compra = if (it.isNull(4)) null else it.getLong(4),
+            )
+        }
+
+    /** Crea la meta o cambia la que ya existía. Lo apartado y su compra no cambian. */
+    fun guardarMeta(meta: MetaAhorro) {
+        val valores = ContentValues().apply {
+            put("nombre", meta.nombre)
+            put("centavos", meta.centavos)
+            put("fecha", meta.fecha?.toEpochDay())
+        }
+        escribir { db ->
+            if (meta.id == 0L) {
+                db.insertOrThrow("metas_ahorro", null, valores)
+            } else {
+                db.update("metas_ahorro", valores, "id = ${meta.id}", null)
+            }
+        }
+    }
+
+    /** Borra la meta y sus aportes, así que lo apartado vuelve a estar disponible. */
+    fun borrarMeta(id: Long) {
+        escribir { it.delete("metas_ahorro", "id = $id", null) }
+    }
+
+    /** Lo apartado y lo devuelto en todas las metas, de lo más reciente a lo más antiguo. */
+    fun aportes(): List<Aporte> =
+        leer("SELECT id, operacion, meta_id, centavos, fecha FROM aportes ORDER BY fecha DESC, id DESC") {
+            Aporte(
+                id = it.getLong(0),
+                operacion = it.getString(1),
+                metaId = it.getLong(2),
+                centavos = it.getLong(3),
+                fecha = LocalDate.ofEpochDay(it.getLong(4)),
+            )
+        }
+
+    /** Crea el aporte o cambia el que ya existía. Repetir la misma operación no lo duplica. */
+    fun guardarAporte(aporte: Aporte) {
+        val valores = ContentValues().apply {
+            put("operacion", aporte.operacion)
+            put("meta_id", aporte.metaId)
+            put("centavos", aporte.centavos)
+            put("fecha", aporte.fecha.toEpochDay())
+        }
+        escribir { db ->
+            val cambiados = db.update("aportes", valores, "operacion = ?", arrayOf(aporte.operacion))
+            if (cambiados == 0) db.insertOrThrow("aportes", null, valores)
+        }
+    }
+
+    fun borrarAporte(id: Long) {
+        escribir { it.delete("aportes", "id = $id", null) }
+    }
+
+    /** Registra el gasto y da la meta por comprada, todo o nada. */
+    fun comprarMeta(metaId: Long, movimiento: Movimiento) {
+        escribir { db ->
+            guardar(db, movimiento)
+            db.execSQL(
+                "UPDATE metas_ahorro SET movimiento_id = (SELECT id FROM movimientos WHERE operacion = ?) " +
+                    "WHERE id = ?",
+                arrayOf<Any>(movimiento.operacion, metaId),
+            )
+        }
+    }
+
+    fun deudas(): List<Deuda> = leer(
+        "SELECT id, sentido, persona, concepto, centavos, fecha, vence, dias_antes, alarma_min, " +
+            "alarma_activa, cerrada, " +
+            "EXISTS (SELECT 1 FROM movimientos m WHERE m.operacion = 'deuda-' || deudas.id) " +
+            "FROM deudas ORDER BY id",
+    ) {
+        Deuda(
+            id = it.getLong(0),
+            sentido = SentidoDeuda.valueOf(it.getString(1)),
+            persona = it.getString(2),
+            concepto = it.getString(3),
+            centavos = it.getLong(4),
+            fecha = LocalDate.ofEpochDay(it.getLong(5)),
+            vence = if (it.isNull(6)) null else LocalDate.ofEpochDay(it.getLong(6)),
+            diasAntes = it.getInt(7),
+            alarma = if (it.isNull(8)) null else Alarma(it.getInt(8), it.getInt(9) != 0),
+            cerrada = it.getInt(10) != 0,
+            enSaldo = it.getInt(11) != 0,
+        )
+    }
+
+    /**
+     * Crea la deuda o cambia la que ya existía, y deja al día el movimiento de haber prestado el dinero.
+     * El sentido de una que ya existe no cambia: sus abonos quedarían al revés.
+     */
+    fun guardarDeuda(deuda: Deuda) {
+        val valores = ContentValues().apply {
+            put("persona", deuda.persona)
+            put("concepto", deuda.concepto)
+            put("centavos", deuda.centavos)
+            put("fecha", deuda.fecha.toEpochDay())
+            put("vence", deuda.vence?.toEpochDay())
+            put("dias_antes", deuda.diasAntes)
+            put("alarma_min", deuda.alarma?.minutos)
+            put("alarma_activa", if (deuda.alarma?.activa == true) 1 else 0)
+            put("cerrada", if (deuda.cerrada) 1 else 0)
+        }
+        escribir { db ->
+            val id = if (deuda.id == 0L) {
+                valores.put("sentido", deuda.sentido.name)
+                db.insertOrThrow("deudas", null, valores)
+            } else {
+                db.update("deudas", valores, "id = ${deuda.id}", null)
+                deuda.id
+            }
+            val meDeben = deuda.sentido == SentidoDeuda.ME_DEBEN
+            val entrega = "deuda-$id"
+            if (deuda.enSaldo) {
+                val concepto = "Préstamo ${if (meDeben) "a" else "de"} ${deuda.persona}"
+                moverPorDeuda(db, id, entrega, deuda.sentido.entrega, deuda.centavos, concepto, deuda.fecha)
+            } else {
+                db.delete("movimientos", "operacion = ?", arrayOf(entrega))
+            }
+            // Si cambió el nombre de la persona, también en los abonos que ya había.
+            db.execSQL(
+                "UPDATE movimientos SET concepto = ? WHERE operacion <> ? AND id IN " +
+                    "(SELECT movimiento_id FROM movimientos_deuda WHERE deuda_id = ?)",
+                arrayOf<Any>(conceptoDeAbono(deuda), entrega, id),
+            )
+        }
+    }
+
+    /** Registra lo que se pagó de la [deuda], o cambia ese abono si la [operacion] ya existía. */
+    fun abonar(deuda: Deuda, operacion: String, centavos: Long, fecha: LocalDate) {
+        escribir { moverPorDeuda(it, deuda.id, operacion, deuda.sentido.abono, centavos, conceptoDeAbono(deuda), fecha) }
+    }
+
+    /** Borra la deuda y sus movimientos, como si nunca se hubiera registrado. */
+    fun borrarDeuda(id: Long) {
+        escribir { db ->
+            db.execSQL(
+                "DELETE FROM movimientos WHERE id IN " +
+                    "(SELECT movimiento_id FROM movimientos_deuda WHERE deuda_id = $id)",
+            )
+            db.delete("deudas", "id = $id", null)
+        }
+    }
+
+    private fun conceptoDeAbono(deuda: Deuda) =
+        "Abono ${if (deuda.sentido == SentidoDeuda.ME_DEBEN) "de" else "a"} ${deuda.persona}"
+
+    private fun moverPorDeuda(
+        db: SQLiteDatabase,
+        deudaId: Long,
+        operacion: String,
+        tipo: TipoMovimiento,
+        centavos: Long,
+        concepto: String,
+        fecha: LocalDate,
+    ) {
+        // Cambiar la cantidad de uno que ya estaba no le cambia la hora ni la categoría.
+        val anterior = movimientos().find { it.operacion == operacion }
+        val ahora = LocalTime.now()
+        val movimiento = Movimiento(
+            operacion = operacion,
+            centavos = centavos,
+            concepto = concepto,
+            categoria = anterior?.categoria ?: categoriaDePrestamos(db, tipo),
+            fecha = fecha,
+            minuto = anterior?.minuto ?: (ahora.hour * 60 + ahora.minute),
+        )
+        guardar(db, movimiento)
+        db.execSQL(
+            "INSERT OR IGNORE INTO movimientos_deuda (movimiento_id, deuda_id) " +
+                "SELECT id, ? FROM movimientos WHERE operacion = ?",
+            arrayOf<Any>(deudaId, operacion),
+        )
+    }
+
+    /** La categoría de los préstamos. Se crea con el primero, para no mostrarla a quien no la usa. */
+    private fun categoriaDePrestamos(db: SQLiteDatabase, tipo: TipoMovimiento): Categoria {
+        categorias().find { it.tipo == tipo && it.nombre.sinTildes() == PRESTAMOS.sinTildes() }?.let { return it }
+        val valores = ContentValues().apply {
+            put("tipo", tipo.name)
+            put("nombre", PRESTAMOS)
+            put("fija", 0)
+        }
+        return Categoria(db.insertOrThrow("categorias", null, valores), tipo, PRESTAMOS)
+    }
+
     private fun <T> leer(sql: String, fila: (Cursor) -> T): List<T> =
         base.readableDatabase.rawQuery(sql, null).use { c ->
             buildList { while (c.moveToNext()) add(fila(c)) }
@@ -228,3 +425,4 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
 }
 
 private const val MONEDA = "moneda"
+private const val PRESTAMOS = "Préstamos"

@@ -88,6 +88,7 @@ fun PantallaPrincipal(
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
     destino: Pestana?,
+    aDeudas: Boolean,
     alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
@@ -95,13 +96,15 @@ fun PantallaPrincipal(
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
-    var verPlan by rememberSaveable { mutableStateOf(false) }
+    var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
             pestana = destino
-            // A Finanzas solo se llega así desde el aviso de un cobro.
-            verPlan = destino == Pestana.FINANZAS
+            // A Finanzas solo se llega así desde el aviso de una deuda o de un cobro.
+            if (destino == Pestana.FINANZAS) {
+                seccionPedida = if (aDeudas) SeccionFinanzas.DEUDAS else SeccionFinanzas.PLAN
+            }
             // Y a Más, desde un recordatorio de bienestar: el panel tiene todo a la mano.
             if (destino == Pestana.MAS) {
                 proyectoAbierto = null
@@ -312,8 +315,8 @@ fun PantallaPrincipal(
                         PantallaFinanzas(
                             almacen = finanzas,
                             avisos = avisos,
-                            verPlan = verPlan,
-                            alVerPlan = { verPlan = false },
+                            pedida = seccionPedida,
+                            alLlegar = { seccionPedida = null },
                             pedirPermiso = ::pedirPermiso,
                             campana = campana,
                         )

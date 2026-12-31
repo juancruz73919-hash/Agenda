@@ -19,12 +19,15 @@ class MainActivity : ComponentActivity() {
     /** Lo que abre la notificación o el widget que se tocó, hasta que la pantalla lo muestra. */
     private var destino: Pestana? by mutableStateOf(null)
 
+    /** Si [destino] es Finanzas por el aviso de una deuda, y no por el de un cobro. */
+    private var aDeudas by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val barras = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = barras, navigationBarStyle = barras)
         // Al girar el celular el intent es el mismo, pero ya se atendió.
-        if (savedInstanceState == null) destino = destinoDe(intent)
+        if (savedInstanceState == null) irA(intent)
         val app = application as AgendaApp
         setContent {
             AgendaTheme {
@@ -44,6 +47,7 @@ class MainActivity : ComponentActivity() {
                     historial = app.historial,
                     ajustes = app.ajustesAvisos,
                     destino = destino,
+                    aDeudas = aDeudas,
                     alLlegar = { destino = null },
                 )
             }
@@ -70,6 +74,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        irA(intent)
+    }
+
+    private fun irA(intent: Intent) {
+        aDeudas = intent.getStringExtra(EXTRA_TIPO) == TipoAviso.DEUDA.name
         destino = destinoDe(intent)
     }
 
@@ -77,7 +86,7 @@ class MainActivity : ComponentActivity() {
         when (TipoAviso.entries.find { it.name == intent.getStringExtra(EXTRA_TIPO) }) {
             null -> Pestana.entries.find { it.name == intent.getStringExtra(EXTRA_PESTANA) }
             TipoAviso.EVENTO -> Pestana.CALENDARIO
-            TipoAviso.PAGO -> Pestana.FINANZAS
+            TipoAviso.PAGO, TipoAviso.DEUDA -> Pestana.FINANZAS
             TipoAviso.BIENESTAR -> Pestana.MAS
             TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Pestana.ACTIVIDADES
         }
