@@ -258,6 +258,7 @@ fun PantallaPrincipal(
                         almacen = logros,
                         actividades = actividades,
                         progreso = progreso,
+                        estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),
                         hoy = hoy,
                         alAbrirActividad = {
                             actividadAbierta = it

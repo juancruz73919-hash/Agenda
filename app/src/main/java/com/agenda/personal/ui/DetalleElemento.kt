@@ -64,7 +64,12 @@ private fun TiempoReal.minutoDeFin() = finLocal.let { it.hour * 60 + it.minute }
 internal fun Elemento.diferencia(): String? {
     val estimado = estimadoSegundos ?: return null
     if (tiempos.isEmpty() || estado == EstadoElemento.EN_CURSO) return null
-    val diferencia = realSegundos - estimado
+    return textoDiferencia(estimado, realSegundos)
+}
+
+@Composable
+internal fun textoDiferencia(estimado: Long, real: Long): String {
+    val diferencia = real - estimado
     return when {
         abs(diferencia) < 60 -> stringResource(R.string.diferencia_igual)
         diferencia > 0 -> stringResource(R.string.diferencia_mas, duracionCorta(diferencia))
