@@ -22,4 +22,5 @@ data class Evento(
     val todoElDia: Boolean = false,
     val color: ColorEvento = ColorEvento.AZUL,
     val notas: String = "",
+    val alarma: Alarma? = null,
 ) : Serializable

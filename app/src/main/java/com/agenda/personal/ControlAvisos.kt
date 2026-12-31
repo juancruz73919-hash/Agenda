@@ -1,0 +1,168 @@
+package com.agenda.personal
+
+import android.content.res.Resources
+import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.AjustesAvisos
+import com.agenda.personal.datos.AlmacenActividades
+import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.Aviso
+import com.agenda.personal.datos.ClaveAviso
+import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.Marca
+import com.agenda.personal.datos.TipoAviso
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/** Lo que hace el sistema por los avisos: despertar la app a una hora y mostrar la notificación. */
+interface SistemaAvisos {
+    fun programar(cuando: Instant)
+    fun cancelar()
+    fun mostrar(aviso: Aviso)
+}
+
+/**
+ * Decide qué avisar y cuándo. Solo hay una alarma del sistema, la del próximo aviso: al sonar se
+ * muestra lo que venció y se programa el siguiente. Se usa siempre desde el hilo principal.
+ *
+ * Todo se compara en hora local, que es como la persona la escribió: una alarma de las 7am suena a
+ * las 7am de donde esté el celular.
+ */
+class ControlAvisos(
+    private val eventos: AlmacenEventos,
+    private val actividades: AlmacenActividades,
+    private val historial: AlmacenAvisos,
+    private val ajustes: AjustesAvisos,
+    private val sistema: SistemaAvisos,
+    private val recursos: Resources,
+    private val enMarcha: () -> Long?,
+    private val reloj: () -> Instant = Instant::now,
+    private val zona: () -> ZoneId = ZoneId::systemDefault,
+) {
+    /**
+     * Muestra lo que venció desde la última revisión y programa lo siguiente. Se puede llamar las
+     * veces que haga falta: al sonar la alarma, al abrir la app, tras reiniciar o cambiar la hora.
+     */
+    fun revisar() {
+        val ahora = ahora()
+        val desde = ajustes.revisado ?: ahora
+        if (ajustes.actuales.activas) {
+            vencidos(desde, ahora).sortedBy { it.momento }.forEach {
+                if (historial.agregar(it)) sistema.mostrar(it)
+            }
+        }
+        ajustes.revisado = ahora
+        programar(ahora)
+    }
+
+    /**
+     * Hace un [cambio] en eventos, actividades o ajustes y reprograma. Lo que ya había pasado antes
+     * del cambio no avisa: poner a las 8pm una alarma de las 7am empieza a contar mañana.
+     */
+    fun <T> cambiar(cambio: () -> T): T {
+        revisar()
+        val resultado = cambio()
+        val ahora = ahora()
+        ajustes.revisado = ahora
+        programar(ahora)
+        return resultado
+    }
+
+    /** Marca la actividad como hecha desde su notificación, si todavía existe. */
+    fun marcarHecha(actividadId: Long, dia: LocalDate) {
+        if (actividades.todas().any { it.id == actividadId }) {
+            actividades.marcar(actividadId, dia, Marca.HECHO)
+        }
+    }
+
+    private fun ahora(): LocalDateTime = LocalDateTime.ofInstant(reloj(), zona())
+
+    /** Los avisos entre [desde] y [ahora] que aún sirven, por si el celular estuvo apagado. */
+    private fun vencidos(desde: LocalDateTime, ahora: LocalDateTime): List<Aviso> {
+        val hoy = ahora.toLocalDate()
+        fun vencio(momento: LocalDateTime?) = momento != null && momento > desde && momento <= ahora
+
+        val deEventos = eventos.conAlarma(hoy)
+            .filter { vencio(it.momentoDelAviso()) && ahora < it.termina() }
+            .map { Aviso(TipoAviso.EVENTO, it.id, it.momentoDelAviso()!!, it.titulo, cuando(it, hoy)) }
+
+        val registros = actividades.registros()
+        val pendientes = actividades.todas().filter {
+            it.pendiente(hoy, registros[it.id].orEmpty()) && it.id != enMarcha()
+        }
+        val deActividades = pendientes.filter { vencio(it.momentoDelAviso(hoy)) }.map {
+            val racha = it.rachas(registros[it.id].orEmpty(), hoy).currentStreak
+            Aviso(TipoAviso.ACTIVIDAD, it.id, it.momentoDelAviso(hoy)!!, it.nombre, teToca(racha))
+        }
+
+        val resumen = ajustes.actuales.pendientes
+        val deResumen = if (resumen.activa && pendientes.isNotEmpty() && vencio(resumen.en(hoy))) {
+            listOf(resumenDe(pendientes, resumen.en(hoy)))
+        } else {
+            emptyList()
+        }
+        return deEventos + deActividades + deResumen
+    }
+
+    private fun programar(ahora: LocalDateTime) {
+        val proximo = if (ajustes.actuales.activas) proximo(ahora) else null
+        if (proximo == null) sistema.cancelar() else sistema.programar(proximo.instante(zona(), reloj()))
+    }
+
+    private fun proximo(ahora: LocalDateTime): LocalDateTime? {
+        val hoy = ahora.toLocalDate()
+        // Al viajar al oeste una hora puede volver a pasar. Lo ya avisado no se programa otra vez.
+        val avisados = historial.todos().mapTo(HashSet()) { it.clave }
+        fun falta(tipo: TipoAviso, origen: Long, momento: LocalDateTime) =
+            momento > ahora && ClaveAviso(tipo, origen, momento) !in avisados
+
+        val deEventos = eventos.conAlarma(hoy).mapNotNull { evento ->
+            evento.momentoDelAviso()?.takeIf { falta(TipoAviso.EVENTO, evento.id, it) }
+        }
+        val lista = actividades.todas()
+        // En ocho días cabe cualquier combinación de días, aunque la hora de hoy ya haya pasado.
+        val dias = List(8) { hoy.plusDays(it.toLong()) }
+        val deActividades = lista.mapNotNull { actividad ->
+            dias.firstNotNullOfOrNull { dia ->
+                actividad.momentoDelAviso(dia)?.takeIf { falta(TipoAviso.ACTIVIDAD, actividad.id, it) }
+            }
+        }
+        val resumen = ajustes.actuales.pendientes.takeIf { it.activa && lista.isNotEmpty() }
+        val deResumen = resumen?.let {
+            dias.map(it::en).firstOrNull { momento -> falta(TipoAviso.PENDIENTES, 0, momento) }
+        }
+        return (deEventos + deActividades + listOfNotNull(deResumen)).minOrNull()
+    }
+
+    private fun cuando(evento: Evento, hoy: LocalDate): String {
+        val dia = when (evento.fecha) {
+            hoy -> recursos.getString(R.string.hoy)
+            hoy.plusDays(1) -> recursos.getString(R.string.manana)
+            else -> evento.fecha.enEspanol()
+        }
+        val horas = if (evento.todoElDia) {
+            recursos.getString(R.string.todo_el_dia).lowercase()
+        } else {
+            rangoCorto(evento.inicio, evento.fin)
+        }
+        return "$dia, $horas"
+    }
+
+    private fun teToca(racha: Int): String =
+        if (racha == 0) {
+            recursos.getString(R.string.hoy_te_toca)
+        } else {
+            val dias = recursos.getQuantityString(R.plurals.dias_racha, racha, racha)
+            recursos.getString(R.string.hoy_te_toca_racha, dias)
+        }
+
+    private fun resumenDe(pendientes: List<Actividad>, momento: LocalDateTime) = Aviso(
+        tipo = TipoAviso.PENDIENTES,
+        origen = 0,
+        momento = momento,
+        titulo = recursos.getQuantityString(R.plurals.te_faltan, pendientes.size, pendientes.size),
+        texto = pendientes.joinToString { it.nombre },
+    )
+}

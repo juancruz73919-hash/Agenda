@@ -6,18 +6,43 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 2) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 3) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
     override fun onCreate(db: SQLiteDatabase) {
         crearEventos(db)
         crearActividades(db)
+        crearAvisos(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
     override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) {
         if (anterior < 2) crearActividades(db)
+        if (anterior < 3) crearAvisos(db)
+    }
+
+    /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */
+    private fun crearAvisos(db: SQLiteDatabase) {
+        for (tabla in listOf("eventos", "actividades")) {
+            db.execSQL("ALTER TABLE $tabla ADD COLUMN alarma_min INTEGER")
+            db.execSQL("ALTER TABLE $tabla ADD COLUMN alarma_activa INTEGER NOT NULL DEFAULT 0")
+        }
+        // El UNIQUE garantiza que nada avise dos veces por lo mismo.
+        db.execSQL(
+            """
+            CREATE TABLE avisos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                tipo TEXT NOT NULL,
+                origen INTEGER NOT NULL,
+                momento TEXT NOT NULL,
+                titulo TEXT NOT NULL,
+                texto TEXT NOT NULL,
+                leido INTEGER NOT NULL,
+                UNIQUE (tipo, origen, momento)
+            )
+            """.trimIndent(),
+        )
     }
 
     private fun crearEventos(db: SQLiteDatabase) {

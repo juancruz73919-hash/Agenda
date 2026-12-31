@@ -67,6 +67,7 @@ private enum class Dialogo { FECHA, INICIO, FIN, BORRAR }
 @Composable
 fun FormularioEvento(
     evento: Evento,
+    anticipacionInicial: Int,
     alCambiar: (Evento) -> Unit,
     alGuardar: () -> Unit,
     alBorrar: () -> Unit,
@@ -144,6 +145,7 @@ fun FormularioEvento(
                     )
                 }
             }
+            AlarmaDeEvento(evento, anticipacionInicial) { alCambiar(evento.copy(alarma = it)) }
             OutlinedTextField(
                 value = evento.notas,
                 onValueChange = { alCambiar(evento.copy(notas = it)) },
@@ -183,7 +185,7 @@ fun FormularioEvento(
 }
 
 @Composable
-private fun Dato(etiqueta: Int, valor: String, alTocar: () -> Unit) {
+internal fun Dato(etiqueta: Int, valor: String, alTocar: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -229,7 +231,7 @@ internal fun Colores(elegido: ColorEvento, alElegir: (ColorEvento) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ElegirFecha(fecha: LocalDate, alCerrar: () -> Unit, alElegir: (LocalDate) -> Unit) {
+internal fun ElegirFecha(fecha: LocalDate, alCerrar: () -> Unit, alElegir: (LocalDate) -> Unit) {
     // El selector de Material trabaja con la medianoche en UTC.
     val estado = rememberDatePickerState(
         initialSelectedDateMillis = fecha.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
@@ -254,7 +256,7 @@ private fun ElegirFecha(fecha: LocalDate, alCerrar: () -> Unit, alElegir: (Local
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ElegirHora(titulo: Int, minuto: Int, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
+internal fun ElegirHora(titulo: Int, minuto: Int, alCerrar: () -> Unit, alElegir: (Int) -> Unit) {
     val estado = rememberTimePickerState(
         initialHour = minuto / 60 % 24,
         initialMinute = minuto % 60,
