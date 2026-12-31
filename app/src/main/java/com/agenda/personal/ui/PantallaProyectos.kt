@@ -60,6 +60,7 @@ internal fun PantallaProyectos(
     abierto: Long?,
     hoy: LocalDate,
     alAbrir: (Long?) -> Unit,
+    notas: @Composable (proyectoId: Long) -> Unit,
     alCerrar: () -> Unit,
 ) {
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es uno nuevo.
@@ -114,6 +115,7 @@ internal fun PantallaProyectos(
             alCrear = { nombre, padreId ->
                 almacen.guardarTarea(Tarea(proyectoId = estado.proyecto.id, padreId = padreId, nombre = nombre))
             },
+            notas = { notas(estado.proyecto.id) },
             alCerrar = { alAbrir(null) },
         )
         return
@@ -194,6 +196,7 @@ private fun DetalleProyecto(
     alTocarTarea: (Long) -> Unit,
     alMarcar: (List<Tarea>, hecha: Boolean) -> Unit,
     alCrear: (nombre: String, padreId: Long?) -> Unit,
+    notas: @Composable () -> Unit,
     alCerrar: () -> Unit,
 ) {
     // La tarea a la que se le están añadiendo subtareas.
@@ -245,6 +248,7 @@ private fun DetalleProyecto(
                 )
             }
             CampoNuevo(R.string.nueva_tarea, R.string.agregar_tarea) { alCrear(it, null) }
+            notas()
         }
     }
 }

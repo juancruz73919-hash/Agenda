@@ -1,9 +1,11 @@
 package com.agenda.personal
 
 import android.app.Application
+import com.agenda.personal.datos.Adjuntos
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
@@ -24,6 +26,7 @@ class AgendaApp : Application() {
     val logros by lazy { AlmacenLogros(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
+    val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bloqueo by lazy { Bloqueo(this) }
     val historial by lazy { AlmacenAvisos(base) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }

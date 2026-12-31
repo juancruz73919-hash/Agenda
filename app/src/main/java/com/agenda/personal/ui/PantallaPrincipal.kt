@@ -43,6 +43,7 @@ import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
@@ -50,6 +51,8 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.Bloqueo
+import com.agenda.personal.datos.TipoVinculo
+import com.agenda.personal.datos.Vinculo
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.entregas
 import com.agenda.personal.novedadesDesde
@@ -74,6 +77,7 @@ fun PantallaPrincipal(
     logros: AlmacenLogros,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    conocimiento: AlmacenConocimiento,
     bloqueo: Bloqueo,
     control: ControlTemporizador,
     avisos: ControlAvisos,
@@ -227,6 +231,10 @@ fun PantallaPrincipal(
                 return@Box
             }
             val campana = @Composable { Campana(historial) { enAvisos = true } }
+            // Las notas se abren encima de la pestaña, y al cerrarlas se vuelve a donde se estaba.
+            val conNotas = @Composable { lugar: Long?, contenido: @Composable (AbrirNotas) -> Unit ->
+                ConNotas(conocimiento, bloqueo, actividades, susProyectos.map { it.proyecto }, lugar, campana, contenido)
+            }
             estados.SaveableStateProvider(pestana) {
                 when (pestana) {
                     Pestana.CALENDARIO -> PantallaAgenda(
@@ -257,21 +265,26 @@ fun PantallaPrincipal(
                         },
                         campana = campana,
                     )
-                    Pestana.ACTIVIDADES -> PantallaActividades(
-                        almacen = almacen,
-                        avisos = avisos,
-                        actividades = actividades,
-                        niveles = progreso.niveles,
-                        enMarcha = enMarcha?.id,
-                        abierta = actividadAbierta,
-                        alAbrir = { actividadAbierta = it },
-                        ritmo = control.ritmo,
-                        alIniciar = ::pedirInicio,
-                        alEnfocar = ::pedirEnfoque,
-                        alBorrar = control::borrarActividad,
-                        pedirPermiso = ::pedirPermiso,
-                        campana = campana,
-                    )
+                    Pestana.ACTIVIDADES -> conNotas(actividadAbierta) { notas ->
+                        PantallaActividades(
+                            almacen = almacen,
+                            avisos = avisos,
+                            actividades = actividades,
+                            niveles = progreso.niveles,
+                            enMarcha = enMarcha?.id,
+                            abierta = actividadAbierta,
+                            alAbrir = { actividadAbierta = it },
+                            ritmo = control.ritmo,
+                            alIniciar = ::pedirInicio,
+                            alEnfocar = ::pedirEnfoque,
+                            alBorrar = control::borrarActividad,
+                            pedirPermiso = ::pedirPermiso,
+                            notas = {
+                                SeccionNotas(conocimiento, bloqueo, Vinculo(TipoVinculo.ACTIVIDAD, it), notas)
+                            },
+                            campana = campana,
+                        )
+                    }
                     Pestana.FINANZAS -> Protegido(bloqueo, R.string.finanzas, campana) {
                         PantallaFinanzas(
                             almacen = finanzas,
@@ -282,27 +295,36 @@ fun PantallaPrincipal(
                             campana = campana,
                         )
                     }
-                    Pestana.MAS -> PantallaMas(
-                        almacen = logros,
-                        almacenProyectos = proyectos,
-                        proyectos = susProyectos,
-                        proyectoAbierto = proyectoAbierto,
-                        alAbrirProyecto = { proyectoAbierto = it },
-                        bloqueo = bloqueo,
-                        actividades = actividades,
-                        progreso = progreso,
-                        estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),
-                        hoy = hoy,
-                        alAbrirActividad = {
-                            actividadAbierta = it
-                            pestana = Pestana.ACTIVIDADES
-                        },
-                        universidad = { alCerrar ->
-                            PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
-                        },
-                        resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
-                        campana = campana,
-                    )
+                    Pestana.MAS -> conNotas(proyectoAbierto) { notas ->
+                        PantallaMas(
+                            almacen = logros,
+                            almacenProyectos = proyectos,
+                            proyectos = susProyectos,
+                            proyectoAbierto = proyectoAbierto,
+                            alAbrirProyecto = { proyectoAbierto = it },
+                            bloqueo = bloqueo,
+                            actividades = actividades,
+                            progreso = progreso,
+                            estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),
+                            hoy = hoy,
+                            alAbrirActividad = {
+                                actividadAbierta = it
+                                pestana = Pestana.ACTIVIDADES
+                            },
+                            universidad = { alCerrar ->
+                                PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
+                            },
+                            resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
+                            conocimiento = { alCerrar ->
+                                PantallaConocimiento(conocimiento, bloqueo, notas, campana, alCerrar)
+                            },
+                            resumenConocimiento = { ResumenConocimiento(conocimiento) },
+                            notasDeProyecto = {
+                                SeccionNotas(conocimiento, bloqueo, Vinculo(TipoVinculo.PROYECTO, it), notas)
+                            },
+                            campana = campana,
+                        )
+                    }
                 }
             }
         }

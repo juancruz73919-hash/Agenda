@@ -53,7 +53,7 @@ fun Protegido(bloqueo: Bloqueo, titulo: Int, campana: @Composable () -> Unit, co
 
 /** También la quita de la vista de apps recientes. */
 @Composable
-private fun OcultarEnCapturas() {
+internal fun OcultarEnCapturas() {
     val ventana = LocalActivity.current?.window ?: return
     DisposableEffect(ventana) {
         ventana.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -137,10 +137,10 @@ internal fun PantallaBloqueo(bloqueo: Bloqueo, alCerrar: () -> Unit) {
 
 /**
  * Pide a Android la huella, el rostro o la clave del celular y, si acierta, llama a [alConfirmar].
- * Si se quitó el bloqueo de pantalla del celular confirma sin pedir nada; si no, Finanzas quedaría cerrada para siempre.
+ * Si se quitó el bloqueo de pantalla del celular confirma sin pedir nada; si no, lo protegido quedaría cerrado para siempre.
  */
 @Composable
-private fun recordarConfirmacion(
+internal fun recordarConfirmacion(
     bloqueo: Bloqueo,
     titulo: String,
     alFallar: (String) -> Unit,

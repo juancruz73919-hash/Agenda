@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo mismo que copia_de_seguridad.xml, para Android 11 y anteriores. -->
+<full-backup-content>
+    <exclude
+        domain="file"
+        path="adjuntos/" />
+</full-backup-content>

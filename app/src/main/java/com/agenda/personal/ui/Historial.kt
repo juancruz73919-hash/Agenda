@@ -201,7 +201,7 @@ private fun Lista(movimientos: List<Movimiento>, moneda: Moneda, alAbrir: (Long)
 }
 
 @Composable
-private fun <T> FiltroConMenu(
+internal fun <T> FiltroConMenu(
     texto: String,
     activo: Boolean,
     opciones: List<Pair<T, String>>,

@@ -2,6 +2,7 @@ package com.agenda.personal.datos
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +30,22 @@ class Bloqueo(contexto: Context) {
 
     fun cerrar() {
         abierto = false
+    }
+
+    private var regresoHasta = 0L
+
+    /** Llamar antes de salir a elegir un archivo: volver pronto no pide otra vez la huella. */
+    fun esperarRegreso() {
+        regresoHasta = SystemClock.elapsedRealtime() + 2 * 60_000
+    }
+
+    fun alSalir() {
+        if (regresoHasta == 0L) cerrar()
+    }
+
+    fun alVolver() {
+        if (regresoHasta != 0L && SystemClock.elapsedRealtime() > regresoHasta) cerrar()
+        regresoHasta = 0
     }
 
     fun alternar() {

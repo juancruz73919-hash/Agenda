@@ -97,7 +97,7 @@ internal fun FormularioTarea(
 }
 
 @Composable
-private fun CampoNombre(nombre: String, alCambiar: (String) -> Unit) {
+internal fun CampoNombre(nombre: String, alCambiar: (String) -> Unit) {
     OutlinedTextField(
         value = nombre,
         onValueChange = alCambiar,
@@ -118,7 +118,7 @@ private fun CampoLimite(limite: LocalDate?, hoy: LocalDate, alCambiar: (LocalDat
 }
 
 @Composable
-private fun ConfirmarBorrado(titulo: String, texto: String, alBorrar: () -> Unit, alCerrar: () -> Unit) {
+internal fun ConfirmarBorrado(titulo: String, texto: String, alBorrar: () -> Unit, alCerrar: () -> Unit) {
     AlertDialog(
         onDismissRequest = alCerrar,
         title = { Text(titulo) },

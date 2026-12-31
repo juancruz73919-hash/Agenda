@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     logros = app.logros,
                     proyectos = app.proyectos,
                     universidad = app.universidad,
+                    conocimiento = app.conocimiento,
                     bloqueo = app.bloqueo,
                     control = app.temporizador,
                     avisos = app.avisos,
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // Por si el sistema borró las alarmas, por ejemplo al forzar el cierre de la app.
         val app = application as AgendaApp
+        app.bloqueo.alVolver()
         app.temporizador.recuperar()
         app.avisos.revisar()
     }
@@ -62,7 +64,7 @@ class MainActivity : ComponentActivity() {
         // Al volver a la pantalla de inicio, los widgets muestran lo que se cambió aquí.
         app.widgets.actualizar()
         // Girar el celular no es salir de la app.
-        if (!isChangingConfigurations) app.bloqueo.cerrar()
+        if (!isChangingConfigurations) app.bloqueo.alSalir()
     }
 
     override fun onNewIntent(intent: Intent) {
