@@ -43,8 +43,7 @@ class PantallaProyectosTest {
 
     @Test
     fun divideUnProyectoYVeSuAvance() {
-        pantalla.irA("Inicio")
-        tocar("Proyectos")
+        pantalla.abrirDeInicio("Proyectos")
         tocarIcono("Nuevo proyecto")
         pantalla.onNodeWithText("Guardar").assertIsNotEnabled()
         pantalla.onNodeWithText("Nombre").performTextInput("Mudanza")

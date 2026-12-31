@@ -22,10 +22,15 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.Aporte
 import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Cuenta
+import com.agenda.personal.datos.Deuda
+import com.agenda.personal.datos.MetaAhorro
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.Proyecto
 import com.agenda.personal.datos.Regla
+import com.agenda.personal.datos.SentidoDeuda
 import com.agenda.personal.datos.TimerSession
 import com.agenda.personal.datos.TipoMovimiento
 import com.agenda.personal.ui.Modulo
@@ -152,6 +157,33 @@ class PantallaInicioTest {
     }
 
     @Test
+    fun laCuentaRegresivaSaleArribaYAhorroYDeudasAbrenSuSeccion() {
+        pantalla.runOnUiThread {
+            app.cuentas.guardar(Cuenta(titulo = "Viaje", fecha = hoy.plusDays(12), desde = hoy))
+            app.cuentas.guardar(Cuenta(titulo = "Grado", fecha = hoy.plusDays(40), desde = hoy))
+            app.finanzas.guardar(
+                Movimiento(0, "s", 100_000_000, "Sueldo", app.finanzas.categorias().first(), hoy, 0),
+            )
+            app.finanzas.guardarMeta(MetaAhorro(nombre = "Bicicleta", centavos = 60_000_000))
+            app.finanzas.guardarAporte(Aporte(0, "a", app.finanzas.metas().single().id, 20_000_000, hoy))
+            app.finanzas.guardarDeuda(Deuda(sentido = SentidoDeuda.ME_DEBEN, persona = "Laura", centavos = 10_000_000, fecha = hoy))
+        }
+        pantalla.onNodeWithText("12 días").assertIsDisplayed()
+        pantalla.onNodeWithText("40 días").assertIsDisplayed()
+        // Lo prestado y lo apartado ya no están disponibles.
+        pantalla.onNodeWithText("Saldo disponible: $700.000").assertExists()
+        pantalla.onNodeWithText("Bicicleta: faltan $400.000").assertExists()
+        pantalla.abrirDeInicio("Metas de ahorro")
+        pantalla.onNodeWithContentDescription("Nueva meta").assertIsDisplayed()
+        pantalla.onNodeWithText("Bicicleta").performClick()
+        pantalla.abrirDeInicio("Deudas y préstamos") // La meta abierta no tapa la sección.
+        pantalla.onNodeWithContentDescription("Nueva deuda").assertIsDisplayed()
+        pantalla.onNodeWithText("Laura").assertIsDisplayed()
+        pantalla.abrirDeInicio("Cuenta regresiva")
+        pantalla.onNodeWithContentDescription("Nueva cuenta regresiva").assertIsDisplayed()
+    }
+
+    @Test
     fun arrastrarCambiaElOrden() {
         icono("Personalizar inicio").performClick()
         val alto = with(pantalla.density) { 56.dp.toPx() }
@@ -204,7 +236,7 @@ class PantallaInicioTest {
         pantalla.runOnUiThread { app.bloqueo.alternar() }
         // Aunque se acabe de desbloquear: Inicio queda a la vista y en las capturas.
         pantalla.onNodeWithText("$50.000", substring = true).assertDoesNotExist()
-        pantalla.onAllNodesWithText("Está protegido con tu huella.").assertCountEquals(3)
+        pantalla.onAllNodesWithText("Está protegido con tu huella.").assertCountEquals(5)
         pantalla.onNode(hasText("Finanzas") and !isSelectable()).performScrollTo().performClick()
         pantalla.onNodeWithContentDescription("Nuevo movimiento").assertIsDisplayed()
     }

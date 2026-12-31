@@ -76,8 +76,8 @@ enum class Pestana(val nombre: Int, val icono: Int) {
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
 }
 
-/** Lo que abre una notificación o un widget: una pestaña o, encima de ella, las [cuentas] regresivas. */
-data class Destino(val pestana: Pestana, val cuentas: Boolean = false)
+/** Lo que abre una notificación o un widget: una pestaña, una [seccion] de Finanzas o, encima, las [cuentas] regresivas. */
+data class Destino(val pestana: Pestana, val seccion: SeccionFinanzas? = null, val cuentas: Boolean = false)
 
 /** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
@@ -110,14 +110,13 @@ fun PantallaPrincipal(
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     var enCuentas by rememberSaveable { mutableStateOf(false) }
-    var verPlan by rememberSaveable { mutableStateOf(false) }
+    var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
             pestana = destino.pestana
-            // A Finanzas solo se llega así desde el aviso de un cobro.
-            verPlan = destino.pestana == Pestana.FINANZAS
-            // Y a Inicio, desde un recordatorio de bienestar: el panel tiene todo a la mano.
+            seccionPedida = destino.seccion
+            // A Inicio solo se llega así desde un recordatorio de bienestar: el panel tiene todo a la mano.
             if (destino.pestana == Pestana.MAS) {
                 proyectoAbierto = null
                 lugarBienestar = LugarBienestar()
@@ -349,8 +348,8 @@ fun PantallaPrincipal(
                         PantallaFinanzas(
                             almacen = finanzas,
                             avisos = avisos,
-                            verPlan = verPlan,
-                            alVerPlan = { verPlan = false },
+                            pedida = seccionPedida,
+                            alLlegar = { seccionPedida = null },
                             pedirPermiso = ::pedirPermiso,
                             campana = campana,
                         )
@@ -373,6 +372,12 @@ fun PantallaPrincipal(
                             resumenMiDia = { ResumenMiDia(elementos, deHoy, susProyectos.entregas(hoy, hoy), it) },
                             resumenActividades = { ResumenActividades(actividades, deHoy, enMarcha) },
                             resumenFinanzas = { ResumenFinanzas(finanzas, hoy) },
+                            resumenAhorro = { ResumenAhorro(finanzas) },
+                            resumenDeudas = { ResumenDeudas(finanzas, hoy) },
+                            alAbrirFinanzas = {
+                                seccionPedida = it
+                                pestana = Pestana.FINANZAS
+                            },
                             almacen = logros,
                             almacenProyectos = proyectos,
                             proyectos = susProyectos,

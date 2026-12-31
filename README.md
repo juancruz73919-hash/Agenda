@@ -35,6 +35,8 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - **Plan** tiene los límites y los pagos fijos:
   - Un **límite** es lo máximo que quieres gastar al mes en una categoría. Muestra cuánto te queda y avisa, mientras escribes un gasto, si te vas a pasar. No impide guardarlo.
   - Un **pago fijo** es un gasto que se repite, como el arriendo o una suscripción. Avisa antes de cada cobro. **Registrar pago** abre el gasto ya escrito para que corrijas el valor si cambió.
+- **Ahorro** tiene tus metas: cuánto cuestan, cuánto llevas apartado y, si tienen fecha, cuánto apartar cada mes. **Ya lo compré** registra el gasto y cierra la meta.
+- **Deudas** dice quién te debe, a quién le debes y cuándo se paga. Los pagos se registran como abonos, completos o por partes.
 - **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
@@ -73,6 +75,7 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
 - **Cuenta regresiva:** avisa los días que elijas: 30, 7, 3 o 1 antes, y el mismo día. Al principio, 7, 1 y el mismo día, a las 9am.
 - **Pago fijo:** avisa a la hora que elijas, el mismo día del cobro o hasta 7 días antes, si aún no lo has registrado.
+- **Deuda:** igual, antes de su fecha de pago y solo mientras falte algo por pagar.
 - **Bienestar:** beber agua cada cierto tiempo, y registrar el sueño, el ejercicio o una comida. Todos están apagados al principio. No suenan si ese día ya registraste lo que toca o llegaste al objetivo de agua.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
 
@@ -107,6 +110,16 @@ Insertar una rutina crea eventos normales (`AlmacenRutinas.kt`), que se mueven, 
 - Si borras del historial el gasto de un cobro, ese cobro vuelve a quedar pendiente.
 - Un pago del día 31 se cobra el último día en los meses más cortos.
 
+## Ahorro y deudas
+
+`Ahorro.kt` y `Deudas.kt` tienen los cálculos.
+
+- Apartar dinero no es un gasto. El saldo total no cambia: el **saldo disponible** es ese total menos lo apartado.
+- Al comprar una meta, lo apartado se libera y el gasto sale del saldo. Si borras ese gasto, la meta se vuelve a abrir.
+- Prestar, recibir prestado y abonar son movimientos del historial, así que cambian el saldo. No cuentan como ingresos ni gastos en los totales, las gráficas o los límites.
+- Una deuda anterior a la app, o una compra fiada, puede no mover el saldo al crearla. Sus abonos sí lo mueven.
+- Los movimientos de una deuda se cambian desde ella. Borrarla los borra; darla por terminada los conserva.
+
 ## Modo enfoque
 
 Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es una cuenta regresiva normal y guarda su sesión.
@@ -132,7 +145,7 @@ Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también p
 - En una actividad o un proyecto, los títulos de sus notas tampoco se ven hasta desbloquear.
 - El sueño y las comidas tampoco salen en Mi día ni en Estadísticas mientras está encendido.
 - Mientras está encendido, Finanzas, las notas y Salud y bienestar no aparecen en las capturas ni en la vista de apps recientes.
-- Los avisos de pagos fijos muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
+- Los avisos de pagos fijos y deudas muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 

@@ -25,6 +25,7 @@ import com.agenda.personal.Jornadas
 import com.agenda.personal.R
 import com.agenda.personal.ResumenDeHoy
 import com.agenda.personal.TipoElemento
+import com.agenda.personal.apartado
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenEventos
@@ -32,11 +33,17 @@ import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.SentidoDeuda
+import com.agenda.personal.conAbonos
+import com.agenda.personal.conAportes
 import com.agenda.personal.delMes
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.formato
+import com.agenda.personal.porFecha
+import com.agenda.personal.porPagar
 import com.agenda.personal.rangoCorto
 import com.agenda.personal.resumen
+import com.agenda.personal.saldo
 import com.agenda.personal.totales
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -175,8 +182,46 @@ internal fun ResumenFinanzas(almacen: AlmacenFinanzas, hoy: LocalDate) {
         Nota(stringResource(R.string.finanzas_vacio))
         return
     }
-    val saldo = almacen.moneda.formato(movimientos.totales().diferencia)
+    val apartado = remember(almacen.version) { almacen.metas().conAportes(almacen.aportes()).apartado() }
+    val saldo = almacen.moneda.formato(movimientos.saldo() - apartado)
     val gastos = almacen.moneda.formato(movimientos.delMes(YearMonth.from(hoy)).totales().gastos)
     Nota("${stringResource(R.string.saldo_disponible)}: $saldo")
     Nota(stringResource(R.string.gastado_este_mes, gastos))
+}
+
+/** Lo apartado y la meta que está más cerca de completarse. También muestra dinero. */
+@Composable
+internal fun ResumenAhorro(almacen: AlmacenFinanzas) {
+    val metas = remember(almacen.version) { almacen.metas().conAportes(almacen.aportes()).filterNot { it.comprada } }
+    if (metas.isEmpty()) {
+        Nota(stringResource(R.string.ahorro_vacio))
+        return
+    }
+    Nota("${stringResource(R.string.apartado_en_metas)}: ${almacen.moneda.formato(metas.apartado())}")
+    val primera = metas.maxBy { it.parte }
+    val falta = if (primera.alcanzada) {
+        stringResource(R.string.meta_alcanzada)
+    } else {
+        stringResource(R.string.faltan, almacen.moneda.formato(primera.falta)).lowercase()
+    }
+    Nota("${primera.meta.nombre}: $falta")
+    Barra(primera.parte, colorSaldo)
+}
+
+/** Cuánto te deben, cuánto debes y lo próximo que se paga. También muestra dinero. */
+@Composable
+internal fun ResumenDeudas(almacen: AlmacenFinanzas, hoy: LocalDate) {
+    val deudas = remember(almacen.version) {
+        almacen.deudas().conAbonos(almacen.movimientos()).filter { it.pendiente }.porFecha()
+    }
+    if (deudas.isEmpty()) {
+        Nota(stringResource(R.string.deudas_vacio))
+        return
+    }
+    SentidoDeuda.entries.forEach { sentido ->
+        val total = deudas.porPagar(sentido)
+        if (total > 0) Nota("${stringResource(sentido.nombre)}: ${almacen.moneda.formato(total)}")
+    }
+    val proxima = deudas.first().deuda
+    proxima.vence?.let { Nota("${proxima.persona}: ${cuandoVence(it, hoy).lowercase()}") }
 }

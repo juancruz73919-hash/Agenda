@@ -41,6 +41,7 @@ class BaseDatos(contexto: Context) :
         crearUniversidad(db)
         crearCuentas(db)
         crearRutinas(db)
+        crearAhorroYDeudas(db)
         crearListas(db)
     }
 
@@ -97,6 +98,64 @@ class BaseDatos(contexto: Context) :
             )
             """.trimIndent(),
         )
+    }
+
+    /**
+     * Las metas de ahorro y las deudas. Lo apartado y lo que falta por pagar se calculan: lo primero, de
+     * los aportes, y lo segundo, de los movimientos de la deuda.
+     */
+    private fun crearAhorroYDeudas(db: SQLiteDatabase) {
+        // Borrar del historial la compra de una meta la deja otra vez sin comprar.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS metas_ahorro (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                fecha INTEGER,
+                movimiento_id INTEGER UNIQUE REFERENCES movimientos(id) ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS aportes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                operacion TEXT NOT NULL UNIQUE,
+                meta_id INTEGER NOT NULL REFERENCES metas_ahorro(id) ON DELETE CASCADE,
+                centavos INTEGER NOT NULL CHECK (centavos <> 0),
+                fecha INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS aportes_meta ON aportes (meta_id)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS deudas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                sentido TEXT NOT NULL,
+                persona TEXT NOT NULL,
+                concepto TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                fecha INTEGER NOT NULL,
+                vence INTEGER,
+                dias_antes INTEGER NOT NULL,
+                alarma_min INTEGER,
+                alarma_activa INTEGER NOT NULL,
+                cerrada INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        // El préstamo y sus abonos son movimientos, para que el saldo siga saliendo solo del historial.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS movimientos_deuda (
+                movimiento_id INTEGER PRIMARY KEY NOT NULL REFERENCES movimientos(id) ON DELETE CASCADE,
+                deuda_id INTEGER NOT NULL REFERENCES deudas(id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS movimientos_deuda_deuda ON movimientos_deuda (deuda_id)")
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */

@@ -17,6 +17,8 @@ data class Categoria(
  * Un ingreso o un gasto. [centavos] siempre es positivo: el signo lo pone la categoría, que es
  * de ingresos o de gastos. [fecha] y [minuto] son los del lugar donde se hizo, así que no cambian
  * con la zona horaria.
+ * [deudaId] es la deuda de la que sale, si es dinero prestado o devuelto: mueve el saldo, pero no cuenta
+ * como ingreso ni como gasto.
  * [operacion] identifica el registro desde que se abre el formulario, para no guardarlo dos veces.
  */
 data class Movimiento(
@@ -28,6 +30,7 @@ data class Movimiento(
     val fecha: LocalDate,
     val minuto: Int,
     val notas: String = "",
+    val deudaId: Long? = null,
 ) {
     val tipo: TipoMovimiento get() = categoria.tipo
 

@@ -56,8 +56,7 @@ class PantallaBienestarTest {
     private fun conDatos(accion: () -> Unit) = pantalla.runOnUiThread(accion)
 
     private fun abrir() {
-        pantalla.irA("Inicio")
-        tocar("Salud y bienestar")
+        pantalla.abrirDeInicio("Salud y bienestar")
     }
 
     private fun sueno(despertar: LocalDate): Sueno {

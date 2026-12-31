@@ -45,8 +45,8 @@ class PantallaListasTest {
     @Test
     fun haceElMercadoYUsaLaListaOtraVez() {
         pantalla.irA("Inicio")
-        pantalla.onNodeWithText("Mercado, compras o cosas por llevar").assertIsDisplayed()
-        tocar("Listas rápidas")
+        pantalla.onNodeWithText("Mercado, compras o cosas por llevar").assertExists()
+        pantalla.abrirDeInicio("Listas rápidas")
         tocar("Mercado")
         agregar("Leche", "Pan", " ", "Huevos", "pan")
         pantalla.onNodeWithText("pan ya estaba en la lista").assertIsDisplayed()
@@ -81,8 +81,7 @@ class PantallaListasTest {
 
     @Test
     fun creaUnaListaConOtroNombreYLaBorra() {
-        pantalla.irA("Inicio")
-        tocar("Listas rápidas")
+        pantalla.abrirDeInicio("Listas rápidas")
         tocarIcono("Nueva lista")
         pantalla.onNodeWithText("Guardar").assertIsNotEnabled()
         pantalla.onNodeWithText("Nombre").performTextInput("Viaje a Cartagena")
@@ -102,8 +101,7 @@ class PantallaListasTest {
             val id = app.listas.guardar(Lista(nombre = "Viaje"))
             repeat(40) { app.listas.agregar(id, "Cosa $it") }
         }
-        pantalla.irA("Inicio")
-        tocar("Listas rápidas")
+        pantalla.abrirDeInicio("Listas rápidas")
         tocar("Viaje")
         agregar("Pasaporte")
         fila("Pasaporte").assertIsDisplayed()

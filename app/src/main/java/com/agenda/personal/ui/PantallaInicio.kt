@@ -71,6 +71,8 @@ enum class Modulo(
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, Pestana.MI_DIA),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, Pestana.ACTIVIDADES),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas, Pestana.FINANZAS, protegido = true),
+    AHORRO(R.string.metas_de_ahorro, R.drawable.ic_ahorro, protegido = true),
+    DEUDAS(R.string.deudas_y_prestamos, R.drawable.ic_deuda, protegido = true),
     PROYECTOS(R.string.proyectos, R.drawable.ic_proyecto),
     RUTINAS(R.string.rutinas, R.drawable.ic_rutina),
     LISTAS(R.string.listas, R.drawable.ic_lista),
@@ -98,6 +100,9 @@ fun PantallaInicio(
     resumenMiDia: @Composable (destacado: Boolean) -> Unit,
     resumenActividades: @Composable () -> Unit,
     resumenFinanzas: @Composable () -> Unit,
+    resumenAhorro: @Composable () -> Unit,
+    resumenDeudas: @Composable () -> Unit,
+    alAbrirFinanzas: (SeccionFinanzas) -> Unit,
     almacen: AlmacenLogros,
     almacenProyectos: AlmacenProyectos,
     proyectos: List<EstadoProyecto>,
@@ -130,6 +135,7 @@ fun PantallaInicio(
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
     var personalizando by rememberSaveable { mutableStateOf(false) }
     var verOcultos by rememberSaveable { mutableStateOf(false) }
+    val desplazamiento = rememberScrollState() // Aquí, para volver de un módulo a la misma altura.
     val volver = { modulo = null }
     // También se llega a un proyecto o al bienestar desde Mi día, sin pasar por esta pantalla.
     val actual = when {
@@ -169,7 +175,9 @@ fun PantallaInicio(
         Modulo.COLORES -> PantallaColores(apariencia, volver)
         Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         // Tienen su pestaña o, como las cuentas, se abren encima de todas: nunca se abren aquí.
-        Modulo.CUENTAS, Modulo.CALENDARIO, Modulo.MI_DIA, Modulo.ACTIVIDADES, Modulo.FINANZAS, null -> Scaffold(
+        Modulo.CUENTAS, Modulo.CALENDARIO, Modulo.MI_DIA, Modulo.ACTIVIDADES,
+        Modulo.FINANZAS, Modulo.AHORRO, Modulo.DEUDAS, null,
+        -> Scaffold(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(R.string.inicio)) },
@@ -190,6 +198,8 @@ fun PantallaInicio(
                     alTocar = {
                         when {
                             cual.pestana != null -> alIrA(cual.pestana)
+                            cual == Modulo.AHORRO -> alAbrirFinanzas(SeccionFinanzas.AHORRO)
+                            cual == Modulo.DEUDAS -> alAbrirFinanzas(SeccionFinanzas.DEUDAS)
                             cual == Modulo.CUENTAS -> alAbrirCuentas()
                             cual == Modulo.BIENESTAR -> alAbrirBienestar(true)
                             else -> modulo = cual
@@ -206,6 +216,8 @@ fun PantallaInicio(
                         Modulo.MI_DIA -> resumenMiDia(destacado)
                         Modulo.ACTIVIDADES -> resumenActividades()
                         Modulo.FINANZAS -> resumenFinanzas()
+                        Modulo.AHORRO -> resumenAhorro()
+                        Modulo.DEUDAS -> resumenDeudas()
                         Modulo.PROYECTOS -> ResumenProyectos(proyectos)
                         Modulo.RUTINAS -> resumenRutinas()
                         Modulo.LISTAS -> resumenListas()
@@ -231,7 +243,7 @@ fun PantallaInicio(
                 Modifier
                     .fillMaxSize()
                     .padding(margenes)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(desplazamiento)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

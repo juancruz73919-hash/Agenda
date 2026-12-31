@@ -16,6 +16,7 @@ import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.PagoFijo
 import com.agenda.personal.datos.Recordatorio
 import com.agenda.personal.datos.SEPARADOR_MONTO
+import com.agenda.personal.datos.SentidoDeuda
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.datos.TipoRecordatorio
 import java.time.Instant
@@ -69,8 +70,9 @@ class ControlAvisos(
     }
 
     /**
-     * Hace un [cambio] en eventos, actividades, pagos fijos, cuentas regresivas, recordatorios o ajustes y reprograma. Lo que ya había pasado antes
-     * del cambio no avisa: poner a las 8pm una alarma de las 7am empieza a contar mañana.
+     * Hace un [cambio] en eventos, actividades, pagos fijos, deudas, cuentas regresivas, recordatorios o ajustes
+     * y reprograma. Lo que ya había pasado antes del cambio no avisa: poner a las 8pm una alarma de las 7am
+     * empieza a contar mañana.
      */
     fun <T> cambiar(cambio: () -> T): T {
         revisar()
@@ -121,6 +123,9 @@ class ControlAvisos(
                 Aviso(TipoAviso.PAGO, pago.id, momento, pago.nombre, seCobra(pago, cobro, hoy))
             }
         }
+        val deDeudas = deudasPorAvisar().filter { vencio(it.second) }.map { (estado, momento) ->
+            Aviso(TipoAviso.DEUDA, estado.deuda.id, momento, tituloDe(estado), sePaga(estado, hoy))
+        }
         // Del agua se avisa una vez aunque se hayan pasado varias horas con el celular apagado.
         val deBienestar = bienestar?.activos().orEmpty().mapNotNull { recordatorio ->
             recordatorio.momentos(hoy).lastOrNull(::vencio)
@@ -133,7 +138,7 @@ class ControlAvisos(
                 .lastOrNull { (dia, momento) -> vencio(momento) && cuenta.empieza(dia).let { it == null || ahora < it } }
                 ?.let { (dia, momento) -> Aviso(TipoAviso.CUENTA, cuenta.id, momento, cuenta.titulo, falta(cuenta, dia, hoy)) }
         }
-        return deEventos + deActividades + deResumen + deCobros + deBienestar + deCuentas
+        return deEventos + deActividades + deResumen + deCobros + deDeudas + deBienestar + deCuentas
     }
 
     /** Los pagos con aviso y sus cobros sin resolver desde [hoy], cada uno con el momento de avisar. */
@@ -144,6 +149,14 @@ class ControlAvisos(
                 .filter { it !in resueltos[pago.id].orEmpty() }
                 .map { it to pago.momentoDelAviso(it)!! }
         }
+    }
+
+    /** Las deudas con aviso que siguen pendientes, cada una con el momento de avisar. */
+    private fun deudasPorAvisar(): List<Pair<EstadoDeuda, LocalDateTime>> {
+        val conAviso = finanzas.deudas().filter { it.momentoDelAviso() != null }
+        if (conAviso.isEmpty()) return emptyList()
+        return conAviso.conAbonos(finanzas.movimientos()).filter { it.pendiente }
+            .map { it to it.deuda.momentoDelAviso()!! }
     }
 
     private fun programar(ahora: LocalDateTime) {
@@ -181,10 +194,13 @@ class ControlAvisos(
                 recordatorio.momentos(dia).firstOrNull { falta(TipoAviso.BIENESTAR, recordatorio.tipo.codigo, it) }
             }
         }
+        val deDeudas = deudasPorAvisar()
+            .mapNotNull { (estado, momento) -> momento.takeIf { falta(TipoAviso.DEUDA, estado.deuda.id, it) } }
         val deCuentas = cuentas?.todas().orEmpty().mapNotNull { cuenta ->
             cuenta.momentosDeAviso(hoy).map { it.second }.firstOrNull { falta(TipoAviso.CUENTA, cuenta.id, it) }
         }
-        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros + deBienestar + deCuentas).minOrNull()
+        return (deEventos + deActividades + listOfNotNull(deResumen) + deCobros + deDeudas + deBienestar + deCuentas)
+            .minOrNull()
     }
 
     private fun Recordatorio.momentos(dia: LocalDate) = minutos(dia).map { dia.atStartOfDay().plusMinutes(it.toLong()) }
@@ -224,6 +240,22 @@ class ControlAvisos(
             1 -> recursos.getString(R.string.cuenta_es_manana) + hora
             else -> recursos.getString(R.string.cuenta_faltan, recursos.cuantoFalta(estado.faltan), estado.cuando())
         }
+    }
+
+    private fun tituloDe(estado: EstadoDeuda): String {
+        val texto = if (estado.deuda.sentido == SentidoDeuda.ME_DEBEN) R.string.cobrar_a else R.string.pagar_a
+        return recursos.getString(texto, estado.deuda.persona)
+    }
+
+    private fun sePaga(estado: EstadoDeuda, hoy: LocalDate): String {
+        val vence = estado.deuda.vence!!
+        val dia = when {
+            vence == hoy -> recursos.getString(R.string.vence_hoy)
+            vence == hoy.plusDays(1) -> recursos.getString(R.string.vence_manana)
+            vence < hoy -> recursos.getString(R.string.vencio_el, vence.enEspanol().lowercase())
+            else -> recursos.getString(R.string.vence_el, vence.enEspanol().lowercase())
+        }
+        return "${finanzas.moneda.formato(estado.resta)}$SEPARADOR_MONTO$dia"
     }
 
     private fun cuando(evento: Evento, hoy: LocalDate): String {

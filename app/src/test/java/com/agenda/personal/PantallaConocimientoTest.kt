@@ -57,8 +57,7 @@ class PantallaConocimientoTest {
         pantalla.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(texto))
 
     private fun abrirBiblioteca() {
-        pantalla.irA("Inicio")
-        tocar("Conocimiento")
+        pantalla.abrirDeInicio("Conocimiento")
     }
 
     private fun conDatos(accion: () -> Unit) = pantalla.runOnUiThread(accion)

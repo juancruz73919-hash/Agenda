@@ -65,7 +65,7 @@ class PantallaEstadisticasTest {
     fun laSesionApareceEnTodasLasSecciones() {
         crear(hoy.minusDays(7))
         pantalla.irA("Inicio")
-        pantalla.onNodeWithText("Esta semana: 1 h · Completadas: 1").assertIsDisplayed()
+        pantalla.onNodeWithText("Esta semana: 1 h · Completadas: 1").assertExists()
         // El aviso de que subió de nivel puede tapar esa parte de la pantalla.
         pantalla.onNodeWithText("Estadísticas").performSemanticsAction(SemanticsActions.OnClick)
         pantalla.onNodeWithContentDescription("Siguiente").assertIsNotEnabled()

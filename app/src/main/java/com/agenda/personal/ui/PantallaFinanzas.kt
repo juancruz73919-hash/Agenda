@@ -23,7 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -45,13 +45,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.ControlAvisos
+import com.agenda.personal.EstadoDeuda
 import com.agenda.personal.Moneda
 import com.agenda.personal.R
 import com.agenda.personal.Totales
+import com.agenda.personal.apartado
+import com.agenda.personal.conAbonos
+import com.agenda.personal.conAportes
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.SentidoDeuda
 import com.agenda.personal.datos.TipoMovimiento
+import com.agenda.personal.deDeudas
 import com.agenda.personal.delMes
 import com.agenda.personal.diaCorto
 import com.agenda.personal.formato
@@ -59,31 +65,47 @@ import com.agenda.personal.horaCorta
 import com.agenda.personal.mesCorto
 import com.agenda.personal.movimiento
 import com.agenda.personal.pendiente
+import com.agenda.personal.porPagar
 import com.agenda.personal.restanteCon
+import com.agenda.personal.saldo
 import com.agenda.personal.totales
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 
-private enum class SeccionFinanzas(val nombre: Int) {
+enum class SeccionFinanzas(val nombre: Int) {
     RESUMEN(R.string.resumen),
     HISTORIAL(R.string.historial_finanzas),
     PLAN(R.string.plan),
+    AHORRO(R.string.ahorro),
+    DEUDAS(R.string.deudas),
     GRAFICAS(R.string.graficas),
 }
+
+/** Si solo muestra movimientos, así que sin ninguno no tiene nada que enseñar. */
+private val SeccionFinanzas.soloHistorial: Boolean
+    get() = this in listOf(SeccionFinanzas.RESUMEN, SeccionFinanzas.HISTORIAL, SeccionFinanzas.GRAFICAS)
+
+/** Qué crea el botón + en esa sección. */
+private val SeccionFinanzas.crear: Int
+    get() = when (this) {
+        SeccionFinanzas.AHORRO -> R.string.nueva_meta
+        SeccionFinanzas.DEUDAS -> R.string.nueva_deuda
+        else -> R.string.nuevo_movimiento
+    }
 
 private const val RECIENTES = 5
 
 /**
- * El dinero: resumen, historial, plan y gráficas y, encima, el formulario o las categorías si se abren.
- * [verPlan] pide abrir el plan, al tocar el aviso de un cobro.
+ * El dinero: resumen, historial, plan, ahorro, deudas y gráficas y, encima, el formulario o las categorías
+ * si se abren. [pedida] es la sección que pide abrir un aviso o una tarjeta de Inicio.
  */
 @Composable
-fun PantallaFinanzas(
+internal fun PantallaFinanzas(
     almacen: AlmacenFinanzas,
     avisos: ControlAvisos,
-    verPlan: Boolean,
-    alVerPlan: () -> Unit,
+    pedida: SeccionFinanzas?,
+    alLlegar: () -> Unit,
     pedirPermiso: () -> Unit,
     campana: @Composable () -> Unit,
 ) {
@@ -93,20 +115,24 @@ fun PantallaFinanzas(
     val presupuestos = remember(almacen.version) { almacen.presupuestos() }
     val pagos = remember(almacen.version) { almacen.pagosFijos() }
     val resueltos = remember(almacen.version) { almacen.cobrosResueltos() }
+    val metas = remember(almacen.version) { almacen.metas().conAportes(almacen.aportes()) }
+    val deudas = remember(almacen.version) { almacen.deudas().conAbonos(movimientos) }
     var seccion by rememberSaveable { mutableStateOf(SeccionFinanzas.RESUMEN) }
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es uno nuevo.
     var enLimite by rememberSaveable { mutableStateOf<Long?>(null) } // Por categoría; 0 es uno nuevo.
     var enPago by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es uno nuevo.
     var pagando by rememberSaveable { mutableStateOf<Long?>(null) }
     var omitiendo by remember { mutableStateOf<PagoFijo?>(null) }
+    var lugares by rememberSaveable { mutableStateOf(emptyList<LugarFinanzas>()) } // El último se ve.
     var enCategorias by rememberSaveable { mutableStateOf(false) }
     var eligiendoMoneda by rememberSaveable { mutableStateOf(false) }
     var fallo by remember { mutableStateOf(false) }
 
-    LaunchedEffect(verPlan) {
-        if (verPlan) {
-            seccion = SeccionFinanzas.PLAN
-            alVerPlan()
+    LaunchedEffect(pedida) {
+        if (pedida != null) {
+            seccion = pedida
+            lugares = emptyList() // Lo que estuviera abierto taparía la sección.
+            alLlegar()
         }
     }
 
@@ -120,11 +146,34 @@ fun PantallaFinanzas(
         false
     }
 
+    val irA = { lugar: LugarFinanzas -> lugares = lugares + lugar }
+    /** Lo que es de una deuda se cambia desde ella, para que lo que falta siga cuadrando. */
+    fun abrir(id: Long) {
+        val deudaId = movimientos.find { it.id == id }?.deudaId
+        if (deudaId == null) enFormulario = id else irA(LugarFinanzas.Deuda(deudaId))
+    }
+
     val estados = rememberSaveableStateHolder()
     val formulario = enFormulario
     val porPagar = pagos.find { it.id == pagando }
     val restanteCon = { movimiento: Movimiento -> presupuestos.restanteCon(movimiento, movimientos) }
-    if (porPagar != null) {
+    if (lugares.isNotEmpty()) {
+        PantallaAhorroYDeudas(
+            lugar = lugares.last(),
+            almacen = almacen,
+            metas = metas,
+            deudas = deudas,
+            movimientos = movimientos,
+            categorias = categorias,
+            hoy = hoy,
+            restanteCon = restanteCon,
+            intentar = ::intentar,
+            pedirPermiso = pedirPermiso,
+            alIr = irA,
+            alVolver = { lugares = lugares.dropLast(1) },
+            alSalir = { lugares = emptyList() },
+        )
+    } else if (porPagar != null) {
         val cobro = porPagar.pendiente(resueltos[porPagar.id].orEmpty())
         FormularioMovimiento(
             movimiento = remember { porPagar.movimiento(cobro, LocalDateTime.now()) },
@@ -186,12 +235,18 @@ fun PantallaFinanzas(
         Marco(
             seccion = seccion,
             alElegirSeccion = { seccion = it },
-            alCrear = { enFormulario = 0 },
+            alCrear = {
+                when (seccion) {
+                    SeccionFinanzas.AHORRO -> irA(LugarFinanzas.EditarMeta())
+                    SeccionFinanzas.DEUDAS -> irA(LugarFinanzas.EditarDeuda())
+                    else -> enFormulario = 0
+                }
+            },
             alAbrirCategorias = { enCategorias = true },
             alAbrirMoneda = { eligiendoMoneda = true },
             campana = campana,
         ) {
-            if (movimientos.isEmpty() && seccion != SeccionFinanzas.PLAN) {
+            if (movimientos.isEmpty() && seccion.soloHistorial) {
                 Vacio(stringResource(R.string.sin_movimientos))
                 return@Marco
             }
@@ -200,13 +255,16 @@ fun PantallaFinanzas(
                 when (seccion) {
                     SeccionFinanzas.RESUMEN -> Resumen(
                         movimientos = movimientos,
+                        apartado = metas.apartado(),
+                        deudas = deudas,
                         moneda = almacen.moneda,
                         hoy = hoy,
-                        alAbrir = { enFormulario = it },
+                        alAbrir = ::abrir,
+                        alVerDeudas = { seccion = SeccionFinanzas.DEUDAS },
                         alVerTodos = { seccion = SeccionFinanzas.HISTORIAL },
                     )
                     SeccionFinanzas.HISTORIAL ->
-                        Historial(movimientos, categorias, almacen.moneda, hoy) { enFormulario = it }
+                        Historial(movimientos, categorias, almacen.moneda, hoy, ::abrir)
                     SeccionFinanzas.PLAN -> Plan(
                         presupuestos = presupuestos,
                         pagos = pagos,
@@ -219,6 +277,9 @@ fun PantallaFinanzas(
                         alPagar = { pagando = it.id },
                         alOmitir = { omitiendo = it },
                     )
+                    SeccionFinanzas.AHORRO ->
+                        SeccionAhorro(metas, movimientos.saldo(), almacen.moneda, hoy, irA)
+                    SeccionFinanzas.DEUDAS -> SeccionDeudas(deudas, almacen.moneda, hoy, irA)
                     SeccionFinanzas.GRAFICAS -> Graficas(movimientos, almacen.moneda, hoy)
                 }
             }
@@ -303,7 +364,7 @@ private fun Marco(
                         }
                     },
                 )
-                SecondaryTabRow(selectedTabIndex = seccion.ordinal) {
+                SecondaryScrollableTabRow(selectedTabIndex = seccion.ordinal, edgePadding = 0.dp) {
                     SeccionFinanzas.entries.forEach {
                         Tab(
                             selected = it == seccion,
@@ -316,7 +377,7 @@ private fun Marco(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = alCrear) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nuevo_movimiento))
+                Icon(painterResource(R.drawable.ic_mas), stringResource(seccion.crear))
             }
         },
     ) { margenes -> Box(Modifier.padding(margenes)) { contenido() } }
@@ -341,9 +402,12 @@ internal fun Vacio(texto: String) {
 @Composable
 private fun Resumen(
     movimientos: List<Movimiento>,
+    apartado: Long,
+    deudas: List<EstadoDeuda>,
     moneda: Moneda,
     hoy: LocalDate,
     alAbrir: (Long) -> Unit,
+    alVerDeudas: () -> Unit,
     alVerTodos: () -> Unit,
 ) {
     val total = remember(movimientos) { movimientos.totales() }
@@ -356,14 +420,26 @@ private fun Resumen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Tarjeta {
-            Text(
-                stringResource(R.string.saldo_disponible),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(moneda.formato(total.diferencia), style = MaterialTheme.typography.displaySmall)
+            Saldos(movimientos.saldo(), apartado, moneda)
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Cantidad(R.string.total_ingresos, moneda.formato(total.ingresos), Modifier.weight(1f))
                 Cantidad(R.string.total_gastos, moneda.formato(total.gastos), Modifier.weight(1f))
+            }
+            // Sin esto, los ingresos menos los gastos no darían el saldo.
+            val prestado = movimientos.deDeudas()
+            if (prestado != 0L) {
+                Cantidad(
+                    R.string.prestamos,
+                    (if (prestado > 0) "+" else "") + moneda.formato(prestado),
+                    Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+        if (deudas.any { it.pendiente }) {
+            Tarjeta {
+                SentidoDeuda.entries.forEach {
+                    Renglon(stringResource(it.nombre), moneda.formato(deudas.porPagar(it)), alVerDeudas)
+                }
             }
         }
         Tarjeta {
@@ -409,7 +485,7 @@ internal fun TotalesDelMes(totales: Totales, moneda: Moneda, saldo: Long? = null
         R.string.ingresos to totales.ingresos,
         R.string.gastos to totales.gastos,
         R.string.diferencia to totales.diferencia,
-        saldo?.let { R.string.saldo_disponible to it },
+        saldo?.let { R.string.saldo_total to it },
     ).forEach { (nombre, centavos) ->
         Row(
             Modifier

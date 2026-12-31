@@ -34,8 +34,7 @@ class PantallaRutinasTest {
     private fun deHoy() = app.eventos.entre(hoy, hoy).map { it.titulo }
 
     private fun abrirRutinas() {
-        pantalla.irA("Inicio")
-        tocar("Rutinas")
+        pantalla.abrirDeInicio("Rutinas")
     }
 
     private fun agregarEvento(titulo: String) {
@@ -108,6 +107,7 @@ class PantallaRutinasTest {
                 Rutina(nombre = "Noche").con(Evento(titulo = "Leer", fecha = SIN_FECHA, inicio = 1260, fin = 1320)),
             )
         }
+        pantalla.irA("Calendario")
         tocarIcono("Nuevo evento")
         tocar("Insertar una rutina")
         tocar("Noche")
