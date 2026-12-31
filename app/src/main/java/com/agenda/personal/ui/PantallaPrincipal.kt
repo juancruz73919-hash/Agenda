@@ -35,19 +35,22 @@ import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.duracionCorta
 import kotlinx.coroutines.launch
 
 private enum class Pestana(val nombre: Int, val icono: Int) {
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
+    FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
 }
 
-/** Las dos pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
+/** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
 fun PantallaPrincipal(
     eventos: AlmacenEventos,
     almacen: AlmacenActividades,
+    finanzas: AlmacenFinanzas,
     control: ControlTemporizador,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
@@ -126,6 +129,7 @@ fun PantallaPrincipal(
                         },
                         alBorrar = control::borrarActividad,
                     )
+                    Pestana.FINANZAS -> PantallaFinanzas(finanzas)
                 }
             }
         }

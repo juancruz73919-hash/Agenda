@@ -335,7 +335,7 @@ internal fun CompletionRate.enTexto(): String =
 
 /** La fecha de hoy, al día aunque la app siga abierta a medianoche o cambie la zona horaria. */
 @Composable
-private fun fechaActual(): LocalDate {
+internal fun fechaActual(): LocalDate {
     var hoy by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) {
         hoy = LocalDate.now()

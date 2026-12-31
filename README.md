@@ -13,6 +13,13 @@ La pestaña **Actividades** es para lo que haces ciertos días sin hora fija, co
 - El botón de iniciar abre un cronómetro, o una cuenta regresiva con aviso final si la actividad tiene duración. Sigue corriendo aunque cierres la app o reinicies el celular.
 - La llama es la racha, y al lado va el cumplimiento del mes. Toca la tarjeta para ver el historial y corregir días pasados.
 
+La pestaña **Finanzas** lleva tus ingresos y gastos:
+
+- El botón **+** registra un movimiento. **Historial** permite buscar, filtrar por fechas, categoría o tipo, y tocar un movimiento para editarlo o borrarlo.
+- **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
+- En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
+- El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
+
 ## Cómo se calculan las rachas
 
 Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que corregir un día pasado actualiza todo.

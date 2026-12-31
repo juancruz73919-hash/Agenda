@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         val app = application as AgendaApp
         setContent {
             AgendaTheme {
-                PantallaPrincipal(app.eventos, app.actividades, app.temporizador)
+                PantallaPrincipal(app.eventos, app.actividades, app.finanzas, app.temporizador)
             }
         }
     }
