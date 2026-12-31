@@ -7,13 +7,17 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
+import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.Apariencia
 import com.agenda.personal.datos.BaseBienestar
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Bloqueo
@@ -30,10 +34,15 @@ class AgendaApp : Application() {
     val logros by lazy { AlmacenLogros(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
+    val rutinas by lazy { AlmacenRutinas(base, eventos) }
+    val listas by lazy { AlmacenListas(base) }
+    val cuentas by lazy { AlmacenCuentas(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bienestar by lazy { AlmacenBienestar(BaseBienestar(this), Adjuntos(this, "comidas")) }
     val bloqueo by lazy { Bloqueo(this) }
+    val apariencia by lazy { Apariencia(this) }
     val historial by lazy { AlmacenAvisos(base) }
+    val ajustesInicio by lazy { AjustesInicio(this) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }
     val notificador by lazy { Notificador(this) }
     val temporizador by lazy {
@@ -56,6 +65,7 @@ class AgendaApp : Application() {
             enMarcha = { temporizador.actividadId },
             ocultarMontos = { bloqueo.activo },
             bienestar = RecordatoriosBienestar(bienestar, ::hizoEjercicio),
+            cuentas = cuentas,
         )
     }
     val widgets by lazy { Widgets(this) }

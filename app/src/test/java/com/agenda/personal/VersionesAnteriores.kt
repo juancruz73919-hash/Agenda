@@ -5,6 +5,18 @@ import android.database.sqlite.SQLiteDatabase
 /** Quita lo que añadieron las versiones posteriores a [version], para probar la actualización. */
 fun SQLiteDatabase.volverALaVersion(version: Int) {
     val tablas = listOf("eventos", "actividades")
+    if (version < 11) execSQL("DROP TABLE cuentas")
+    if (version < 12) {
+        execSQL("DROP TABLE rutina_eventos")
+        execSQL("DROP TABLE rutinas")
+    }
+    if (version < 13) {
+        listOf("movimientos_deuda", "deudas", "aportes", "metas_ahorro").forEach { execSQL("DROP TABLE $it") }
+    }
+    if (version < 14) {
+        execSQL("DROP TABLE articulos")
+        execSQL("DROP TABLE listas")
+    }
     if (version < 10) {
         execSQL("DROP TABLE notas_fts")
         listOf(

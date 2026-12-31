@@ -197,7 +197,7 @@ private fun Pago(
 }
 
 /** Para que el texto del botón quede alineado con el resto de la fila. */
-private val SIN_MARGEN = PaddingValues(end = 12.dp)
+internal val SIN_MARGEN = PaddingValues(end = 12.dp)
 
 /** Por ejemplo "Se cobra mañana", "Se cobra el 5 ene 2027" o "Venció el 5 ene 2027". */
 @Composable

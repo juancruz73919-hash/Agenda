@@ -56,7 +56,7 @@ import com.agenda.personal.datos.TipoVinculo
 import com.agenda.personal.datos.Vinculo
 import com.agenda.personal.sinTildes
 
-/** Lo que dice la tarjeta de la pestaña Más. Solo cantidades: puede verse con las notas bloqueadas. */
+/** Lo que dice la tarjeta de Inicio. Solo cantidades: puede verse con las notas bloqueadas. */
 @Composable
 internal fun ResumenConocimiento(almacen: AlmacenConocimiento) {
     val cuantas = remember(almacen.version) { almacen.cuantas() }

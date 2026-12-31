@@ -2,9 +2,16 @@
 
 Agenda de uso personal para Android, hecha con Kotlin y Jetpack Compose.
 
-Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
+Abre en **Inicio**, con una tarjeta por módulo y lo más importante de cada uno. El lápiz lo personaliza:
+
+- Arrastra un módulo para cambiar su lugar.
+- La estrella destaca uno: sale arriba de todos y más grande. Al principio es la cuenta regresiva, con los días en grande y las que siguen.
+- El ojo oculta los que no uses. No se borra nada: quedan al final, en **Ver módulos ocultos**.
+
+La pestaña **Calendario** muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
+- Arriba van los días que faltan para lo que esperas. Tócalos para ver todas tus cuentas regresivas.
 - Desliza hacia los lados, o usa las flechas, para cambiar de semana.
 - Los datos se guardan solo en el celular.
 
@@ -28,13 +35,18 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - **Plan** tiene los límites y los pagos fijos:
   - Un **límite** es lo máximo que quieres gastar al mes en una categoría. Muestra cuánto te queda y avisa, mientras escribes un gasto, si te vas a pasar. No impide guardarlo.
   - Un **pago fijo** es un gasto que se repite, como el arriendo o una suscripción. Avisa antes de cada cobro. **Registrar pago** abre el gasto ya escrito para que corrijas el valor si cambió.
+- **Ahorro** tiene tus metas: cuánto cuestan, cuánto llevas apartado y, si tienen fecha, cuánto apartar cada mes. **Ya lo compré** registra el gasto y cierra la meta.
+- **Deudas** dice quién te debe, a quién le debes y cuándo se paga. Los pagos se registran como abonos, completos o por partes.
 - **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
-La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
+Estos módulos no tienen pestaña y se abren desde **Inicio**:
 
+- **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
+- **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
+- **Listas rápidas:** mercado, compras o cosas por llevar. Toca algo para marcarlo; lo marcado baja al final. **Desmarcar** la deja como nueva para otra vez y **Quitar** borra lo marcado. Escribir algo que ya estaba no lo repite: lo vuelve a dejar pendiente.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
@@ -42,16 +54,17 @@ La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva 
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
-
+- **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
 - **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas y Salud y bienestar.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
 ## Widgets
 
-Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets** y busca **Agenda**. Los dos cambian de tamaño.
+Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets** y busca **Agenda**. Todos cambian de tamaño.
 
 - **Mi día:** lo de hoy, primero lo que falta. El botón de una actividad inicia su temporizador ahí mismo. Tocar el resto abre Mi día.
+- **Cuenta regresiva:** los días que faltan para la destacada o, si no hay, la más cercana. Más alto, muestra también las que siguen.
 - **Temporizador:** tus actividades para iniciar una. En marcha muestra el reloj, con pausar y terminar.
 
 `Widgets.kt` los dibuja al salir de la app, con cada paso del temporizador, cuando empieza o termina un evento y a medianoche. El reloj lo mueve Android, así que no gasta batería despertando la app. Con una actividad en marcha no se puede iniciar otra desde un widget: primero hay que terminarla.
@@ -60,7 +73,9 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 
 - **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.
 - **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
+- **Cuenta regresiva:** avisa los días que elijas: 30, 7, 3 o 1 antes, y el mismo día. Al principio, 7, 1 y el mismo día, a las 9am.
 - **Pago fijo:** avisa a la hora que elijas, el mismo día del cobro o hasta 7 días antes, si aún no lo has registrado.
+- **Deuda:** igual, antes de su fecha de pago y solo mientras falte algo por pagar.
 - **Bienestar:** beber agua cada cierto tiempo, y registrar el sueño, el ejercicio o una comida. Todos están apagados al principio. No suenan si ese día ya registraste lo que toca o llegaste al objetivo de agua.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
 
@@ -69,6 +84,22 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
 - Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado, la actividad es de hoy o el cobro no ha pasado.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Rutinas
+
+Insertar una rutina crea eventos normales (`AlmacenRutinas.kt`), que se mueven, se editan o se borran uno por uno.
+
+- Cambiar o borrar la rutina no toca los días donde ya está.
+- Si ese día ya hay algo a la misma hora, la app lo dice y pregunta antes de insertar.
+- **Deshacer**, en el mensaje que sale al insertarla, quita de una vez todo lo insertado.
+
+## Cuenta regresiva
+
+`CuentaRegresiva.kt` calcula lo que falta y `AlmacenCuentas.kt` guarda las cuentas. Para mostrarlas en otra pantalla: `cuentas.todas().estados(hoy)`, que da la `principal`, las `proximas` y las `pasadas`.
+
+- Se cuentan días del calendario: algo de mañana a las 7am es "Mañana", aunque falten pocas horas. El mismo día se muestran las horas.
+- La de un evento lee de él su nombre, fecha y color. Mover el evento la mueve y borrarlo la borra; borrar la cuenta deja el evento.
+- Un 29 de febrero que se repite cada año cae el 28 en los años que no lo tienen.
 
 ## Límites y pagos fijos
 
@@ -79,6 +110,16 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - Si borras del historial el gasto de un cobro, ese cobro vuelve a quedar pendiente.
 - Un pago del día 31 se cobra el último día en los meses más cortos.
 
+## Ahorro y deudas
+
+`Ahorro.kt` y `Deudas.kt` tienen los cálculos.
+
+- Apartar dinero no es un gasto. El saldo total no cambia: el **saldo disponible** es ese total menos lo apartado.
+- Al comprar una meta, lo apartado se libera y el gasto sale del saldo. Si borras ese gasto, la meta se vuelve a abrir.
+- Prestar, recibir prestado y abonar son movimientos del historial, así que cambian el saldo. No cuentan como ingresos ni gastos en los totales, las gráficas o los límites.
+- Una deuda anterior a la app, o una compra fiada, puede no mover el saldo al crearla. Sus abonos sí lo mueven.
+- Los movimientos de una deuda se cambian desde ella. Borrarla los borra; darla por terminada los conserva.
+
 ## Modo enfoque
 
 Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es una cuenta regresiva normal y guarda su sesión.
@@ -88,9 +129,15 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 - Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
 - Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
 
+## Paletas de colores
+
+Se eligen en **Inicio > Paleta de colores** y cambian al tocarlas. Los colores de los eventos, las rachas y las gráficas son los mismos en todas, porque identifican algo.
+
+`Tema.kt` tiene los colores de cada una. Las pantallas los toman de `MaterialTheme.colorScheme`, así que una pantalla nueva no necesita nada más. Para agregar una paleta: su nombre en `Paleta` (`Apariencia.kt`), sus colores en `Tema.kt` y su texto en `PantallaColores.kt`. `PaletasTest` comprueba que todo se lea bien.
+
 ## Bloqueo con huella
 
-Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
+Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
 
 - Se pide al entrar en Finanzas, en tus notas o en Salud y bienestar, y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
@@ -98,11 +145,20 @@ Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pid
 - En una actividad o un proyecto, los títulos de sus notas tampoco se ven hasta desbloquear.
 - El sueño y las comidas tampoco salen en Mi día ni en Estadísticas mientras está encendido.
 - Mientras está encendido, Finanzas, las notas y Salud y bienestar no aparecen en las capturas ni en la vista de apps recientes.
-- Los avisos de pagos fijos muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
+- Los avisos de pagos fijos y deudas muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 
-Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
+- En Inicio, las tarjetas de Finanzas, Conocimiento y Salud y bienestar no muestran datos mientras está encendido, ni siquiera después de desbloquear.
+
+Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`) y se marca su módulo con `protegido = true`.
+
+## Cómo se arma la pantalla de inicio
+
+Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su icono y si está protegido. Para sumar uno se añade ahí, y el compilador pide su pantalla y su resumen.
+
+- El orden, los ocultos y el destacado se guardan en el celular (`Inicio.kt`), fuera de la base de datos.
+- A quien ya personalizó su inicio, un módulo nuevo le aparece visible, detrás del que lo precede en `Modulo`.
 
 ## Cómo se guardan las notas
 

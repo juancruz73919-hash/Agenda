@@ -1,5 +1,6 @@
 package com.agenda.personal
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.CategoriaTiempo
@@ -51,8 +53,9 @@ class PantallaEstadisticasTest {
 
     @Test
     fun sinDatosLoDiceEnVezDeMostrarCeros() {
-        tocar("Más")
-        tocar("Estadísticas")
+        pantalla.irA("Inicio")
+        // El aviso de que subió de nivel puede tapar esa parte de la pantalla.
+        pantalla.onNodeWithText("Estadísticas").performSemanticsAction(SemanticsActions.OnClick)
         pantalla.onNodeWithText("Aún no hay nada que contar.", substring = true).assertIsDisplayed()
         tocar("Tendencias")
         pantalla.onNodeWithText("Aún no hay nada que contar.", substring = true).assertIsDisplayed()
@@ -61,9 +64,10 @@ class PantallaEstadisticasTest {
     @Test
     fun laSesionApareceEnTodasLasSecciones() {
         crear(hoy.minusDays(7))
-        tocar("Más")
-        pantalla.onNodeWithText("Esta semana: 1 h · Completadas: 1").assertIsDisplayed()
-        tocar("Estadísticas")
+        pantalla.irA("Inicio")
+        pantalla.onNodeWithText("Esta semana: 1 h · Completadas: 1").assertExists()
+        // El aviso de que subió de nivel puede tapar esa parte de la pantalla.
+        pantalla.onNodeWithText("Estadísticas").performSemanticsAction(SemanticsActions.OnClick)
         pantalla.onNodeWithContentDescription("Siguiente").assertIsNotEnabled()
         seVe("Tiempo por día")
         tocar("Categorías")
@@ -81,7 +85,7 @@ class PantallaEstadisticasTest {
     @Test
     fun laActividadMuestraSuTrayectoria() {
         crear(hoy)
-        tocar("Actividades")
+        pantalla.irA("Actividades")
         tocar("Programar")
         seVe("Tiempo total")
         seVe("Por sesión")

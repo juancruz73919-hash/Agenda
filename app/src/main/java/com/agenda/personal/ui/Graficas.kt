@@ -66,6 +66,7 @@ import com.agenda.personal.gastosPorCategoria
 import com.agenda.personal.marcasDeEje
 import com.agenda.personal.mesCorto
 import com.agenda.personal.porMes
+import com.agenda.personal.saldo
 import com.agenda.personal.saldoPorDia
 import com.agenda.personal.totales
 import java.time.LocalDate
@@ -106,7 +107,7 @@ internal fun Graficas(movimientos: List<Movimiento>, moneda: Moneda, hoy: LocalD
             haySiguiente = mes < actual,
             alMover = { elegido = mes.plusMonths(it) },
         )
-        Tarjeta { TotalesDelMes(delMes.totales(), moneda, saldo = movimientos.totales().diferencia) }
+        Tarjeta { TotalesDelMes(delMes.totales(), moneda, saldo = movimientos.saldo()) }
         Tarjeta {
             Titulo(R.string.gastos_por_categoria)
             if (gastos.isEmpty()) {

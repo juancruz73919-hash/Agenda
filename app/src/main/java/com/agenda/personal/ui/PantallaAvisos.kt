@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
+import com.agenda.personal.conAbonos
+import com.agenda.personal.cuando
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.Ajustes
 import com.agenda.personal.datos.AjustesAvisos
@@ -64,15 +66,20 @@ import com.agenda.personal.datos.Alarma
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
+import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Cuenta
+import com.agenda.personal.datos.Deuda
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.SentidoDeuda
 import com.agenda.personal.datos.TipoRecordatorio
 import com.agenda.personal.diasDeLaSemana
 import com.agenda.personal.enEspanol
+import com.agenda.personal.estados
 import com.agenda.personal.horaCorta
 import com.agenda.personal.icono
 import com.agenda.personal.inicial
@@ -121,6 +128,7 @@ fun PantallaAvisos(
     ajustes: AjustesAvisos,
     ocultarMontos: Boolean,
     bienestar: AlmacenBienestar,
+    cuentas: AlmacenCuentas,
     alAbrirRecordatorios: () -> Unit,
     pedirPermiso: () -> Unit,
     alCerrar: () -> Unit,
@@ -171,7 +179,8 @@ fun PantallaAvisos(
                 }
                 Seccion.ALARMAS -> {
                     Alarmas(
-                        eventos, almacen, actividades, finanzas, bienestar, avisos, pedirPermiso, alAbrirRecordatorios,
+                        eventos, almacen, actividades, finanzas, bienestar, cuentas, avisos, pedirPermiso,
+                        alAbrirRecordatorios,
                     )
                 }
                 Seccion.AJUSTES -> SeccionAjustes(ajustes.actuales) { nuevos ->
@@ -307,6 +316,7 @@ private fun Alarmas(
     actividades: List<Actividad>,
     finanzas: AlmacenFinanzas,
     bienestar: AlmacenBienestar,
+    cuentas: AlmacenCuentas,
     avisos: ControlAvisos,
     pedirPermiso: () -> Unit,
     alAbrirRecordatorios: () -> Unit,
@@ -317,9 +327,17 @@ private fun Alarmas(
     val deActividades = actividades.filter { it.alarma != null }
     val dePagos = remember(finanzas.version) { finanzas.pagosFijos().filter { it.alarma != null } }
     val resueltos = remember(finanzas.version) { finanzas.cobrosResueltos() }
+    // Sin fecha no hay cuándo avisar, y de lo que ya se pagó no hace falta.
+    val deDeudas = remember(finanzas.version) {
+        finanzas.deudas().filter { it.alarma != null && it.vence != null }
+            .conAbonos(finanzas.movimientos()).filter { it.pendiente }.map { it.deuda }
+    }
     val deBienestar = remember(bienestar.version) { bienestar.configurados() }
+    val deCuentas = remember(cuentas.version, hoy) { cuentas.todas().estados(hoy).proximas }
+    var cuenta by remember { mutableStateOf<Cuenta?>(null) }
     var evento by remember { mutableStateOf<Evento?>(null) }
     var pago by remember { mutableStateOf<PagoFijo?>(null) }
+    var deuda by remember { mutableStateOf<Deuda?>(null) }
     var actividad by remember { mutableStateOf<Actividad?>(null) }
 
     fun guardar(cambiado: Evento) {
@@ -337,7 +355,17 @@ private fun Alarmas(
         if (cambiado.alarma?.activa == true) pedirPermiso()
     }
 
-    if (deEventos.isEmpty() && deActividades.isEmpty() && dePagos.isEmpty() && deBienestar.isEmpty()) {
+    fun guardar(cambiada: Cuenta) {
+        avisos.cambiar { cuentas.guardar(cambiada) }
+        if (cambiada.avisar) pedirPermiso()
+    }
+
+    fun guardar(cambiada: Deuda) {
+        avisos.cambiar { finanzas.guardarDeuda(cambiada) }
+        if (cambiada.alarma?.activa == true) pedirPermiso()
+    }
+
+    if (listOf(deCuentas, deEventos, deActividades, dePagos, deDeudas, deBienestar).all { it.isEmpty() }) {
         Vacio(R.string.sin_alarmas)
         return
     }
@@ -358,6 +386,21 @@ private fun Alarmas(
                 alAlternar = { activa -> guardar(it.copy(alarma = alarma.copy(activa = activa))) },
                 alTocar = { evento = it },
                 alQuitar = { guardar(it.copy(alarma = null)) },
+            )
+        }
+        if (deCuentas.isNotEmpty()) item { TituloDeSeccion(R.string.cuentas) }
+        items(deCuentas, key = { "cuenta-${it.cuenta.id}" }) { estado ->
+            val suya = estado.cuenta
+            val dias = suya.diasDeAviso.sortedDescending().map { textoDiasAntes(it) }.joinToString(", ")
+            FilaAlarma(
+                nombre = suya.titulo,
+                detalle = estado.cuando(),
+                aviso = "$dias, ${horaCorta(suya.minutoDeAviso)}",
+                color = suya.color,
+                activa = suya.avisar,
+                alAlternar = { guardar(suya.copy(avisar = it)) },
+                alTocar = { cuenta = suya },
+                alQuitar = null, // Se apaga: los días se cambian en la cuenta regresiva.
             )
         }
         if (deActividades.isNotEmpty()) item { TituloDeSeccion(R.string.actividades) }
@@ -389,6 +432,21 @@ private fun Alarmas(
                 alQuitar = { guardar(it.copy(alarma = null)) },
             )
         }
+        if (deDeudas.isNotEmpty()) item { TituloDeSeccion(R.string.deudas) }
+        items(deDeudas, key = { "deuda-${it.id}" }) {
+            val alarma = it.alarma!!
+            val titulo = if (it.sentido == SentidoDeuda.ME_DEBEN) R.string.cobrar_a else R.string.pagar_a
+            FilaAlarma(
+                nombre = stringResource(titulo, it.persona),
+                detalle = cuandoVence(it.vence!!, hoy),
+                aviso = "${textoDiasAntes(it.diasAntes)}, ${horaCorta(alarma.minutos)}",
+                color = ColorEvento.VERDE,
+                activa = alarma.activa,
+                alAlternar = { activa -> guardar(it.copy(alarma = alarma.copy(activa = activa))) },
+                alTocar = { deuda = it },
+                alQuitar = { guardar(it.copy(alarma = null)) },
+            )
+        }
         if (deBienestar.isNotEmpty()) item { TituloDeSeccion(R.string.bienestar) }
         items(deBienestar, key = { "bienestar-${it.tipo}" }) {
             FilaAlarma(
@@ -412,8 +470,18 @@ private fun Alarmas(
             guardar(it.copy(alarma = Alarma(minutos)))
         }
     }
+    cuenta?.let {
+        ElegirHora(R.string.hora_aviso, it.minutoDeAviso, { cuenta = null }) { minutos ->
+            guardar(it.copy(minutoDeAviso = minutos, avisar = true))
+        }
+    }
     actividad?.let {
         ElegirHora(R.string.hora_recordatorio, it.alarma!!.minutos, { actividad = null }) { minutos ->
+            guardar(it.copy(alarma = Alarma(minutos)))
+        }
+    }
+    deuda?.let {
+        ElegirHora(R.string.hora_aviso, it.alarma!!.minutos, { deuda = null }) { minutos ->
             guardar(it.copy(alarma = Alarma(minutos)))
         }
     }

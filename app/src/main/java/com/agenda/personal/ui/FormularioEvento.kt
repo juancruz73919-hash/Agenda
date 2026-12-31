@@ -75,14 +75,18 @@ internal fun EditorEvento(
     pedirPermiso: () -> Unit,
     alCambiar: (Evento?) -> Unit,
     alGuardar: () -> Unit = {},
+    alPrincipio: @Composable () -> Unit = {},
 ) {
     FormularioEvento(
         evento = evento,
         anticipacionInicial = anticipacionInicial,
         alCambiar = alCambiar,
         alGuardar = {
-            avisos.cambiar { almacen.guardar(evento.copy(titulo = evento.titulo.trim())) }
-            if (evento.alarma?.activa == true) pedirPermiso()
+            avisos.cambiar {
+                val id = almacen.guardar(evento.copy(titulo = evento.titulo.trim()))
+                almacen.contarDias(id, evento.cuentaRegresiva)
+            }
+            if (evento.alarma?.activa == true || evento.cuentaRegresiva) pedirPermiso()
             alGuardar()
             alCambiar(null)
         },
@@ -91,10 +95,14 @@ internal fun EditorEvento(
             alCambiar(null)
         },
         alCerrar = { alCambiar(null) },
+        alPrincipio = alPrincipio,
     )
 }
 
-/** Pantalla para crear un evento o cambiar uno guardado. */
+/**
+ * Pantalla para crear un evento o cambiar uno guardado. Los eventos de una rutina no tienen fecha:
+ * van sin [conFecha].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormularioEvento(
@@ -104,6 +112,8 @@ fun FormularioEvento(
     alGuardar: () -> Unit,
     alBorrar: () -> Unit,
     alCerrar: () -> Unit,
+    conFecha: Boolean = true,
+    alPrincipio: @Composable () -> Unit = {},
 ) {
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
     val horasValidas = evento.todoElDia || evento.fin > evento.inicio
@@ -145,6 +155,7 @@ fun FormularioEvento(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            alPrincipio()
             OutlinedTextField(
                 value = evento.titulo,
                 onValueChange = { alCambiar(evento.copy(titulo = it)) },
@@ -166,7 +177,7 @@ fun FormularioEvento(
                 Text(stringResource(R.string.todo_el_dia), Modifier.weight(1f))
                 Switch(checked = evento.todoElDia, onCheckedChange = null)
             }
-            Dato(R.string.fecha, evento.fecha.enEspanol()) { dialogo = Dialogo.FECHA }
+            if (conFecha) Dato(R.string.fecha, evento.fecha.enEspanol()) { dialogo = Dialogo.FECHA }
             if (!evento.todoElDia) {
                 Dato(R.string.empieza, horaCorta(evento.inicio)) { dialogo = Dialogo.INICIO }
                 Dato(R.string.termina, horaCorta(evento.fin)) { dialogo = Dialogo.FIN }
@@ -178,7 +189,11 @@ fun FormularioEvento(
                     )
                 }
             }
-            AlarmaDeEvento(evento, anticipacionInicial) { alCambiar(evento.copy(alarma = it)) }
+            AlarmaDeEvento(evento, anticipacionInicial, conFecha) { alCambiar(evento.copy(alarma = it)) }
+            if (conFecha) Column {
+                Interruptor(R.string.cuentas, evento.cuentaRegresiva) { alCambiar(evento.copy(cuentaRegresiva = it)) }
+                Ayuda(R.string.ayuda_contar_dias)
+            }
             OutlinedTextField(
                 value = evento.notas,
                 onValueChange = { alCambiar(evento.copy(notas = it)) },

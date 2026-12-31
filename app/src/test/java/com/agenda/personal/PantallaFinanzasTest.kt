@@ -41,7 +41,7 @@ class PantallaFinanzasTest {
 
     @Before
     fun abrirFinanzas() {
-        pantalla.onNodeWithText("Finanzas").performClick()
+        pantalla.irA("Finanzas")
     }
 
     @Test
@@ -105,7 +105,7 @@ class PantallaFinanzasTest {
         pantalla.onNodeWithText("Moneda").performClick()
         pantalla.onNodeWithText("Euro (€)").performClick()
         pantalla.onNodeWithText("Aceptar").performClick()
-        pantalla.onNodeWithText("Gráficas").performClick()
+        pantalla.onNodeWithText("Gráficas").performScrollTo().performClick()
         pantalla.onNodeWithText("€1.500,00 · 100 %").assertIsDisplayed()
         pantalla.onNodeWithText("Evolución del saldo").performScrollTo().assertIsDisplayed()
     }

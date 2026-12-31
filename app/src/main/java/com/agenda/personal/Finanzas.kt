@@ -7,15 +7,21 @@ import java.text.Normalizer
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Lo que entró y salió en un conjunto de movimientos. Todo en centavos. */
+/** Lo que se ganó y se gastó en un conjunto de movimientos, sin los préstamos. Todo en centavos. */
 data class Totales(val ingresos: Long, val gastos: Long) {
     val diferencia: Long get() = ingresos - gastos
 }
 
 fun Iterable<Movimiento>.totales(): Totales {
-    val (ingresos, gastos) = partition { it.tipo == TipoMovimiento.INGRESO }
+    val (ingresos, gastos) = filter { it.deudaId == null }.partition { it.tipo == TipoMovimiento.INGRESO }
     return Totales(ingresos.sumOf { it.centavos }, gastos.sumOf { it.centavos })
 }
+
+/** Lo que suman y restan todos, también lo prestado y lo devuelto. */
+fun Iterable<Movimiento>.saldo(): Long = sumOf { it.efecto }
+
+/** Cuánto cambiaron el saldo los préstamos: lo que entró menos lo que salió. */
+fun Iterable<Movimiento>.deDeudas(): Long = filter { it.deudaId != null }.saldo()
 
 fun List<Movimiento>.delMes(mes: YearMonth): List<Movimiento> =
     filter { it.fecha.year == mes.year && it.fecha.monthValue == mes.monthValue }
@@ -27,9 +33,9 @@ fun List<Movimiento>.porMes(ultimo: YearMonth, cantidad: Int): List<Pair<YearMon
         .map { it to grupos[it].orEmpty().totales() }
 }
 
-/** Cuánto se gastó en cada categoría, de más a menos. */
+/** Cuánto se gastó en cada categoría, de más a menos. Prestar o devolver dinero no es gastarlo. */
 fun List<Movimiento>.gastosPorCategoria(): List<Pair<Categoria, Long>> =
-    filter { it.tipo == TipoMovimiento.GASTO }
+    filter { it.tipo == TipoMovimiento.GASTO && it.deudaId == null }
         .groupBy { it.categoria }
         .map { (categoria, suyos) -> categoria to suyos.sumOf { it.centavos } }
         .sortedByDescending { it.second }

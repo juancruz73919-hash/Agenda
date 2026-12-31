@@ -47,7 +47,7 @@ import com.agenda.personal.enEspanol
 import com.agenda.personal.filtrar
 import com.agenda.personal.formato
 import com.agenda.personal.mesCorto
-import com.agenda.personal.totales
+import com.agenda.personal.saldo
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -168,7 +168,7 @@ internal fun Historial(
 @Composable
 private fun Lista(movimientos: List<Movimiento>, moneda: Moneda, alAbrir: (Long) -> Unit) {
     val porDia = remember(movimientos) { movimientos.groupBy { it.fecha } }
-    val neto = remember(movimientos) { movimientos.totales().diferencia }
+    val neto = remember(movimientos) { movimientos.saldo() }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) {
         item(key = "cuenta") {
             Row(

@@ -18,6 +18,7 @@ interface Tramo {
  * Un evento de la agenda. [inicio] y [fin] son minutos desde la medianoche;
  * [fin] puede ser [MINUTOS_DEL_DIA]. Con [todoElDia] las horas no se muestran.
  * El [id] es 0 mientras no se ha guardado.
+ * [cuentaRegresiva] es que se cuentan los días que faltan; se cambia con [AlmacenEventos.contarDias].
  * [omitido] es que la persona marcó que no lo hizo; se cambia con [AlmacenEventos.marcarOmitido].
  */
 data class Evento(
@@ -32,4 +33,5 @@ data class Evento(
     val alarma: Alarma? = null,
     val categoria: CategoriaTiempo? = null,
     val omitido: Boolean = false,
+    val cuentaRegresiva: Boolean = false,
 ) : Tramo, Serializable

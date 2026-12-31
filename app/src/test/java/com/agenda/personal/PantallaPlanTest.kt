@@ -32,7 +32,7 @@ class PantallaPlanTest {
     private val app get() = RuntimeEnvironment.getApplication() as AgendaApp
     private fun tocar(texto: String) = pantalla.onNodeWithText(texto).performScrollTo().performClick()
     private fun abrirPlan() {
-        pantalla.onNodeWithText("Finanzas").performClick()
+        pantalla.irA("Finanzas")
         pantalla.onNodeWithText("Plan").performClick()
     }
     private fun escribir(campo: String, texto: String) = pantalla.onNodeWithText(campo).performTextInput(texto)

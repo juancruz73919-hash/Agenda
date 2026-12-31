@@ -402,7 +402,7 @@ private fun Resumen(titulo: Int, alTocar: () -> Unit, contenido: @Composable () 
     }
 }
 
-/** Lo que dice la tarjeta de la pestaña Más. Con el bloqueo encendido no enseña nada. */
+/** Lo que dice la tarjeta de la pantalla de inicio. Con el bloqueo encendido no enseña nada. */
 @Composable
 internal fun ResumenBienestar(almacen: AlmacenBienestar, bloqueo: Bloqueo, hoy: LocalDate) {
     val datos = remember(almacen.version, hoy) {

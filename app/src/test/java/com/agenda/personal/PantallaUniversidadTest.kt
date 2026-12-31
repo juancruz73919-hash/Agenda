@@ -36,8 +36,7 @@ class PantallaUniversidadTest {
 
     @Test
     fun creaUnaMateriaConNotasYUnParcialEnElCalendario() {
-        tocar("Más")
-        tocar("Universidad")
+        pantalla.abrirDeInicio("Universidad")
         tocarIcono("Nueva materia")
         pantalla.onNodeWithText("Nombre").performTextInput("Cálculo")
         escribir("Créditos", "4")
@@ -79,8 +78,7 @@ class PantallaUniversidadTest {
 
     @Test
     fun cambiaLaEscalaYElPeriodo() {
-        tocar("Más")
-        tocar("Universidad")
+        pantalla.abrirDeInicio("Universidad")
         tocar("Escala de notas")
         tocar("100")
         tocar("Guardar")

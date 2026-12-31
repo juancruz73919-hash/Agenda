@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.agenda.personal.AjustesInicio
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Novedad
@@ -46,12 +47,16 @@ import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
+import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.Apariencia
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.TipoVinculo
 import com.agenda.personal.datos.Vinculo
@@ -63,12 +68,16 @@ import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 enum class Pestana(val nombre: Int, val icono: Int) {
+    /** La pantalla de inicio. Conserva el nombre de antes porque Android puede restaurarlo al actualizar la app. */
+    MAS(R.string.inicio, R.drawable.ic_inicio),
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
-    MAS(R.string.mas, R.drawable.ic_secciones),
 }
+
+/** Lo que abre una notificación o un widget: una pestaña, una [seccion] de Finanzas o, encima, las [cuentas] regresivas. */
+data class Destino(val pestana: Pestana, val seccion: SeccionFinanzas? = null, val cuentas: Boolean = false)
 
 /** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
@@ -80,34 +89,40 @@ fun PantallaPrincipal(
     logros: AlmacenLogros,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    rutinas: AlmacenRutinas,
+    listas: AlmacenListas,
+    cuentas: AlmacenCuentas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
     bloqueo: Bloqueo,
+    apariencia: Apariencia,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
-    destino: Pestana?,
+    inicio: AjustesInicio,
+    destino: Destino?,
     alLlegar: () -> Unit,
 ) {
-    var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
+    var pestana by rememberSaveable { mutableStateOf(Pestana.MAS) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
-    var verPlan by rememberSaveable { mutableStateOf(false) }
+    var enCuentas by rememberSaveable { mutableStateOf(false) }
+    var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
-            pestana = destino
-            // A Finanzas solo se llega así desde el aviso de un cobro.
-            verPlan = destino == Pestana.FINANZAS
-            // Y a Más, desde un recordatorio de bienestar: el panel tiene todo a la mano.
-            if (destino == Pestana.MAS) {
+            pestana = destino.pestana
+            seccionPedida = destino.seccion
+            // A Inicio solo se llega así desde un recordatorio de bienestar: el panel tiene todo a la mano.
+            if (destino.pestana == Pestana.MAS) {
                 proyectoAbierto = null
                 lugarBienestar = LugarBienestar()
             }
             enAvisos = false
+            enCuentas = destino.cuentas
             alLlegar()
         }
     }
@@ -120,6 +135,7 @@ fun PantallaPrincipal(
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
+    val susCuentas = recordarCuentas(cuentas, hoy)
     val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
     val progreso = remember(almacen.version, logros.version, hoy) {
         Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
@@ -178,6 +194,9 @@ fun PantallaPrincipal(
         pedirPermiso()
     }
 
+    val susRutinas = remember(rutinas.version) { rutinas.todas() }
+    val insertarRutina = insertadorDeRutinas(rutinas, eventos, avisos, ::pedirPermiso, mensajes)
+
     fun terminar() {
         val sesion = control.finalizar() ?: return
         if (sesion.actualDurationSeconds == 0L) return
@@ -205,10 +224,11 @@ fun PantallaPrincipal(
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
                         NavigationBarItem(
-                            selected = opcion == pestana && !enAvisos,
+                            selected = opcion == pestana && !enAvisos && !enCuentas,
                             onClick = {
                                 pestana = opcion
                                 enAvisos = false
+                                enCuentas = false
                             },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
                             // Con cinco pestañas, "Actividades" no cabe al tamaño normal en un celular angosto.
@@ -242,9 +262,22 @@ fun PantallaPrincipal(
                     ajustes = ajustes,
                     ocultarMontos = bloqueo.activo,
                     bienestar = bienestar,
+                    cuentas = cuentas,
                     alAbrirRecordatorios = { abrirBienestar(LugarBienestar(SeccionBienestar.RECORDATORIOS)) },
                     pedirPermiso = ::pedirPermiso,
                     alCerrar = { enAvisos = false },
+                )
+                return@Box
+            }
+            // Encima de la pestaña: al cerrarlas se vuelve a donde se estaba.
+            if (enCuentas) {
+                PantallaCuentas(
+                    almacen = cuentas,
+                    eventos = eventos,
+                    avisos = avisos,
+                    anticipacionInicial = ajustes.actuales.anticipacion,
+                    pedirPermiso = ::pedirPermiso,
+                    alCerrar = { enCuentas = false },
                 )
                 return@Box
             }
@@ -261,7 +294,10 @@ fun PantallaPrincipal(
                         avisos = avisos,
                         anticipacionInicial = ajustes.actuales.anticipacion,
                         pedirPermiso = ::pedirPermiso,
+                        rutinas = susRutinas,
+                        alInsertarRutina = insertarRutina,
                         campana = campana,
+                        franja = { FranjaCuentas(susCuentas) { enCuentas = true } },
                     )
                     Pestana.MI_DIA -> PantallaDia(
                         eventos = eventos,
@@ -312,8 +348,8 @@ fun PantallaPrincipal(
                         PantallaFinanzas(
                             almacen = finanzas,
                             avisos = avisos,
-                            verPlan = verPlan,
-                            alVerPlan = { verPlan = false },
+                            pedida = seccionPedida,
+                            alLlegar = { seccionPedida = null },
                             pedirPermiso = ::pedirPermiso,
                             campana = campana,
                         )
@@ -328,13 +364,29 @@ fun PantallaPrincipal(
                                 ejercicio = ajustesBienestar.ejercicioEnEstadisticas,
                             )
                         }
-                        PantallaMas(
+                        val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
+                        PantallaInicio(
+                            ajustes = inicio,
+                            alIrA = { pestana = it },
+                            resumenCalendario = { ResumenCalendario(eventos) },
+                            resumenMiDia = { ResumenMiDia(elementos, deHoy, susProyectos.entregas(hoy, hoy), it) },
+                            resumenActividades = { ResumenActividades(actividades, deHoy, enMarcha) },
+                            resumenFinanzas = { ResumenFinanzas(finanzas, hoy) },
+                            resumenAhorro = { ResumenAhorro(finanzas) },
+                            resumenDeudas = { ResumenDeudas(finanzas, hoy) },
+                            alAbrirFinanzas = {
+                                seccionPedida = it
+                                pestana = Pestana.FINANZAS
+                            },
                             almacen = logros,
                             almacenProyectos = proyectos,
                             proyectos = susProyectos,
                             proyectoAbierto = proyectoAbierto,
                             alAbrirProyecto = { proyectoAbierto = it },
+                            cuentas = susCuentas,
+                            alAbrirCuentas = { enCuentas = true },
                             bloqueo = bloqueo,
+                            apariencia = apariencia,
                             actividades = actividades,
                             progreso = progreso,
                             estadisticas = generales,
@@ -347,6 +399,20 @@ fun PantallaPrincipal(
                                 PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
                             },
                             resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
+                            rutinas = { alCerrar ->
+                                PantallaRutinas(
+                                    almacen = rutinas,
+                                    rutinas = susRutinas,
+                                    eventos = eventos,
+                                    hoy = hoy,
+                                    anticipacionInicial = ajustes.actuales.anticipacion,
+                                    alInsertar = insertarRutina,
+                                    alCerrar = alCerrar,
+                                )
+                            },
+                            resumenRutinas = { ResumenRutinas(susRutinas) },
+                            listas = { alCerrar -> PantallaListas(listas, alCerrar) },
+                            resumenListas = { ResumenListas(listas) },
                             conocimiento = { alCerrar ->
                                 PantallaConocimiento(conocimiento, bloqueo, notas, campana, alCerrar)
                             },

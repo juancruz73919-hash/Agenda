@@ -3,6 +3,7 @@ package com.agenda.personal.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.Rutina
 import com.agenda.personal.inicioDeSemana
 import com.agenda.personal.mesCorto
 import java.time.LocalDate
@@ -62,7 +64,10 @@ fun PantallaAgenda(
     avisos: ControlAvisos,
     anticipacionInicial: Int,
     pedirPermiso: () -> Unit,
+    rutinas: List<Rutina>,
+    alInsertarRutina: (Rutina, LocalDate) -> Unit,
     campana: @Composable () -> Unit,
+    franja: @Composable () -> Unit = {},
 ) {
     var ahora by remember { mutableStateOf(LocalDateTime.now()) }
     val hoy = ahora.toLocalDate()
@@ -106,6 +111,15 @@ fun PantallaAgenda(
             pedirPermiso = pedirPermiso,
             alCambiar = { borrador = it },
             alGuardar = { dia = enEdicion.fecha },
+            alPrincipio = {
+                if (enEdicion.id == 0L && rutinas.isNotEmpty()) {
+                    ElegirRutina(rutinas) {
+                        dia = enEdicion.fecha
+                        borrador = null
+                        alInsertarRutina(it, enEdicion.fecha)
+                    }
+                }
+            },
         )
         return
     }
@@ -120,14 +134,17 @@ fun PantallaAgenda(
 
     Scaffold(
         topBar = {
-            Barra(
-                dia = dia,
-                vista = vista,
-                alIrAHoy = { dia = hoy },
-                alMover = { mover(it) },
-                alElegirVista = { vista = it },
-                campana = campana,
-            )
+            Column {
+                Barra(
+                    dia = dia,
+                    vista = vista,
+                    alIrAHoy = { dia = hoy },
+                    alMover = { mover(it) },
+                    alElegirVista = { vista = it },
+                    campana = campana,
+                )
+                franja()
+            }
         },
         floatingActionButton = {
             FloatingActionButton(

@@ -43,8 +43,7 @@ class PantallaProyectosTest {
 
     @Test
     fun divideUnProyectoYVeSuAvance() {
-        tocar("Más")
-        tocar("Proyectos")
+        pantalla.abrirDeInicio("Proyectos")
         tocarIcono("Nuevo proyecto")
         pantalla.onNodeWithText("Guardar").assertIsNotEnabled()
         pantalla.onNodeWithText("Nombre").performTextInput("Mudanza")
@@ -92,14 +91,14 @@ class PantallaProyectosTest {
             val id = app.proyectos.guardar(Proyecto(nombre = "Tesis"))
             app.proyectos.guardarTarea(Tarea(proyectoId = id, nombre = "Entregar borrador", limite = hoy.minusDays(1)))
         }
-        tocar("Mi día")
+        pantalla.irA("Mi día")
         pantalla.onNodeWithText("Venció el ${hoy.minusDays(1).fechaCorta()}").assertIsDisplayed()
         tocar("Entregar borrador")
         pantalla.onNodeWithText("0 de 1 paso").assertIsDisplayed()
         casilla("Entregar borrador").performClick()
         tocarIcono("Cerrar")
         pantalla.onNodeWithText("Terminados").assertIsDisplayed()
-        tocar("Mi día")
+        pantalla.irA("Mi día")
         pantalla.onNodeWithText("Entregar borrador").assertDoesNotExist()
     }
 }

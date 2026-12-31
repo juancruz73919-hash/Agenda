@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 10) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 14) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -39,6 +39,123 @@ class BaseDatos(contexto: Context) :
         crearProyectos(db)
         crearPresupuestos(db)
         crearUniversidad(db)
+        crearCuentas(db)
+        crearRutinas(db)
+        crearAhorroYDeudas(db)
+        crearListas(db)
+    }
+
+    /** Las rutinas y sus eventos, que no tienen fecha: al insertarlas se copian a la tabla eventos. */
+    private fun crearRutinas(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS rutinas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS rutina_eventos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                rutina_id INTEGER NOT NULL REFERENCES rutinas(id) ON DELETE CASCADE,
+                titulo TEXT NOT NULL,
+                inicio INTEGER NOT NULL,
+                fin INTEGER NOT NULL,
+                todo_el_dia INTEGER NOT NULL,
+                color TEXT NOT NULL,
+                notas TEXT NOT NULL,
+                alarma_min INTEGER,
+                alarma_activa INTEGER NOT NULL,
+                categoria TEXT
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS rutina_eventos_rutina ON rutina_eventos (rutina_id)")
+    }
+
+    /** Las cuentas regresivas. Lo que falta se calcula, no se guarda. */
+    private fun crearCuentas(db: SQLiteDatabase) {
+        // La de un evento no repite sus datos: se leen de él, y al borrarlo se va con él.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cuentas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                evento_id INTEGER UNIQUE REFERENCES eventos(id) ON DELETE CASCADE,
+                titulo TEXT,
+                fecha INTEGER,
+                minuto INTEGER,
+                color TEXT,
+                tipo TEXT NOT NULL,
+                anual INTEGER NOT NULL DEFAULT 0,
+                destacada INTEGER NOT NULL DEFAULT 0,
+                desde INTEGER NOT NULL,
+                avisar INTEGER NOT NULL,
+                dias_aviso TEXT NOT NULL,
+                minuto_aviso INTEGER NOT NULL,
+                CHECK (evento_id IS NOT NULL OR (titulo IS NOT NULL AND fecha IS NOT NULL AND color IS NOT NULL))
+            )
+            """.trimIndent(),
+        )
+    }
+
+    /**
+     * Las metas de ahorro y las deudas. Lo apartado y lo que falta por pagar se calculan: lo primero, de
+     * los aportes, y lo segundo, de los movimientos de la deuda.
+     */
+    private fun crearAhorroYDeudas(db: SQLiteDatabase) {
+        // Borrar del historial la compra de una meta la deja otra vez sin comprar.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS metas_ahorro (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                fecha INTEGER,
+                movimiento_id INTEGER UNIQUE REFERENCES movimientos(id) ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS aportes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                operacion TEXT NOT NULL UNIQUE,
+                meta_id INTEGER NOT NULL REFERENCES metas_ahorro(id) ON DELETE CASCADE,
+                centavos INTEGER NOT NULL CHECK (centavos <> 0),
+                fecha INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS aportes_meta ON aportes (meta_id)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS deudas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                sentido TEXT NOT NULL,
+                persona TEXT NOT NULL,
+                concepto TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                fecha INTEGER NOT NULL,
+                vence INTEGER,
+                dias_antes INTEGER NOT NULL,
+                alarma_min INTEGER,
+                alarma_activa INTEGER NOT NULL,
+                cerrada INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        // El préstamo y sus abonos son movimientos, para que el saldo siga saliendo solo del historial.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS movimientos_deuda (
+                movimiento_id INTEGER PRIMARY KEY NOT NULL REFERENCES movimientos(id) ON DELETE CASCADE,
+                deuda_id INTEGER NOT NULL REFERENCES deudas(id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS movimientos_deuda_deuda ON movimientos_deuda (deuda_id)")
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */
@@ -329,6 +446,30 @@ class BaseDatos(contexto: Context) :
             """.trimIndent(),
         )
         db.execSQL("INSERT OR IGNORE INTO escala_notas VALUES (1, 500, 300)")
+    }
+
+    /** Las listas rápidas, como la del mercado, y lo que tiene cada una. */
+    private fun crearListas(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS listas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS articulos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                lista_id INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE,
+                nombre TEXT NOT NULL,
+                marcado INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS articulos_lista ON articulos (lista_id)")
     }
 
     /** Las notas y todo lo que las organiza. Los archivos adjuntos están aparte, en su carpeta. */
