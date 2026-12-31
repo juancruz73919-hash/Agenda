@@ -87,6 +87,7 @@ enum class Modulo(
     LOGROS(R.string.logros, R.drawable.ic_logro),
     COLORES(R.string.colores, R.drawable.ic_colores),
     BLOQUEO(R.string.bloqueo, R.drawable.ic_bloqueo),
+    COPIA(R.string.copia, R.drawable.ic_copia),
 }
 
 /**
@@ -137,6 +138,8 @@ fun PantallaInicio(
     alAbrirSemana: (Boolean) -> Unit,
     semana: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenSemana: @Composable () -> Unit,
+    copia: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenCopia: @Composable () -> Unit,
     notasDeProyecto: @Composable (proyectoId: Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
@@ -188,6 +191,7 @@ fun PantallaInicio(
         Modulo.UNIVERSIDAD -> universidad(volver)
         Modulo.COLORES -> PantallaColores(apariencia, volver)
         Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
+        Modulo.COPIA -> copia(volver)
         // Tienen su pestaña o, como las cuentas, se abren encima de todas: nunca se abren aquí.
         Modulo.CUENTAS, Modulo.CALENDARIO, Modulo.MI_DIA, Modulo.ACTIVIDADES,
         Modulo.FINANZAS, Modulo.AHORRO, Modulo.DEUDAS, null,
@@ -253,6 +257,7 @@ fun PantallaInicio(
                         Modulo.BLOQUEO -> Nota(
                             stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado),
                         )
+                        Modulo.COPIA -> resumenCopia()
                     }
                 }
             }

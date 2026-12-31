@@ -88,8 +88,8 @@ class PantallaBloqueoTest {
         encender()
         pantalla.irA("Inicio")
         pantalla.onNodeWithText("Encendido: protege Finanzas, tus notas y Bienestar").performScrollTo().performClick()
-        tocar("Pedir la huella en Finanzas, notas y Bienestar")
-        pantalla.onNodeWithText("Pedir la huella en Finanzas, notas y Bienestar").assertIsOn()
+        tocar("Pedir la huella en Finanzas, notas, Bienestar y la copia")
+        pantalla.onNodeWithText("Pedir la huella en Finanzas, notas, Bienestar y la copia").assertIsOn()
         assertTrue(Bloqueo(app).activo)
     }
 
@@ -98,8 +98,8 @@ class PantallaBloqueoTest {
         celularConClave(false)
         pantalla.irA("Inicio")
         pantalla.onNodeWithText("Bloqueo con huella").performScrollTo().performClick()
-        tocar("Pedir la huella en Finanzas, notas y Bienestar")
-        pantalla.onNodeWithText("Pedir la huella en Finanzas, notas y Bienestar").assertIsOff()
+        tocar("Pedir la huella en Finanzas, notas, Bienestar y la copia")
+        pantalla.onNodeWithText("Pedir la huella en Finanzas, notas, Bienestar y la copia").assertIsOff()
         pantalla.onNodeWithText("Tu celular no tiene bloqueo", substring = true).assertIsDisplayed()
 
         // Lo encendió y después le quitó la clave al celular.

@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import com.agenda.personal.AjustesInicio
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
+import com.agenda.personal.Copias
 import com.agenda.personal.Novedad
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
@@ -113,6 +114,7 @@ fun PantallaPrincipal(
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
     inicio: AjustesInicio,
+    copias: Copias,
     destino: Destino?,
     alLlegar: () -> Unit,
 ) {
@@ -207,6 +209,15 @@ fun PantallaPrincipal(
     fun pedirEnfoque(actividad: Actividad, ritmo: Ritmo) = confirmar(actividad) {
         control.iniciarEnfoque(actividad, ritmo)
         pedirPermiso()
+    }
+
+    // En un celular nuevo falta el permiso, y las alarmas restauradas no sonarían.
+    LaunchedEffect(Unit) {
+        if (copias.recienRestaurada) {
+            copias.olvidarRestauracion()
+            pedirPermiso()
+            alcance.launch { mensajes.showSnackbar(recursos.getString(R.string.copia_restaurada)) }
+        }
     }
 
     val susRutinas = remember(rutinas.version) { rutinas.todas() }
@@ -494,6 +505,11 @@ fun PantallaPrincipal(
                                 )
                             },
                             resumenSemana = { ResumenSemana(semanas) },
+                            copia = { alCerrar ->
+                                BackHandler(onBack = alCerrar) // Para cuando está bloqueada.
+                                Protegido(bloqueo, R.string.copia, campana) { PantallaCopia(copias, bloqueo, alCerrar) }
+                            },
+                            resumenCopia = { Nota(textoUltimaCopia(copias)) },
                             notasDeProyecto = {
                                 SeccionNotas(conocimiento, bloqueo, Vinculo(TipoVinculo.PROYECTO, it), notas)
                             },

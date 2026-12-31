@@ -217,6 +217,7 @@ internal fun PantallaFormulario(
     alGuardar: () -> Unit,
     alCerrar: () -> Unit,
     alBorrar: (() -> Unit)? = null,
+    boton: Int = R.string.guardar,
     campos: @Composable () -> Unit,
 ) {
     BackHandler(onBack = alCerrar)
@@ -239,7 +240,7 @@ internal fun PantallaFormulario(
                         onClick = alGuardar,
                         enabled = valido,
                         modifier = Modifier.padding(end = 8.dp),
-                    ) { Text(stringResource(R.string.guardar)) }
+                    ) { Text(stringResource(boton)) }
                 },
             )
         },
