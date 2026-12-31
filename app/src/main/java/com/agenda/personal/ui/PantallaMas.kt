@@ -44,9 +44,10 @@ import com.agenda.personal.R
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
+import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { PROYECTOS, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS }
+private enum class Modulo { PROYECTOS, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +58,7 @@ fun PantallaMas(
     proyectos: List<EstadoProyecto>,
     proyectoAbierto: Long?,
     alAbrirProyecto: (Long?) -> Unit,
+    bloqueo: Bloqueo,
     actividades: List<Actividad>,
     progreso: Progreso,
     estadisticas: Estadisticas,
@@ -86,6 +88,7 @@ fun PantallaMas(
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
         Modulo.UNIVERSIDAD -> universidad(volver)
+        Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         null -> Scaffold(
             topBar = {
                 TopAppBar(title = { Text(stringResource(R.string.mas)) }, actions = { campana() })
@@ -154,6 +157,9 @@ fun PantallaMas(
                             )
                         },
                     )
+                }
+                Entrada(R.drawable.ic_bloqueo, R.string.bloqueo, { modulo = Modulo.BLOQUEO }) {
+                    Nota(stringResource(if (bloqueo.activo) R.string.bloqueo_encendido else R.string.bloqueo_apagado))
                 }
             }
         }

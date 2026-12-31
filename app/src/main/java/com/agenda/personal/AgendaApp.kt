@@ -12,6 +12,7 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.BaseDatos
+import com.agenda.personal.datos.Bloqueo
 
 /** Lo que comparten las pantallas y las alarmas mientras el proceso vive. */
 class AgendaApp : Application() {
@@ -23,6 +24,7 @@ class AgendaApp : Application() {
     val logros by lazy { AlmacenLogros(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
+    val bloqueo by lazy { Bloqueo(this) }
     val historial by lazy { AlmacenAvisos(base) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }
     val notificador by lazy { Notificador(this) }

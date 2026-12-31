@@ -49,6 +49,7 @@ import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.entregas
 import com.agenda.personal.novedadesDesde
@@ -73,6 +74,7 @@ fun PantallaPrincipal(
     logros: AlmacenLogros,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    bloqueo: Bloqueo,
     control: ControlTemporizador,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
@@ -269,20 +271,23 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
                     )
-                    Pestana.FINANZAS -> PantallaFinanzas(
-                        almacen = finanzas,
-                        avisos = avisos,
-                        verPlan = verPlan,
-                        alVerPlan = { verPlan = false },
-                        pedirPermiso = ::pedirPermiso,
-                        campana = campana,
-                    )
+                    Pestana.FINANZAS -> Protegido(bloqueo, R.string.finanzas, campana) {
+                        PantallaFinanzas(
+                            almacen = finanzas,
+                            avisos = avisos,
+                            verPlan = verPlan,
+                            alVerPlan = { verPlan = false },
+                            pedirPermiso = ::pedirPermiso,
+                            campana = campana,
+                        )
+                    }
                     Pestana.MAS -> PantallaMas(
                         almacen = logros,
                         almacenProyectos = proyectos,
                         proyectos = susProyectos,
                         proyectoAbierto = proyectoAbierto,
                         alAbrirProyecto = { proyectoAbierto = it },
+                        bloqueo = bloqueo,
                         actividades = actividades,
                         progreso = progreso,
                         estadisticas = recordarEstadisticas(eventos, almacen, registros, actividades),

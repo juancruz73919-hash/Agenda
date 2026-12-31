@@ -590,4 +590,15 @@
     <string name="nota_maxima">Nota máxima</string>
     <string name="nota_para_aprobar">Nota para aprobar</string>
     <string name="ayuda_escala">Si cambias la nota máxima, las notas que ya pusiste se convierten: 4 sobre 5 pasa a ser 80 sobre 100.</string>
+
+    <string name="bloqueo">Bloqueo con huella</string>
+    <string name="bloqueo_encendido">Encendido: protege Finanzas</string>
+    <string name="bloqueo_apagado">Apagado</string>
+    <string name="pedir_huella">Pedir la huella en Finanzas</string>
+    <string name="ayuda_bloqueo">Se pide al entrar y cada vez que vuelves a la app. Si la huella falla, sirve el rostro, o el PIN, el patrón o la contraseña de tu celular. Mientras esté encendido, no se pueden hacer capturas de pantalla de Finanzas.</string>
+    <string name="bloqueo_sin_seguridad">Tu celular no tiene bloqueo de pantalla. Pon una huella o un PIN en los ajustes de Android para usar esta función.</string>
+    <string name="protegido">Está protegido con tu huella.</string>
+    <string name="desbloquear">Desbloquear</string>
+    <string name="desbloquear_seccion">Desbloquear %1$s</string>
+    <string name="confirmar_identidad">Confirma que eres tú</string>
 </resources>

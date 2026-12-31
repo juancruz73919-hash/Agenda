@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     logros = app.logros,
                     proyectos = app.proyectos,
                     universidad = app.universidad,
+                    bloqueo = app.bloqueo,
                     control = app.temporizador,
                     avisos = app.avisos,
                     historial = app.historial,
@@ -57,8 +58,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        val app = application as AgendaApp
         // Al volver a la pantalla de inicio, los widgets muestran lo que se cambió aquí.
-        (application as AgendaApp).widgets.actualizar()
+        app.widgets.actualizar()
+        // Girar el celular no es salir de la app.
+        if (!isChangingConfigurations) app.bloqueo.cerrar()
     }
 
     override fun onNewIntent(intent: Intent) {
