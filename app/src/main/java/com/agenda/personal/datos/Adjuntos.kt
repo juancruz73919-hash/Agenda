@@ -12,7 +12,7 @@ import java.util.UUID
 /**
  * Los archivos de las notas o, en otra [carpeta], las fotos de las comidas. Son copias: borrar el
  * original de la galería no las daña. Una carpeta nueva va también en `xml/adjuntos.xml`, para poder
- * abrir sus archivos, y en `xml/copia_de_seguridad*.xml`.
+ * abrir sus archivos, en `xml/copia_de_seguridad*.xml` y en `Copias.kt`.
  */
 class Adjuntos(private val contexto: Context, carpeta: String = "adjuntos") {
     private val carpeta = File(contexto.filesDir, carpeta)

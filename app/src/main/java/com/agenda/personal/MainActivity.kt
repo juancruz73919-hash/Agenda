@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     historial = app.historial,
                     ajustes = app.ajustesAvisos,
                     inicio = app.ajustesInicio,
+                    copias = app.copias,
                     destino = destino,
                     alLlegar = { destino = null },
                 )

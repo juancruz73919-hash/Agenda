@@ -4,13 +4,16 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
+internal const val BASE_BIENESTAR = "bienestar.db"
+internal const val VERSION_BIENESTAR = 1
+
 /**
  * Los datos de bienestar, en su propio archivo. Está aparte de [BaseDatos] para que la copia de
  * Android en la nube no se los lleve (`xml/copia_de_seguridad*.xml`): solo salen del celular si la
  * persona los exporta. Si cambia el nombre, hay que cambiarlo también allá.
  */
-class BaseBienestar(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "bienestar.db", null, 1) {
+class BaseBienestar(contexto: Context, archivo: String = BASE_BIENESTAR) :
+    SQLiteOpenHelper(contexto.applicationContext, archivo, null, VERSION_BIENESTAR) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)

@@ -1,6 +1,9 @@
 package com.agenda.personal
 
 import android.app.Application
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Intent
 import com.agenda.personal.datos.Adjuntos
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
@@ -29,6 +32,8 @@ import java.time.LocalDateTime
 /** Lo que comparten las pantallas y las alarmas mientras el proceso vive. */
 class AgendaApp : Application() {
     private val base by lazy { BaseDatos(this) }
+    private val baseBienestar by lazy { BaseBienestar(this) }
+    val copias by lazy { Copias(this, { base }, { baseBienestar }, ::reiniciar) }
     val eventos by lazy { AlmacenEventos(base) }
     val actividades by lazy { AlmacenActividades(base) }
     val registros by lazy { AlmacenRegistros(base) }
@@ -41,7 +46,7 @@ class AgendaApp : Application() {
     val listas by lazy { AlmacenListas(base) }
     val cuentas by lazy { AlmacenCuentas(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
-    val bienestar by lazy { AlmacenBienestar(BaseBienestar(this), Adjuntos(this, "comidas")) }
+    val bienestar by lazy { AlmacenBienestar(baseBienestar, Adjuntos(this, "comidas")) }
     val bloqueo by lazy { Bloqueo(this) }
     val apariencia by lazy { Apariencia(this) }
     val historial by lazy { AlmacenAvisos(base) }
@@ -73,6 +78,22 @@ class AgendaApp : Application() {
         )
     }
     val widgets by lazy { Widgets(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        copias.aplicarPendiente()
+        if (copias.recienRestaurada) {
+            // Las que quedaron en la barra hablan de los datos de antes.
+            getSystemService(NotificationManager::class.java).cancelAll()
+            widgets.actualizar()
+        }
+    }
+
+    /** Vuelve a abrir la app en un proceso nuevo, que no recuerda nada de los datos anteriores. */
+    private fun reiniciar() {
+        startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
+        Runtime.getRuntime().exit(0)
+    }
 
     private fun resumenSemanal(domingo: LocalDate): ResumenSemanal {
         val ahora = LocalDateTime.now()

@@ -4,9 +4,12 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-/** La base de datos de la app, guardada solo en el celular. */
-class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 16) {
+internal const val BASE_AGENDA = "agenda.db"
+internal const val VERSION_AGENDA = 16
+
+/** La base de datos de la app, guardada solo en el celular. En [archivo] puede ir la ruta de una copia. */
+class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
+    SQLiteOpenHelper(contexto.applicationContext, archivo, null, VERSION_AGENDA) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 

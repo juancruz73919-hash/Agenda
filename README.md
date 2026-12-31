@@ -60,7 +60,8 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 - **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
-- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas y Salud y bienestar.
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas, Salud y bienestar y la copia de seguridad.
+- **Copia de seguridad:** guarda todo en un archivo cifrado con tu contraseña, y lo restaura en este celular o en otro.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
@@ -145,7 +146,7 @@ Se eligen en **Inicio > Paleta de colores** y cambian al tocarlas. Los colores d
 
 Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
 
-- Se pide al entrar en Finanzas, en tus notas o en Salud y bienestar, y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
+- Se pide al entrar en Finanzas, en tus notas, en Salud y bienestar o en la copia de seguridad, y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
 - Elegir una imagen o un archivo para una nota no la vuelve a pedir si regresas en menos de dos minutos.
 - En una actividad o un proyecto, los títulos de sus notas tampoco se ven hasta desbloquear.
@@ -160,6 +161,20 @@ Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también p
 
 Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`) y se marca su módulo con `protegido = true`.
 
+## Copia de seguridad
+
+En **Inicio > Copia de seguridad**. Guarda el archivo fuera del celular, por ejemplo en Google Drive.
+
+- Lleva las dos bases de datos, los archivos de las notas, las fotos de las comidas y los ajustes. Un temporizador en marcha queda como una sesión terminada en ese momento.
+- La contraseña es obligatoria, porque lleva datos de salud y de dinero. La app no la guarda: **si la olvidas, esa copia no se puede recuperar**.
+- Restaurar **reemplaza** todo, no lo mezcla. Antes muestra qué trae la copia y qué hay en el celular. Mientras no confirmes, no cambia nada.
+- Una copia de una versión anterior de la app se pone al día al restaurarla. Una de una versión más nueva pide actualizar la app.
+- Una copia hecha sin el bloqueo con huella no lo apaga en un celular que lo tiene encendido.
+
+`Copias.kt` crea y restaura, y `Cifrado.kt` cifra (AES-256-GCM por trozos, con la clave sacada de la contraseña con PBKDF2). La copia restaurada se pone en su lugar al arrancar la app, antes de abrir las bases, así que un corte a la mitad no deja los datos mezclados.
+
+Lo que guarde un módulo nuevo en `agenda.db` o `bienestar.db` entra solo. Una carpeta de archivos o unas preferencias nuevas se añaden en `CARPETAS` (y en `crear`) o en `AJUSTES`, en `Copias.kt`.
+
 ## Cómo se arma la pantalla de inicio
 
 Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su icono y si está protegido. Para sumar uno se añade ahí, y el compilador pide su pantalla y su resumen.
@@ -172,12 +187,12 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 - El texto se guarda en Markdown (`Markdown.kt`): `# título`, `## subtítulo`, `- lista`, `**negrita**`, `[enlace](dirección)` y código entre comillas invertidas. Los botones del editor lo escriben por ti.
 - La búsqueda mira el comienzo de las palabras del título y del texto, y las etiquetas, sin importar tildes ni mayúsculas. Usa un índice de SQLite (`notas_fts`) que no repite el texto de las notas.
 - Las notas no dependen de nada: borrar una actividad, un proyecto o una colección las conserva, y editar una nota no toca el historial de la actividad.
-- Los adjuntos son copias de hasta 50 MB, en la carpeta `adjuntos` de la app. No entran en la copia de seguridad de Android en la nube, que admite 25 MB en total. Las notas sí.
+- Los adjuntos son copias de hasta 50 MB, en la carpeta `adjuntos` de la app. No entran en la copia de Android en la nube, que admite 25 MB en total. Las notas sí. La copia de seguridad de la app lleva todo.
 - Una nota admite hasta 100.000 caracteres.
 
 ## Cómo se guardan los datos de bienestar
 
-- Viven en su propia base, `bienestar.db`, y las fotos de comidas en la carpeta `comidas`. Android **no** las copia a la nube: si pierdes el celular o desinstalas la app, se pierden, salvo lo que hayas exportado.
+- Viven en su propia base, `bienestar.db`, y las fotos de comidas en la carpeta `comidas`. Android **no** las copia a la nube: si pierdes el celular o desinstalas la app, se pierden, salvo lo que tengas en una copia de seguridad.
 - **Ajustes y privacidad** exporta todo en un ZIP, con tablas que abre Excel y las fotos. También borra un tipo de registro o todos; lo borrado se sobrescribe en el archivo.
 - Ahí se elige si el sueño y las comidas salen en Mi día, y si el sueño y el ejercicio cuentan en Estadísticas. El sueño no cuenta al principio.
 - Una noche es del día en que despiertas. Los promedios solo usan los días con registro.
