@@ -26,6 +26,12 @@ data class Aviso(
     val leido: Boolean = false,
 ) {
     val clave: ClaveAviso get() = ClaveAviso(tipo, origen, momento)
+
+    /** Como se muestra con el bloqueo encendido. El texto de un pago empieza por su valor. */
+    fun sinMonto(): Aviso = if (tipo == TipoAviso.PAGO) copy(texto = texto.substringAfter(SEPARADOR_MONTO)) else this
 }
+
+/** Entre el valor de un pago y el día del cobro. */
+const val SEPARADOR_MONTO = " · "
 
 data class ClaveAviso(val tipo: TipoAviso, val origen: Long, val momento: LocalDateTime)

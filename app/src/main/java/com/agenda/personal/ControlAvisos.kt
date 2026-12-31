@@ -12,6 +12,7 @@ import com.agenda.personal.datos.ClaveAviso
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.PagoFijo
+import com.agenda.personal.datos.SEPARADOR_MONTO
 import com.agenda.personal.datos.TipoAviso
 import java.time.Instant
 import java.time.LocalDate
@@ -41,6 +42,7 @@ class ControlAvisos(
     private val sistema: SistemaAvisos,
     private val recursos: Resources,
     private val enMarcha: () -> Long?,
+    private val ocultarMontos: () -> Boolean = { false },
     private val reloj: () -> Instant = Instant::now,
     private val zona: () -> ZoneId = ZoneId::systemDefault,
 ) {
@@ -53,7 +55,7 @@ class ControlAvisos(
         val desde = ajustes.revisado ?: ahora
         if (ajustes.actuales.activas) {
             vencidos(desde, ahora).sortedBy { it.momento }.forEach {
-                if (historial.agregar(it)) sistema.mostrar(it)
+                if (historial.agregar(it)) sistema.mostrar(if (ocultarMontos()) it.sinMonto() else it)
             }
         }
         ajustes.revisado = ahora
@@ -171,7 +173,7 @@ class ControlAvisos(
             hoy.plusDays(1) -> recursos.getString(R.string.se_cobra_manana)
             else -> recursos.getString(R.string.se_cobra_el, cobro.enEspanol().lowercase())
         }
-        return "${finanzas.moneda.formato(pago.centavos)} · $dia"
+        return "${finanzas.moneda.formato(pago.centavos)}$SEPARADOR_MONTO$dia"
     }
 
     private fun cuando(evento: Evento, hoy: LocalDate): String {

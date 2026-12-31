@@ -116,6 +116,7 @@ fun PantallaAvisos(
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
+    ocultarMontos: Boolean,
     pedirPermiso: () -> Unit,
     alCerrar: () -> Unit,
 ) {
@@ -161,7 +162,7 @@ fun PantallaAvisos(
                 Seccion.HISTORIAL -> {
                     // Verlas es leerlas, también si llega una con el historial abierto.
                     LaunchedEffect(recibidos) { historial.marcarLeidos() }
-                    Historial(recibidos)
+                    Historial(if (ocultarMontos) recibidos.map { it.sinMonto() } else recibidos)
                 }
                 Seccion.ALARMAS -> Alarmas(eventos, almacen, actividades, finanzas, avisos, pedirPermiso)
                 Seccion.AJUSTES -> SeccionAjustes(ajustes.actuales) { nuevos ->

@@ -68,14 +68,14 @@ fun List<EstadoMateria>.promedio(): Int? {
 }
 
 /** Una evaluación con fecha que aún no tiene nota. */
-data class Entrega(val materia: Materia, val evaluacion: Evaluacion, val evento: Evento)
+data class FechaEvaluacion(val materia: Materia, val evaluacion: Evaluacion, val evento: Evento)
 
 /** Las que vienen desde [hoy], de la más cercana a la más lejana. */
-fun List<EstadoMateria>.proximas(hoy: LocalDate): List<Entrega> = flatMap { estado ->
+fun List<EstadoMateria>.proximas(hoy: LocalDate): List<FechaEvaluacion> = flatMap { estado ->
     estado.evaluaciones.mapNotNull { evaluacion ->
         evaluacion.evento
             ?.takeIf { it.fecha >= hoy && evaluacion.nota == null }
-            ?.let { Entrega(estado.materia, evaluacion, it) }
+            ?.let { FechaEvaluacion(estado.materia, evaluacion, it) }
     }
 }.sortedWith(compareBy({ it.evento.fecha }, { if (it.evento.todoElDia) 0 else it.evento.inicio }))
 

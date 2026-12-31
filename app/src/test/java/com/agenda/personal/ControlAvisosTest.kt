@@ -63,11 +63,12 @@ class ControlAvisosTest {
     private val lunes = LocalDate.of(2026, 6, 1)
     private var ahora = lunes.atStartOfDay(zona).toInstant()
     private var enMarcha: Long? = null
+    private var ocultarMontos = false
 
     /** Un control nuevo solo sabe lo que está guardado, como al despertar con la app cerrada. */
     private fun abrir() = ControlAvisos(
         eventos, actividades, finanzas, historial, ajustes, sistema, contexto.resources,
-        { enMarcha }, { ahora }, { zona },
+        { enMarcha }, { ocultarMontos }, { ahora }, { zona },
     )
 
     private fun a(dia: LocalDate, hora: Int, minuto: Int = 0) {
@@ -301,6 +302,18 @@ class ControlAvisosTest {
         assertEquals(TipoAviso.PAGO, sistema.mostrados.first().tipo)
         assertEquals("Música", titulos().first())
         assertEquals("$19.900 · Se cobra mañana", sistema.mostrados.first().texto)
+    }
+
+    @Test
+    fun conElBloqueoEncendidoElAvisoDeUnCobroNoDiceElValor() {
+        ocultarMontos = true
+        suscribir()
+        pasarHasta(lunes.plusDays(3).atTime(9, 0))
+        assertEquals("Se cobra mañana", sistema.mostrados.single().texto)
+        // El historial lo guarda completo, para mostrarlo si se apaga el bloqueo.
+        assertEquals("$19.900 · Se cobra mañana", historial.todos().single().texto)
+        val evento = historial.todos().single().copy(tipo = TipoAviso.EVENTO)
+        assertEquals(evento, evento.sinMonto())
     }
 
     @Test

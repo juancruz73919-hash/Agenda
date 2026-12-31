@@ -91,6 +91,7 @@ Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pid
 - Se pide al entrar en Finanzas y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
 - Mientras está encendido, Finanzas no aparece en las capturas ni en la vista de apps recientes.
+- Los avisos de pagos fijos muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que Finanzas se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 

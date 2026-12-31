@@ -29,7 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.ControlAvisos
-import com.agenda.personal.Entrega
+import com.agenda.personal.FechaEvaluacion
 import com.agenda.personal.EstadoMateria
 import com.agenda.personal.R
 import com.agenda.personal.Situacion
@@ -182,7 +182,7 @@ private fun Dato(etiqueta: Int, promedio: Int?) {
 }
 
 @Composable
-private fun Proxima(entrega: Entrega, hoy: LocalDate, alTocar: () -> Unit) {
+private fun Proxima(entrega: FechaEvaluacion, hoy: LocalDate, alTocar: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

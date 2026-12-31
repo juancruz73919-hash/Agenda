@@ -46,6 +46,7 @@ class AgendaApp : Application() {
             sistema = notificador,
             recursos = resources,
             enMarcha = { temporizador.actividadId },
+            ocultarMontos = { bloqueo.activo },
         )
     }
     val widgets by lazy { Widgets(this) }

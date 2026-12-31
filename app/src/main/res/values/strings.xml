@@ -506,7 +506,6 @@
     <string name="en_curso_proyectos">En curso</string>
     <string name="terminados">Terminados</string>
     <string name="terminado_el">Terminado el %1$s</string>
-    <string name="vencio_el">Venció el %1$s</string>
     <string name="sin_pasos">Aún no tiene tareas</string>
     <string name="nueva_tarea">Nueva tarea</string>
     <string name="agregar_tarea">Agregar tarea</string>
@@ -595,7 +594,7 @@
     <string name="bloqueo_encendido">Encendido: protege Finanzas</string>
     <string name="bloqueo_apagado">Apagado</string>
     <string name="pedir_huella">Pedir la huella en Finanzas</string>
-    <string name="ayuda_bloqueo">Se pide al entrar y cada vez que vuelves a la app. Si la huella falla, sirve el rostro, o el PIN, el patrón o la contraseña de tu celular. Mientras esté encendido, no se pueden hacer capturas de pantalla de Finanzas.</string>
+    <string name="ayuda_bloqueo">Se pide al entrar y cada vez que vuelves a la app. Si la huella falla, sirve el rostro, o el PIN, el patrón o la contraseña de tu celular. Mientras esté encendido, no se pueden hacer capturas de pantalla de Finanzas y los avisos de pagos no muestran el valor.</string>
     <string name="bloqueo_sin_seguridad">Tu celular no tiene bloqueo de pantalla. Pon una huella o un PIN en los ajustes de Android para usar esta función.</string>
     <string name="protegido">Está protegido con tu huella.</string>
     <string name="desbloquear">Desbloquear</string>

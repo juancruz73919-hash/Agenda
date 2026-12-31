@@ -220,6 +220,7 @@ fun PantallaPrincipal(
                     avisos = avisos,
                     historial = historial,
                     ajustes = ajustes,
+                    ocultarMontos = bloqueo.activo,
                     pedirPermiso = ::pedirPermiso,
                     alCerrar = { enAvisos = false },
                 )
