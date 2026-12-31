@@ -5,6 +5,7 @@ import com.agenda.personal.datos.Adjuntos
 import com.agenda.personal.datos.AjustesAvisos
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenAvisos
+import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEventos
@@ -13,8 +14,11 @@ import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.AlmacenUniversidad
+import com.agenda.personal.datos.BaseBienestar
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Bloqueo
+import com.agenda.personal.datos.CategoriaTiempo
+import java.time.LocalDate
 
 /** Lo que comparten las pantallas y las alarmas mientras el proceso vive. */
 class AgendaApp : Application() {
@@ -27,6 +31,7 @@ class AgendaApp : Application() {
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
+    val bienestar by lazy { AlmacenBienestar(BaseBienestar(this), Adjuntos(this, "comidas")) }
     val bloqueo by lazy { Bloqueo(this) }
     val historial by lazy { AlmacenAvisos(base) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }
@@ -50,7 +55,22 @@ class AgendaApp : Application() {
             recursos = resources,
             enMarcha = { temporizador.actividadId },
             ocultarMontos = { bloqueo.activo },
+            bienestar = RecordatoriosBienestar(bienestar, ::hizoEjercicio),
         )
     }
     val widgets by lazy { Widgets(this) }
+
+    /** También si lo está haciendo ahora. */
+    private fun hizoEjercicio(dia: LocalDate): Boolean {
+        val todas = actividades.todas()
+        val enMarcha = todas.find { it.id == temporizador.actividadId }
+        return enMarcha?.categoria == CategoriaTiempo.EJERCICIO || Jornadas(
+            eventos = eventos.entre(dia, dia),
+            actividades = todas,
+            registrosDeActividades = actividades.registros(),
+            registros = registros.entre(dia, dia),
+            enMarcha = null,
+            ahora = dia.atTime(23, 59),
+        ).elementos(dia).deEjercicio().isNotEmpty()
+    }
 }

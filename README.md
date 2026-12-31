@@ -19,6 +19,7 @@ La pestaña **Mi día** compara lo planeado con lo que pasó, en las 24 horas de
 - A la izquierda, con contorno, lo planeado; a la derecha, relleno, lo que se hizo. Las actividades sin hora fija van arriba hasta que tengan una sesión.
 - Toca un rato vacío para anotar lo que hiciste o, si no ha llegado, para planear un evento. El botón **+** agrega algo que no estaba en el plan.
 - Toca un elemento para ver sus horas reales y estimadas, corregirlas o borrarlas. **Comparar** suma el día y la semana.
+- El sueño aparece como un bloque y las comidas como una marca a su hora. Se pueden ocultar.
 - Un evento que ya pasó queda "Sin registrar" hasta que digas si se hizo.
 
 La pestaña **Finanzas** lleva tus ingresos y gastos:
@@ -35,13 +36,14 @@ La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva 
 
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
+- **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 
-- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas y tus notas.
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas y Salud y bienestar.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
@@ -59,6 +61,7 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.
 - **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
 - **Pago fijo:** avisa a la hora que elijas, el mismo día del cobro o hasta 7 días antes, si aún no lo has registrado.
+- **Bienestar:** beber agua cada cierto tiempo, y registrar el sueño, el ejercicio o una comida. Todos están apagados al principio. No suenan si ese día ya registraste lo que toca o llegaste al objetivo de agua.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
 
 `ControlAvisos.kt` decide qué avisar. Programa una sola alarma del sistema, la del próximo aviso, y la recalcula al sonar, al abrir la app, al reiniciar el celular y al cambiar la hora o la zona.
@@ -89,11 +92,12 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 
 Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
 
-- Se pide al entrar en Finanzas o en tus notas y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
+- Se pide al entrar en Finanzas, en tus notas o en Salud y bienestar, y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
 - Elegir una imagen o un archivo para una nota no la vuelve a pedir si regresas en menos de dos minutos.
 - En una actividad o un proyecto, los títulos de sus notas tampoco se ven hasta desbloquear.
-- Mientras está encendido, Finanzas y las notas no aparecen en las capturas ni en la vista de apps recientes.
+- El sueño y las comidas tampoco salen en Mi día ni en Estadísticas mientras está encendido.
+- Mientras está encendido, Finanzas, las notas y Salud y bienestar no aparecen en las capturas ni en la vista de apps recientes.
 - Los avisos de pagos fijos muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
@@ -107,6 +111,17 @@ Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
 - Las notas no dependen de nada: borrar una actividad, un proyecto o una colección las conserva, y editar una nota no toca el historial de la actividad.
 - Los adjuntos son copias de hasta 50 MB, en la carpeta `adjuntos` de la app. No entran en la copia de seguridad de Android en la nube, que admite 25 MB en total. Las notas sí.
 - Una nota admite hasta 100.000 caracteres.
+
+## Cómo se guardan los datos de bienestar
+
+- Viven en su propia base, `bienestar.db`, y las fotos de comidas en la carpeta `comidas`. Android **no** las copia a la nube: si pierdes el celular o desinstalas la app, se pierden, salvo lo que hayas exportado.
+- **Ajustes y privacidad** exporta todo en un ZIP, con tablas que abre Excel y las fotos. También borra un tipo de registro o todos; lo borrado se sobrescribe en el archivo.
+- Ahí se elige si el sueño y las comidas salen en Mi día, y si el sueño y el ejercicio cuentan en Estadísticas. El sueño no cuenta al principio.
+- Una noche es del día en que despiertas. Los promedios solo usan los días con registro.
+- El agua se guarda en mililitros y el ánimo de 0 a 100, así que cambiar la unidad o la escala no altera lo anterior.
+- La app no cifra la base: la protegen el cifrado del celular y, si lo enciendes, el bloqueo con huella.
+
+`Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
 
 ## Cómo se arma la línea de tiempo
 

@@ -355,6 +355,79 @@ private fun TablaPorMes(meses: List<Pair<YearMonth, Totales>>, moneda: Moneda) {
     }
 }
 
+/**
+ * Lo que vale algo en ciertas fechas, unido por una línea. Los días sin dato no se dibujan. Las
+ * [marcas] no tienen que empezar en cero. Al tocar o arrastrar se lee el punto más cercano; si no, el último.
+ */
+@Composable
+internal fun LineaDePuntos(puntos: List<Pair<LocalDate, Long>>, marcas: List<Long>, formato: (Long) -> String) {
+    val medidor = rememberTextMeasurer()
+    val estilo = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val linea = MaterialTheme.colorScheme.surfaceContainerHighest
+    val guia = MaterialTheme.colorScheme.outline
+    val fondo = MaterialTheme.colorScheme.surfaceContainer
+    var tocado by remember(puntos) { mutableStateOf<Int?>(null) }
+    val marcado = tocado ?: puntos.lastIndex
+    val textos = remember(marcas, formato, estilo) { marcas.map { medidor.measure(formato(it), estilo) } }
+    val margen = with(LocalDensity.current) { SEPARACION_EJE.toPx() }
+    val izquierda = textos.maxOf { it.size.width } + margen
+    val primero = puntos.first().first
+    val dias = (puntos.last().first.toEpochDay() - primero.toEpochDay()).coerceAtLeast(1)
+    // Un solo punto va a la derecha, donde queda siempre el último.
+    fun parte(i: Int) =
+        if (puntos.size == 1) 1f else (puntos[i].first.toEpochDay() - primero.toEpochDay()).toFloat() / dias
+    fun leer(x: Float, ancho: Int) {
+        val donde = (x - izquierda) / (ancho - izquierda)
+        tocado = puntos.indices.minBy { kotlin.math.abs(parte(it) - donde) }
+    }
+    val lecturas = puntos.map { (dia, valor) -> stringResource(R.string.saldo_del_dia, dia.corta(), formato(valor)) }
+    Text(
+        lecturas[marcado],
+        Modifier.padding(top = 4.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, end = 6.dp)
+            .height(180.dp)
+            // Quien no ve la gráfica oye todos sus valores.
+            .semantics { contentDescription = lecturas.joinToString(". ") }
+            .pointerInput(puntos, izquierda) {
+                detectHorizontalDragGestures(onDragStart = { leer(it.x, size.width) }) { cambio, _ ->
+                    cambio.consume()
+                    leer(cambio.position.x, size.width)
+                }
+            }
+            .pointerInput(puntos, izquierda) { detectTapGestures { leer(it.x, size.width) } },
+    ) {
+        val inicio = medidor.measure(primero.corta(), estilo)
+        val fin = medidor.measure(puntos.last().first.corta(), estilo)
+        val zona = eje(marcas, textos, inicio.size.height + 6.dp.toPx(), linea, linea)
+        fun donde(i: Int) = Offset(zona.area.left + zona.area.width * parte(i), zona.y(puntos[i].second))
+        val trazo = Path().apply {
+            donde(0).let { moveTo(it.x, it.y) }
+            for (i in 1..puntos.lastIndex) donde(i).let { lineTo(it.x, it.y) }
+        }
+        drawPath(trazo, colorSaldo, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val punto = donde(marcado)
+        if (tocado != null) {
+            drawLine(guia, Offset(punto.x, zona.area.top), Offset(punto.x, zona.area.bottom), 1.dp.toPx())
+        }
+        // Con muchos, los puntos taparían la línea: solo queda el que se lee.
+        puntos.indices.filter { it == marcado || puntos.size <= 31 }.forEach {
+            drawCircle(fondo, (if (it == marcado) 6 else 5).dp.toPx(), donde(it))
+            drawCircle(colorSaldo, (if (it == marcado) 5 else 3).dp.toPx(), donde(it))
+        }
+        val y = size.height - fin.size.height
+        drawText(fin, topLeft = Offset(size.width - fin.size.width, y))
+        if (puntos.size > 1 && inicio.size.width + fin.size.width + margen < zona.area.width) {
+            drawText(inicio, topLeft = Offset(zona.area.left, y))
+        }
+    }
+}
+
 /** El saldo de cada día. Al tocar o arrastrar se lee el de ese día; si no, el último. */
 @Composable
 private fun LineaDeSaldo(saldos: List<Pair<LocalDate, Long>>, moneda: Moneda) {

@@ -128,29 +128,10 @@ internal fun PantallaEstadisticas(estadisticas: Estadisticas, alCerrar: () -> Un
         }
         val inicio = elegido ?: periodo.inicio(hoy)
         val rango = periodo.rango(inicio, hoy)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Periodo.SEMANA to R.string.vista_semana, Periodo.MES to R.string.mes).forEach { (opcion, nombre) ->
-                FilterChip(
-                    selected = opcion == periodo,
-                    onClick = {
-                        // Sigue en las mismas fechas: de una semana a su mes, y al revés.
-                        elegido = opcion.inicio(rango.hasta).takeIf { it != opcion.inicio(hoy) }
-                        periodo = opcion
-                    },
-                    label = { Text(stringResource(nombre)) },
-                )
-            }
+        SelectorDePeriodo(listOf(Periodo.SEMANA, Periodo.MES), periodo, inicio, primerDia, hoy) { opcion, nuevo ->
+            periodo = opcion
+            elegido = nuevo
         }
-        Navegador(
-            titulo = if (periodo == Periodo.MES) {
-                inicio.mesCorto()
-            } else {
-                Rango(inicio, inicio.plusDays(6)).enTexto(hoy)
-            },
-            hayAnterior = inicio > periodo.inicio(primerDia),
-            haySiguiente = inicio < periodo.inicio(hoy),
-            alMover = { n -> elegido = periodo.mover(inicio, n).takeIf { it != periodo.inicio(hoy) } },
-        )
         val elementos = remember(estadisticas, rango) { estadisticas.elementos(rango) }
         val generales = remember(estadisticas, rango) { estadisticas.generales(rango) }
         when (seccion) {
@@ -159,6 +140,52 @@ internal fun PantallaEstadisticas(estadisticas: Estadisticas, alCerrar: () -> Un
             else -> Comparacion(estadisticas, periodo, rango, generales, elementos)
         }
     }
+}
+
+/**
+ * Para elegir entre las [opciones] y moverse en el tiempo, sin pasar de hoy ni, si se da, de
+ * [primerDia]. A [alCambiar] le llega dónde empieza el periodo nuevo, o null si es el actual.
+ */
+@Composable
+internal fun SelectorDePeriodo(
+    opciones: List<Periodo>,
+    periodo: Periodo,
+    inicio: LocalDate,
+    primerDia: LocalDate?,
+    hoy: LocalDate,
+    alCambiar: (Periodo, LocalDate?) -> Unit,
+) {
+    fun ir(opcion: Periodo, nuevo: LocalDate) = alCambiar(opcion, nuevo.takeIf { it != opcion.inicio(hoy) })
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        opciones.forEach { opcion ->
+            FilterChip(
+                selected = opcion == periodo,
+                // Sigue en las mismas fechas: de una semana a su mes, y al revés.
+                onClick = { ir(opcion, opcion.inicio(periodo.rango(inicio, hoy).hasta)) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (opcion) {
+                                Periodo.DIA -> R.string.vista_dia
+                                Periodo.SEMANA -> R.string.vista_semana
+                                Periodo.MES -> R.string.mes
+                            },
+                        ),
+                    )
+                },
+            )
+        }
+    }
+    Navegador(
+        titulo = when (periodo) {
+            Periodo.DIA -> if (inicio == hoy) stringResource(R.string.hoy) else inicio.fechaCorta()
+            Periodo.SEMANA -> Rango(inicio, inicio.plusDays(6)).enTexto(hoy)
+            Periodo.MES -> inicio.mesCorto()
+        },
+        hayAnterior = primerDia == null || inicio > periodo.inicio(primerDia),
+        haySiguiente = inicio < periodo.inicio(hoy),
+        alMover = { ir(periodo, periodo.mover(inicio, it)) },
+    )
 }
 
 @Composable
@@ -191,18 +218,15 @@ private fun Resumen(generales: Generales, elementos: List<Elemento>, rango: Rang
 @Composable
 private fun TiempoPorDia(elementos: List<Elemento>, rango: Rango) {
     val dias = remember(elementos, rango) { elementos.segundosPorDia(rango.dias) }
-    val esMes = rango.desde.dayOfMonth == 1 && rango.dias.size > 7
-    ColumnasDeTiempo(
-        dias.map { (dia, segundos) ->
-            val nombre = when {
-                !esMes -> dia.fechaCorta().substringBefore(' ')
-                // Con todos los números no se leería ninguno.
-                dia.dayOfMonth == 1 || dia.dayOfMonth % 5 == 0 -> "${dia.dayOfMonth}"
-                else -> ""
-            }
-            Triple(nombre, dia.fechaCorta(), segundos)
-        },
-    )
+    ColumnasDeTiempo(dias.map { (dia, segundos) -> Triple(dia.enElEje(rango), dia.fechaCorta(), segundos) })
+}
+
+/** El nombre de un día en el eje de una gráfica del [rango]. */
+internal fun LocalDate.enElEje(rango: Rango): String = when {
+    rango.dias.size <= 7 -> fechaCorta().substringBefore(' ')
+    // Con todos los números no se leería ninguno.
+    dayOfMonth == 1 || dayOfMonth % 5 == 0 -> "$dayOfMonth"
+    else -> ""
 }
 
 /** Una columna de tiempo por cada (nombre en el eje, nombre completo, segundos). */
@@ -235,7 +259,7 @@ internal fun ColumnasDeCumplimiento(datos: List<Triple<String, String, Completio
 
 /** Unas columnas que dicen su valor exacto al tocarlas. */
 @Composable
-private fun ColumnasLegibles(
+internal fun ColumnasLegibles(
     grupos: List<Grupo>,
     marcas: List<Long>,
     formato: (Long) -> String,
@@ -467,7 +491,7 @@ private fun Costumbres(costumbres: List<Costumbre>, ninguna: Int) {
 }
 
 @Composable
-private fun Tabla(titulos: List<String>, filas: List<List<String>>) {
+internal fun Tabla(titulos: List<String>, filas: List<List<String>>) {
     Column(Modifier.padding(top = 12.dp)) {
         FilaDeTabla(titulos, MaterialTheme.colorScheme.onSurfaceVariant, ANCHO_NOMBRES)
         filas.forEach {
@@ -487,12 +511,12 @@ private fun filaDeTiempo(nombre: Int, ahora: Long, antes: Long) =
     listOf(stringResource(nombre), enTiempo(ahora), enTiempo(antes), conSigno(ahora - antes, ::enTiempo))
 
 @Composable
-private fun filaDeNumero(nombre: Int, ahora: Int, antes: Int) =
+internal fun filaDeNumero(nombre: Int, ahora: Int, antes: Int) =
     listOf(stringResource(nombre), "$ahora", "$antes", conSigno(ahora - antes))
 
 private fun conSigno(numero: Int) = conSigno(numero.toLong()) { "$it" }
 
-private fun conSigno(cantidad: Long, formato: (Long) -> String): String = when {
+internal fun conSigno(cantidad: Long, formato: (Long) -> String): String = when {
     cantidad > 0 -> "+${formato(cantidad)}"
     cantidad < 0 -> "−${formato(-cantidad)}"
     else -> formato(0)
@@ -514,7 +538,7 @@ private fun CompletionRate.conCasos(): String =
         ?: stringResource(R.string.sin_datos)
 
 /** Por ejemplo "27 dic – 2 ene 2027": el año solo se escribe si no es el de [hoy]. */
-private fun Rango.enTexto(hoy: LocalDate): String {
+internal fun Rango.enTexto(hoy: LocalDate): String {
     fun LocalDate.breve() = corta().removeSuffix(" ${hoy.year}")
     return if (desde == hasta) desde.breve() else "${desde.breve()} – ${hasta.breve()}"
 }

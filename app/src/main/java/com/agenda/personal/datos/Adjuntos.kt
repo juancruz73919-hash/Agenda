@@ -9,9 +9,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
 
-/** Los archivos de las notas. Son copias: borrar el original de la galería no las daña. */
-class Adjuntos(private val contexto: Context) {
-    private val carpeta = File(contexto.filesDir, "adjuntos")
+/**
+ * Los archivos de las notas o, en otra [carpeta], las fotos de las comidas. Son copias: borrar el
+ * original de la galería no las daña. Una carpeta nueva va también en `xml/adjuntos.xml`, para poder
+ * abrir sus archivos, y en `xml/copia_de_seguridad*.xml`.
+ */
+class Adjuntos(private val contexto: Context, carpeta: String = "adjuntos") {
+    private val carpeta = File(contexto.filesDir, carpeta)
 
     fun archivo(adjunto: Adjunto) = File(carpeta, adjunto.archivo)
 
@@ -56,12 +60,16 @@ class Adjuntos(private val contexto: Context) {
     fun borrar(adjuntos: Collection<Adjunto>) = adjuntos.forEach { archivo(it).delete() }
 
     /**
-     * Borra lo que ninguna nota usa, por si la app se cerró a mitad de una. Los recientes se dejan:
-     * pueden ser de una nota que se está escribiendo.
+     * Borra lo que nada usa, por si la app se cerró a mitad de una. Los recientes se dejan:
+     * pueden ser de algo que se está escribiendo.
      */
     fun limpiar(enUso: Set<String>) {
         val ayer = System.currentTimeMillis() - 24 * 60 * 60 * 1000
         carpeta.listFiles()?.filter { it.name !in enUso && it.lastModified() < ayer }?.forEach { it.delete() }
+    }
+
+    fun borrarTodo() {
+        carpeta.deleteRecursively()
     }
 
     private companion object {

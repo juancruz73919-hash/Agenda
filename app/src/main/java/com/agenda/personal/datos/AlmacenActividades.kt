@@ -195,5 +195,5 @@ class AlmacenActividades(private val base: BaseDatos) {
 private fun Cursor.fecha(columna: Int): LocalDate = LocalDate.ofEpochDay(getLong(columna))
 
 /** Los días se guardan como bits: lunes es 1, martes 2, miércoles 4... */
-private fun diasDe(bits: Int): Set<DayOfWeek> =
+internal fun diasDe(bits: Int): Set<DayOfWeek> =
     DayOfWeek.entries.filterTo(LinkedHashSet()) { bits and (1 shl (it.value - 1)) != 0 }

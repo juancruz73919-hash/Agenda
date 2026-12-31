@@ -47,7 +47,7 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { PROYECTOS, CONOCIMIENTO, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
+private enum class Modulo { PROYECTOS, CONOCIMIENTO, BIENESTAR, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,13 +68,22 @@ fun PantallaMas(
     resumenUniversidad: @Composable () -> Unit,
     conocimiento: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenConocimiento: @Composable () -> Unit,
+    bienestarAbierto: Boolean,
+    alAbrirBienestar: (Boolean) -> Unit,
+    bienestar: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenBienestar: @Composable () -> Unit,
     notasDeProyecto: @Composable (proyectoId: Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
     val volver = { modulo = null }
-    // También se llega a un proyecto desde Mi día, sin pasar por esta pantalla.
-    when (if (proyectoAbierto != null) Modulo.PROYECTOS else modulo) {
+    // También se llega a un proyecto o al bienestar desde Mi día, sin pasar por esta pantalla.
+    val actual = when {
+        proyectoAbierto != null -> Modulo.PROYECTOS
+        bienestarAbierto -> Modulo.BIENESTAR
+        else -> modulo
+    }
+    when (actual) {
         Modulo.PROYECTOS -> PantallaProyectos(
             almacen = almacenProyectos,
             proyectos = proyectos,
@@ -88,6 +97,10 @@ fun PantallaMas(
             alCerrar = volver,
         )
         Modulo.CONOCIMIENTO -> conocimiento(volver)
+        Modulo.BIENESTAR -> bienestar {
+            alAbrirBienestar(false)
+            volver()
+        }
         Modulo.ESTADISTICAS -> PantallaEstadisticas(estadisticas, volver)
         Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
@@ -120,6 +133,7 @@ fun PantallaMas(
                 Entrada(R.drawable.ic_conocimiento, R.string.conocimiento, { modulo = Modulo.CONOCIMIENTO }) {
                     resumenConocimiento()
                 }
+                Entrada(R.drawable.ic_bienestar, R.string.bienestar, { alAbrirBienestar(true) }) { resumenBienestar() }
                 Entrada(R.drawable.ic_estadisticas, R.string.estadisticas, { modulo = Modulo.ESTADISTICAS }) {
                     val semana = remember(estadisticas) {
                         estadisticas.generales(Periodo.SEMANA.rango(Periodo.SEMANA.inicio(hoy), hoy))

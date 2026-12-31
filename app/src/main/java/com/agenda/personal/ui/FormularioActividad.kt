@@ -161,13 +161,7 @@ fun FormularioActividad(
                 stringResource(R.string.dias_que_toca),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                diasDeLaSemana.forEach { dia ->
-                    BotonDia(dia, dia in dias, Modifier.weight(1f)) {
-                        dias = if (dia in dias) dias - dia else dias + dia
-                    }
-                }
-            }
+            DiasDeLaSemana(dias) { dias = it }
             AlarmaDeActividad(alarma) { alarma = it }
             Numero(duracion, R.string.duracion_estimada, stringResource(R.string.ayuda_duracion)) {
                 duracion = it
@@ -228,6 +222,17 @@ internal fun Numero(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+@Composable
+internal fun DiasDeLaSemana(elegidos: Set<DayOfWeek>, alCambiar: (Set<DayOfWeek>) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        diasDeLaSemana.forEach { dia ->
+            BotonDia(dia, dia in elegidos, Modifier.weight(1f)) {
+                alCambiar(if (dia in elegidos) elegidos - dia else elegidos + dia)
+            }
+        }
+    }
 }
 
 @Composable
