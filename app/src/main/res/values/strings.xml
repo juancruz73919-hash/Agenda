@@ -1143,7 +1143,7 @@
     <string name="espanol_a_ingles">Español a inglés</string>
     <string name="ayuda_ingles_a_espanol">Sale una palabra en inglés y escribes su significado.</string>
     <string name="ayuda_espanol_a_ingles">Sale el significado en español y escribes la palabra en inglés.</string>
-    <string name="ayuda_ronda">Primero salen las que más fallas y las que no has practicado. No importan las tildes ni las mayúsculas.</string>
+    <string name="ayuda_ronda">La mitad son para repasar, primero las que más fallas, y la mitad nuevas, desde las más usadas. No importan las tildes ni las mayúsculas.</string>
     <string name="palabras_aprendidas">Aprendidas</string>
     <string name="empezar_ronda">Empezar</string>
     <string name="practicar_sin_tarjetas">Para practicar hace falta al menos una tarjeta.</string>

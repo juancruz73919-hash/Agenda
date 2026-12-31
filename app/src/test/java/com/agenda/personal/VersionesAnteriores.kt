@@ -1,6 +1,7 @@
 package com.agenda.personal
 
 import android.database.sqlite.SQLiteDatabase
+import com.agenda.personal.datos.MAS_PALABRAS
 
 /** Quita lo que añadieron las versiones posteriores a [version], para probar la actualización. */
 fun SQLiteDatabase.volverALaVersion(version: Int) {
@@ -8,6 +9,9 @@ fun SQLiteDatabase.volverALaVersion(version: Int) {
     if (version < 15) {
         execSQL("DROP TABLE tarjetas")
         execSQL("DROP TABLE temas")
+    }
+    if (version == 15) {
+        MAS_PALABRAS.forEach { (palabra, _) -> execSQL("DELETE FROM tarjetas WHERE palabra = ?", arrayOf(palabra)) }
     }
     if (version < 11) execSQL("DROP TABLE cuentas")
     if (version < 12) {

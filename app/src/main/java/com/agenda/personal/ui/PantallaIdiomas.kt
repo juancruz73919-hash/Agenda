@@ -98,6 +98,10 @@ internal fun PantallaIdiomas(almacen: AlmacenIdiomas, alCerrar: () -> Unit) {
     var busqueda by rememberSaveable { mutableStateOf("") }
     val desplazamiento = rememberLazyGridState()
     val tarjetas = remember(almacen.version) { almacen.tarjetas(idioma) }
+    val visibles = remember(tarjetas, busqueda) {
+        val buscado = busqueda.trim().sinTildes()
+        tarjetas.filter { buscado in it.palabra.sinTildes() || buscado in it.significado.sinTildes() }
+    }
     val temas = remember(almacen.version) { almacen.temas(idioma) }
     val tema = temas.find { it.id == temaAbierto }
 
@@ -180,10 +184,6 @@ internal fun PantallaIdiomas(almacen: AlmacenIdiomas, alCerrar: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val buscado = busqueda.trim().sinTildes()
-                    val visibles = tarjetas.filter {
-                        buscado in it.palabra.sinTildes() || buscado in it.significado.sinTildes()
-                    }
                     item(key = "buscar", span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             CampoTexto(R.string.buscar_palabra, busqueda) { busqueda = it }

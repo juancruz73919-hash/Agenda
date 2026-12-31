@@ -36,8 +36,8 @@ class AlmacenIdiomasTest {
         almacen.anotar(the.id, false)
         almacen.guardar(the.copy(significado = "el, la"))
         assertEquals(Tarjeta(the.id, "the", "el, la", aciertos = 2, fallos = 1), tarjetas().first())
-        val id = almacen.guardar(Tarjeta(palabra = "house", significado = "casa"))
-        assertEquals(Tarjeta(id, "house", "casa"), tarjetas().last())
+        val id = almacen.guardar(Tarjeta(palabra = "sloth", significado = "perezoso"))
+        assertEquals(Tarjeta(id, "sloth", "perezoso"), tarjetas().last())
     }
 
     @Test
@@ -57,10 +57,32 @@ class AlmacenIdiomasTest {
         listas.guardar(Lista(nombre = "Mercado"))
         base.writableDatabase.volverALaVersion(14)
         base.close()
-        assertEquals(100, tarjetas().size)
+        assertEquals(1000, tarjetas().size)
         assertEquals("Mercado", listas.listas().single().nombre)
         almacen.borrarTarjeta(tarjetas().first().id)
         base.close()
-        assertEquals(99, tarjetas().size)
+        assertEquals(999, tarjetas().size)
+    }
+
+    /** La 0.26.0 traía solo las 100 primeras. */
+    @Test
+    fun desdeLaDeCienLleganLasDemasSinTocarLoDeLaPersona() {
+        base.writableDatabase.volverALaVersion(15)
+        assertEquals(100, tarjetas().size)
+        val (the, be, to) = tarjetas()
+        almacen.guardar(the.copy(significado = "el, la, lo"))
+        almacen.anotar(the.id, true)
+        almacen.borrarTarjeta(be.id)
+        almacen.guardar(to.copy(palabra = "to go"))
+        almacen.guardar(Tarjeta(palabra = "House", significado = "mi casa"))
+        val antes = tarjetas()
+        base.close()
+
+        val ahora = tarjetas()
+        assertEquals(antes, ahora.take(antes.size))
+        assertEquals(100 - 1 + 900, ahora.size) // La suya de "House" vale por la nueva.
+        assertTrue(ahora.none { it.palabra == "be" || it.palabra == "to" })
+        base.close()
+        assertEquals(ahora, tarjetas())
     }
 }
