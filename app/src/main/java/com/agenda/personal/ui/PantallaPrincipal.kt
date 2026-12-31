@@ -46,13 +46,12 @@ import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenRegistros
-import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.novedadesDesde
 import com.agenda.personal.recompensa
 import kotlinx.coroutines.launch
 
-private enum class Pestana(val nombre: Int, val icono: Int) {
+enum class Pestana(val nombre: Int, val icono: Int) {
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
@@ -72,16 +71,16 @@ fun PantallaPrincipal(
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
-    destino: TipoAviso?,
+    destino: Pestana?,
     alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var enAvisos by rememberSaveable { mutableStateOf(false) }
-    // Al tocar una notificación se abre la pestaña de la que habla.
+    // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
-            pestana = if (destino == TipoAviso.EVENTO) Pestana.CALENDARIO else Pestana.ACTIVIDADES
+            pestana = destino
             enAvisos = false
             alLlegar()
         }

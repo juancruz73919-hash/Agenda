@@ -118,6 +118,15 @@ fun AlarmManager.programarReloj(cuando: Instant, alSonar: PendingIntent, alTocar
     }
 }
 
+/** Para lo que solo importa si alguien mira la pantalla: con el celular en reposo, espera a que despierte. */
+fun AlarmManager.programarSinDespertar(cuando: Instant, alSonar: PendingIntent) {
+    if (permiteExactas()) {
+        setExact(AlarmManager.RTC, cuando.toEpochMilli(), alSonar)
+    } else {
+        set(AlarmManager.RTC, cuando.toEpochMilli(), alSonar)
+    }
+}
+
 private fun AlarmManager.permiteExactas() =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || canScheduleExactAlarms()
 
@@ -135,6 +144,7 @@ class ReceptorAvisos : BroadcastReceiver() {
         } else {
             app.avisos.revisar()
         }
+        app.widgets.actualizar()
     }
 }
 
