@@ -58,9 +58,9 @@ import com.agenda.personal.totales
 import java.time.LocalDate
 import java.time.YearMonth
 
-private enum class Seccion(val nombre: Int) {
+private enum class SeccionFinanzas(val nombre: Int) {
     RESUMEN(R.string.resumen),
-    HISTORIAL(R.string.historial),
+    HISTORIAL(R.string.historial_finanzas),
     GRAFICAS(R.string.graficas),
 }
 
@@ -68,11 +68,11 @@ private const val RECIENTES = 5
 
 /** El dinero: resumen, historial y gráficas y, encima, el formulario o las categorías si se abren. */
 @Composable
-fun PantallaFinanzas(almacen: AlmacenFinanzas) {
+fun PantallaFinanzas(almacen: AlmacenFinanzas, campana: @Composable () -> Unit) {
     val hoy = fechaActual()
     val movimientos = remember(almacen.version) { almacen.movimientos() }
     val categorias = remember(almacen.version) { almacen.categorias() }
-    var seccion by rememberSaveable { mutableStateOf(Seccion.RESUMEN) }
+    var seccion by rememberSaveable { mutableStateOf(SeccionFinanzas.RESUMEN) }
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es uno nuevo.
     var enCategorias by rememberSaveable { mutableStateOf(false) }
     var eligiendoMoneda by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +114,7 @@ fun PantallaFinanzas(almacen: AlmacenFinanzas) {
             alCrear = { enFormulario = 0 },
             alAbrirCategorias = { enCategorias = true },
             alAbrirMoneda = { eligiendoMoneda = true },
+            campana = campana,
         ) {
             if (movimientos.isEmpty()) {
                 Vacio(stringResource(R.string.sin_movimientos))
@@ -122,16 +123,16 @@ fun PantallaFinanzas(almacen: AlmacenFinanzas) {
             // Conserva los filtros y el mes elegido al pasar de una sección a otra.
             estados.SaveableStateProvider(seccion) {
                 when (seccion) {
-                    Seccion.RESUMEN -> Resumen(
+                    SeccionFinanzas.RESUMEN -> Resumen(
                         movimientos = movimientos,
                         moneda = almacen.moneda,
                         hoy = hoy,
                         alAbrir = { enFormulario = it },
-                        alVerTodos = { seccion = Seccion.HISTORIAL },
+                        alVerTodos = { seccion = SeccionFinanzas.HISTORIAL },
                     )
-                    Seccion.HISTORIAL ->
+                    SeccionFinanzas.HISTORIAL ->
                         Historial(movimientos, categorias, almacen.moneda, hoy) { enFormulario = it }
-                    Seccion.GRAFICAS -> Graficas(movimientos, almacen.moneda, hoy)
+                    SeccionFinanzas.GRAFICAS -> Graficas(movimientos, almacen.moneda, hoy)
                 }
             }
         }
@@ -154,11 +155,12 @@ fun PantallaFinanzas(almacen: AlmacenFinanzas) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Marco(
-    seccion: Seccion,
-    alElegirSeccion: (Seccion) -> Unit,
+    seccion: SeccionFinanzas,
+    alElegirSeccion: (SeccionFinanzas) -> Unit,
     alCrear: () -> Unit,
     alAbrirCategorias: () -> Unit,
     alAbrirMoneda: () -> Unit,
+    campana: @Composable () -> Unit,
     contenido: @Composable () -> Unit,
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
@@ -168,6 +170,7 @@ private fun Marco(
                 TopAppBar(
                     title = { Text(stringResource(R.string.finanzas)) },
                     actions = {
+                        campana()
                         Box {
                             IconButton(onClick = { menuAbierto = true }) {
                                 Icon(
@@ -195,7 +198,7 @@ private fun Marco(
                     },
                 )
                 SecondaryTabRow(selectedTabIndex = seccion.ordinal) {
-                    Seccion.entries.forEach {
+                    SeccionFinanzas.entries.forEach {
                         Tab(
                             selected = it == seccion,
                             onClick = { alElegirSeccion(it) },

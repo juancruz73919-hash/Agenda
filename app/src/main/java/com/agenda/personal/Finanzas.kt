@@ -50,6 +50,12 @@ fun List<Movimiento>.saldoPorDia(desde: LocalDate, hasta: LocalDate): List<Pair<
     }.toList()
 }
 
+/** Si ya hay otra categoría del mismo tipo que se llama igual, sin contar tildes ni mayúsculas. */
+fun List<Categoria>.repite(categoria: Categoria): Boolean = any {
+    it.tipo == categoria.tipo && it.id != categoria.id &&
+        it.nombre.sinTildes() == categoria.nombre.sinTildes()
+}
+
 /** Qué movimientos mostrar en el historial. Lo que es null o está vacío no filtra. */
 data class Filtro(
     val texto: String = "",

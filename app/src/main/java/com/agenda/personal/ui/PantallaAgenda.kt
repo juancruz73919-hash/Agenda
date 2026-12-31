@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.Evento
@@ -57,7 +58,13 @@ enum class Vista(val dias: Int, val nombre: Int) {
 }
 
 @Composable
-fun PantallaAgenda(almacen: AlmacenEventos) {
+fun PantallaAgenda(
+    almacen: AlmacenEventos,
+    avisos: ControlAvisos,
+    anticipacionInicial: Int,
+    pedirPermiso: () -> Unit,
+    campana: @Composable () -> Unit,
+) {
     var ahora by remember { mutableStateOf(LocalDateTime.now()) }
     val hoy = ahora.toLocalDate()
     var dia by rememberSaveable { mutableStateOf(hoy) }
@@ -95,15 +102,17 @@ fun PantallaAgenda(almacen: AlmacenEventos) {
     if (enEdicion != null) {
         FormularioEvento(
             evento = enEdicion,
+            anticipacionInicial = anticipacionInicial,
             alCambiar = { borrador = it },
             alGuardar = {
-                almacen.guardar(enEdicion.copy(titulo = enEdicion.titulo.trim()))
+                avisos.cambiar { almacen.guardar(enEdicion.copy(titulo = enEdicion.titulo.trim())) }
+                if (enEdicion.alarma?.activa == true) pedirPermiso()
                 dia = enEdicion.fecha
                 cambios++
                 borrador = null
             },
             alBorrar = {
-                almacen.borrar(enEdicion.id)
+                avisos.cambiar { almacen.borrar(enEdicion.id) }
                 cambios++
                 borrador = null
             },
@@ -128,6 +137,7 @@ fun PantallaAgenda(almacen: AlmacenEventos) {
                 alIrAHoy = { dia = hoy },
                 alMover = { mover(it) },
                 alElegirVista = { vista = it },
+                campana = campana,
             )
         },
         floatingActionButton = {
@@ -175,6 +185,7 @@ private fun Barra(
     alIrAHoy: () -> Unit,
     alMover: (Int) -> Unit,
     alElegirVista: (Vista) -> Unit,
+    campana: @Composable () -> Unit,
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
     val borde = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -190,21 +201,20 @@ private fun Barra(
             border = borde,
             contentPadding = PaddingValues(horizontal = 14.dp),
         ) { Text(stringResource(R.string.hoy), color = MaterialTheme.colorScheme.onSurface) }
-        IconButton(onClick = { alMover(-1) }, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = { alMover(-1) }, modifier = Modifier.size(36.dp)) {
             Icon(painterResource(R.drawable.ic_anterior), stringResource(R.string.anterior))
         }
-        IconButton(onClick = { alMover(1) }, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = { alMover(1) }, modifier = Modifier.size(36.dp)) {
             Icon(painterResource(R.drawable.ic_siguiente), stringResource(R.string.siguiente))
         }
         Text(
             text = dia.mesCorto(),
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 4.dp),
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        campana()
         Box {
             OutlinedButton(
                 onClick = { menuAbierto = true },

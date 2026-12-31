@@ -16,6 +16,7 @@ data class Actividad(
     val duracionMinutos: Int?,
     val creada: LocalDate,
     val reglas: List<Regla>,
+    val alarma: Alarma? = null,
 ) {
     val reglaActual: Regla get() = reglas.last()
 

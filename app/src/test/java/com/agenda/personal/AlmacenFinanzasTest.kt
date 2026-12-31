@@ -94,20 +94,44 @@ class AlmacenFinanzasTest {
         assertEquals(Moneda.EUR, AlmacenFinanzas(base, ajustes).moneda)
     }
 
-    @Test
-    fun alActualizarConservaLoGuardado() {
-        // Deja la base como en la versión 2, sin las tablas de finanzas, y con una actividad.
+    /** Quita lo que añadieron las versiones posteriores a [version] y guarda una actividad. */
+    private fun volverALaVersion(version: Int) {
         base.writableDatabase.run {
             execSQL("DROP TABLE movimientos")
             execSQL("DROP TABLE categorias")
-            execSQL("INSERT INTO actividades VALUES (1, 'Correr', 'ROJO', NULL, ${dia.toEpochDay()})")
+            if (version < 3) {
+                execSQL("DROP TABLE avisos")
+                for (tabla in listOf("eventos", "actividades")) {
+                    execSQL("ALTER TABLE $tabla DROP COLUMN alarma_min")
+                    execSQL("ALTER TABLE $tabla DROP COLUMN alarma_activa")
+                }
+            }
+            execSQL(
+                "INSERT INTO actividades (id, nombre, color, creada) " +
+                    "VALUES (1, 'Correr', 'ROJO', ${dia.toEpochDay()})",
+            )
             execSQL("INSERT INTO reglas VALUES (1, ${dia.toEpochDay()}, 127, 0, 0)")
-            version = 2
+            this.version = version
         }
         base.close()
-        BaseDatos(contexto).use { nueva ->
-            assertEquals("Correr", AlmacenActividades(nueva).todas().single().nombre)
-            assertEquals(11, AlmacenFinanzas(nueva, ajustes).categorias().size)
-        }
+    }
+
+    private fun compruebaActualizacion() = BaseDatos(contexto).use { nueva ->
+        assertEquals("Correr", AlmacenActividades(nueva).todas().single().nombre)
+        val finanzas = AlmacenFinanzas(nueva, ajustes)
+        assertEquals(11, finanzas.categorias().size)
+        assertEquals(emptyList<Movimiento>(), finanzas.movimientos())
+    }
+
+    @Test
+    fun actualizaDesdeLaVersion2SinPerderNada() {
+        volverALaVersion(2)
+        compruebaActualizacion()
+    }
+
+    @Test
+    fun actualizaDesdeLaVersion3SinPerderNada() {
+        volverALaVersion(3)
+        compruebaActualizacion()
     }
 }

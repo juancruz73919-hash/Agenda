@@ -23,7 +23,10 @@ class AlmacenActividades(private val base: BaseDatos) {
         val reglas = leer("SELECT actividad_id, desde, dias, minimo_seg, gracia_dias FROM reglas ORDER BY desde") {
             it.getLong(0) to Regla(it.fecha(1), diasDe(it.getInt(2)), it.getInt(3), it.getInt(4))
         }.groupBy({ it.first }, { it.second })
-        return leer("SELECT id, nombre, color, duracion_min, creada FROM actividades ORDER BY id") {
+        return leer(
+            "SELECT id, nombre, color, duracion_min, creada, alarma_min, alarma_activa " +
+                "FROM actividades ORDER BY id",
+        ) {
             Actividad(
                 id = it.getLong(0),
                 nombre = it.getString(1),
@@ -31,6 +34,7 @@ class AlmacenActividades(private val base: BaseDatos) {
                 duracionMinutos = if (it.isNull(3)) null else it.getInt(3),
                 creada = it.fecha(4),
                 reglas = reglas.getValue(it.getLong(0)),
+                alarma = it.alarma(5),
             )
         }
     }
@@ -45,6 +49,7 @@ class AlmacenActividades(private val base: BaseDatos) {
             put("color", actividad.color.name)
             put("duracion_min", actividad.duracionMinutos)
             put("creada", actividad.creada.toEpochDay())
+            put(actividad.alarma)
         }
         // Sin REPLACE: borraría la fila anterior y, en cascada, todo su historial.
         val id = if (actividad.id == 0L) {

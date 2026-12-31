@@ -79,6 +79,7 @@ fun FormularioActividad(
     var gracia by rememberSaveable {
         mutableStateOf(regla?.let { enCampo(it.graciaDias) } ?: GRACIA_INICIAL)
     }
+    var alarma by rememberSaveable { mutableStateOf(actividad?.alarma) }
     var confirmarBorrado by remember { mutableStateOf(false) }
 
     val duracionMinutos = duracion.toIntOrNull()?.takeIf { it > 0 }
@@ -104,6 +105,7 @@ fun FormularioActividad(
                 duracionMinutos = duracionMinutos,
                 creada = actividad?.creada ?: hoy,
                 reglas = if (sinCambios) anteriores else anteriores + nueva,
+                alarma = alarma,
             ),
         )
     }
@@ -163,6 +165,7 @@ fun FormularioActividad(
                     }
                 }
             }
+            AlarmaDeActividad(alarma) { alarma = it }
             Numero(duracion, R.string.duracion_estimada, stringResource(R.string.ayuda_duracion)) {
                 duracion = it
             }

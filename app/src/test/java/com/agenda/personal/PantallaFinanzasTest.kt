@@ -1,6 +1,5 @@
 package com.agenda.personal
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -11,10 +10,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.text.AnnotatedString
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -40,13 +37,6 @@ class PantallaFinanzasTest {
         pantalla.onNodeWithText("Guardar").assertIsNotEnabled()
         pantalla.onNodeWithText(categoria).performClick()
         pantalla.onNodeWithText("Guardar").assertIsEnabled().performClick()
-    }
-
-    /** Sin dar el foco al campo: el cursor dentro de un diálogo deja a Robolectric esperando sin fin. */
-    private fun nombrar(texto: String) {
-        pantalla.onNodeWithText("Nombre").performSemanticsAction(SemanticsActions.SetText) {
-            it(AnnotatedString(texto))
-        }
     }
 
     @Before
@@ -97,17 +87,15 @@ class PantallaFinanzasTest {
     }
 
     @Test
-    fun creaUnaCategoriaDesdeElFormulario() {
-        pantalla.onNodeWithContentDescription("Nuevo movimiento").performClick()
-        pantalla.onNodeWithText("Nueva categoría").performClick()
-        nombrar("alimentacion")
-        pantalla.onNodeWithText("Aceptar").assertIsNotEnabled() // Ya existe con tilde.
-        nombrar("Mascota")
-        pantalla.onNodeWithText("Aceptar").performClick()
-        pantalla.onNodeWithText("Cantidad").performTextInput("10")
-        pantalla.onNodeWithText("Concepto").performTextInput("Croquetas")
-        pantalla.onNodeWithText("Guardar").performClick() // La nueva ya quedó elegida.
-        assertEquals("Mascota", app.finanzas.movimientos().single().categoria.nombre)
+    fun borrarUnaCategoriaConservaSusMovimientos() {
+        registrar("100", "Bus", "Transporte")
+        pantalla.onNodeWithContentDescription("Más opciones").performClick()
+        pantalla.onNodeWithText("Categorías").performClick()
+        pantalla.onNodeWithContentDescription("Borrar Otros gastos").assertDoesNotExist()
+        pantalla.onNodeWithContentDescription("Borrar Transporte").performClick()
+        pantalla.onNodeWithText("Borrar").performClick()
+        pantalla.onNodeWithText("Transporte").assertDoesNotExist()
+        assertEquals("Otros gastos", app.finanzas.movimientos().single().categoria.nombre)
     }
 
     @Test

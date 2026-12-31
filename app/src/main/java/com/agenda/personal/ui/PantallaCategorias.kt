@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.agenda.personal.R
 import com.agenda.personal.datos.Categoria
 import com.agenda.personal.datos.TipoMovimiento
-import com.agenda.personal.sinTildes
+import com.agenda.personal.repite
 
 /** Las categorías de gastos y de ingresos, para añadir, renombrar o borrar. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,9 +140,7 @@ internal fun NombrarCategoria(
 ) {
     var nombre by rememberSaveable { mutableStateOf(categoria.nombre) }
     val limpio = nombre.trim()
-    val repetida = existentes.any {
-        it.tipo == categoria.tipo && it.id != categoria.id && it.nombre.sinTildes() == limpio.sinTildes()
-    }
+    val repetida = existentes.repite(categoria.copy(nombre = limpio))
     AlertDialog(
         onDismissRequest = alCerrar,
         title = {

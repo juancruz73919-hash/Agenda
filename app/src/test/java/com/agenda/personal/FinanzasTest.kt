@@ -6,6 +6,7 @@ import com.agenda.personal.datos.TipoMovimiento
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -70,6 +71,14 @@ class FinanzasTest {
         assertEquals(listOf("Bus"), conceptos(Filtro(categoriaId = bus.id)))
         val primero = LocalDate.parse("2026-02-01")
         assertEquals(listOf("Mercado"), conceptos(Filtro(desde = primero, hasta = primero)))
+    }
+
+    @Test
+    fun reconoceCategoriasRepetidas() {
+        val categorias = listOf(salario, comida, bus)
+        assertTrue(categorias.repite(Categoria(0, TipoMovimiento.GASTO, "alimentacion")))
+        assertFalse(categorias.repite(Categoria(0, TipoMovimiento.INGRESO, "Alimentación")))
+        assertFalse(categorias.repite(comida)) // Dejarle el mismo nombre no es repetirla.
     }
 
     @Test

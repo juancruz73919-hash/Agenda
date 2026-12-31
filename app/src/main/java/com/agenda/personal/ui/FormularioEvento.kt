@@ -68,6 +68,7 @@ private enum class Dialogo { FECHA, INICIO, FIN, BORRAR }
 @Composable
 fun FormularioEvento(
     evento: Evento,
+    anticipacionInicial: Int,
     alCambiar: (Evento) -> Unit,
     alGuardar: () -> Unit,
     alBorrar: () -> Unit,
@@ -145,6 +146,7 @@ fun FormularioEvento(
                     )
                 }
             }
+            AlarmaDeEvento(evento, anticipacionInicial) { alCambiar(evento.copy(alarma = it)) }
             OutlinedTextField(
                 value = evento.notas,
                 onValueChange = { alCambiar(evento.copy(notas = it)) },
