@@ -24,6 +24,9 @@ La pestaña **Mi día** compara lo planeado con lo que pasó, en las 24 horas de
 La pestaña **Finanzas** lleva tus ingresos y gastos:
 
 - El botón **+** registra un movimiento. **Historial** permite buscar, filtrar por fechas, categoría o tipo, y tocar un movimiento para editarlo o borrarlo.
+- **Plan** tiene los límites y los pagos fijos:
+  - Un **límite** es lo máximo que quieres gastar al mes en una categoría. Muestra cuánto te queda y avisa, mientras escribes un gasto, si te vas a pasar. No impide guardarlo.
+  - Un **pago fijo** es un gasto que se repite, como el arriendo o una suscripción. Avisa antes de cada cobro. **Registrar pago** abre el gasto ya escrito para que corrijas el valor si cambió.
 - **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
@@ -41,13 +44,23 @@ La **campana** reúne el historial de notificaciones, todas las alarmas y los aj
 
 - **Evento:** activa la alarma en su formulario y elige la anticipación. Si es de todo el día, se cuenta desde las 9am.
 - **Actividad:** el recordatorio es opcional y solo tiene hora. Suena los días que toca, si aún no está hecha, en descanso o en marcha.
+- **Pago fijo:** avisa a la hora que elijas, el mismo día del cobro o hasta 7 días antes, si aún no lo has registrado.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
 
 `ControlAvisos.kt` decide qué avisar. Programa una sola alarma del sistema, la del próximo aviso, y la recalcula al sonar, al abrir la app, al reiniciar el celular y al cambiar la hora o la zona.
 
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
-- Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado o la actividad es de hoy.
+- Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado, la actividad es de hoy o el cobro no ha pasado.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Límites y pagos fijos
+
+`Presupuestos.kt` calcula lo gastado y los cobros a partir del historial. Un pago fijo no descuenta nada del saldo hasta que registras el cobro.
+
+- Los límites empiezan de nuevo el día 1 de cada mes.
+- Un cobro sin registrar queda como vencido hasta que lo registres o lo omitas. Los siguientes avisan igual.
+- Si borras del historial el gasto de un cobro, ese cobro vuelve a quedar pendiente.
+- Un pago del día 31 se cobra el último día en los meses más cortos.
 
 ## Modo enfoque
 

@@ -78,10 +78,16 @@ fun PantallaPrincipal(
     var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var enAvisos by rememberSaveable { mutableStateOf(false) }
+    var verPlan by rememberSaveable { mutableStateOf(false) }
     // Al tocar una notificación se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
         if (destino != null) {
-            pestana = if (destino == TipoAviso.EVENTO) Pestana.CALENDARIO else Pestana.ACTIVIDADES
+            pestana = when (destino) {
+                TipoAviso.EVENTO -> Pestana.CALENDARIO
+                TipoAviso.PAGO -> Pestana.FINANZAS
+                TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Pestana.ACTIVIDADES
+            }
+            verPlan = destino == TipoAviso.PAGO
             enAvisos = false
             alLlegar()
         }
@@ -204,6 +210,7 @@ fun PantallaPrincipal(
                     eventos = eventos,
                     almacen = almacen,
                     actividades = actividades,
+                    finanzas = finanzas,
                     avisos = avisos,
                     historial = historial,
                     ajustes = ajustes,
@@ -253,7 +260,14 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         campana = campana,
                     )
-                    Pestana.FINANZAS -> PantallaFinanzas(finanzas, campana)
+                    Pestana.FINANZAS -> PantallaFinanzas(
+                        almacen = finanzas,
+                        avisos = avisos,
+                        verPlan = verPlan,
+                        alVerPlan = { verPlan = false },
+                        pedirPermiso = ::pedirPermiso,
+                        campana = campana,
+                    )
                     Pestana.MAS -> PantallaMas(
                         almacen = logros,
                         actividades = actividades,

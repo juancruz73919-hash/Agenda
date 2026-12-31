@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 6) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 8) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -26,6 +26,53 @@ class BaseDatos(contexto: Context) :
         if (anterior < 4) crearFinanzas(db)
         if (anterior < 5) crearLineaDeTiempo(db)
         if (anterior < 6) crearLogros(db)
+    }
+
+    /**
+     * Los presupuestos se crean aquí, y no al actualizar, para que aparezcan venga de la versión que
+     * venga: otra rama pudo instalarse antes con un número igual o mayor y sin estas tablas.
+     */
+    override fun onOpen(db: SQLiteDatabase) {
+        if (!db.isReadOnly) crearPresupuestos(db)
+    }
+
+    /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */
+    private fun crearPresupuestos(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS presupuestos (
+                categoria_id INTEGER PRIMARY KEY NOT NULL REFERENCES categorias(id) ON DELETE CASCADE,
+                centavos INTEGER NOT NULL CHECK (centavos > 0)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS pagos_fijos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                categoria_id INTEGER NOT NULL REFERENCES categorias(id),
+                frecuencia TEXT NOT NULL,
+                desde INTEGER NOT NULL,
+                dias_antes INTEGER NOT NULL,
+                alarma_min INTEGER,
+                alarma_activa INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        // Los cobros resueltos: con movimiento, pagados; sin él, omitidos. Borrar el movimiento borra
+        // su fila, así que el cobro vuelve a quedar pendiente.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cobros (
+                pago_id INTEGER NOT NULL REFERENCES pagos_fijos(id) ON DELETE CASCADE,
+                fecha INTEGER NOT NULL,
+                movimiento_id INTEGER UNIQUE REFERENCES movimientos(id) ON DELETE CASCADE,
+                PRIMARY KEY (pago_id, fecha)
+            )
+            """.trimIndent(),
+        )
     }
 
     /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */

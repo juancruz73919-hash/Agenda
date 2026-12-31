@@ -33,6 +33,7 @@ class AgendaApp : Application() {
         ControlAvisos(
             eventos = eventos,
             actividades = actividades,
+            finanzas = finanzas,
             historial = historial,
             ajustes = ajustesAvisos,
             sistema = notificador,
