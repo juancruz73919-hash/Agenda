@@ -56,7 +56,7 @@ class PantallaBienestarTest {
     private fun conDatos(accion: () -> Unit) = pantalla.runOnUiThread(accion)
 
     private fun abrir() {
-        nodo("Más").performClick()
+        pantalla.irA("Inicio")
         tocar("Salud y bienestar")
     }
 
@@ -207,18 +207,18 @@ class PantallaBienestarTest {
             app.bienestar.guardar(sueno(ayer))
             app.bienestar.guardar(Comida(0, ayer, 780, TipoComida.ALMUERZO, "Lentejas"))
         }
-        nodo("Mi día").performClick()
+        pantalla.irA("Mi día")
         if (hoy.dayOfWeek == DayOfWeek.SUNDAY) tocarIcono("Semana anterior") // Deja el domingo; falta el sábado.
         pantalla.onNodeWithContentDescription(ayer.enEspanol(), substring = true).performClick()
         nodo("Lentejas").performScrollTo().assertIsDisplayed()
         pantalla.onAllNodesWithText("Sueño").onFirst().performScrollTo().performClick()
         nodo("8 h · 11pm – 7am").assertIsDisplayed()
         // Volver a Mi día y abrir la comida.
-        nodo("Mi día").performClick()
+        pantalla.irA("Mi día")
         nodo("Lentejas").performScrollTo().performClick()
         nodo("Almuerzo · 1pm").assertIsDisplayed()
         conDatos { app.bienestar.guardar(app.bienestar.ajustes().copy(enMiDia = false)) }
-        nodo("Mi día").performClick()
+        pantalla.irA("Mi día")
         nodo("Lentejas").assertDoesNotExist()
     }
 
@@ -231,9 +231,9 @@ class PantallaBienestarTest {
             app.bloqueo.alternar()
             app.bloqueo.cerrar()
         }
-        nodo("Mi día").performClick()
+        pantalla.irA("Mi día")
         nodo("Secreta").assertDoesNotExist()
-        nodo("Más").performClick()
+        pantalla.irA("Inicio")
         nodo("Agua: 2 vasos de 8 vasos").assertDoesNotExist()
         tocar("Salud y bienestar")
         nodo("Desbloquear").assertIsDisplayed()

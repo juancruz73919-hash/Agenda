@@ -34,6 +34,7 @@ class PantallaAgendaTest {
 
     @Test
     fun creaEditaYBorraUnEvento() {
+        pantalla.irA("Calendario")
         pantalla.onNodeWithContentDescription("Nuevo evento").performClick()
         pantalla.onNodeWithText("Guardar").assertIsNotEnabled()
         pantalla.onNodeWithText("Título").performTextInput("Yoga")

@@ -42,6 +42,7 @@ class AgendaApp : Application() {
     val bloqueo by lazy { Bloqueo(this) }
     val apariencia by lazy { Apariencia(this) }
     val historial by lazy { AlmacenAvisos(base) }
+    val ajustesInicio by lazy { AjustesInicio(this) }
     val ajustesAvisos by lazy { AjustesAvisos(this) }
     val notificador by lazy { Notificador(this) }
     val temporizador by lazy {

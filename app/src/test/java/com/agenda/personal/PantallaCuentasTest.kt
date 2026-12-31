@@ -44,7 +44,7 @@ class PantallaCuentasTest {
 
     @Test
     fun creaUnCumpleanosYSeVeArribaDelCalendario() {
-        tocar("Más")
+        pantalla.irA("Inicio")
         tocar("Cuenta regresiva")
         tocarIcono("Nueva cuenta regresiva")
         texto("¿Qué esperas?").performTextInput("Mi cumple")
@@ -61,7 +61,7 @@ class PantallaCuentasTest {
         assertTrue(cuenta.anual)
 
         tocarIcono("Cerrar")
-        tocar("Calendario")
+        pantalla.irA("Calendario")
         tocar("Mi cumple") // La ficha abre las cuentas.
         texto("¡Es hoy!").assertDoesNotExist()
         texto("Mi cumple").performClick()
@@ -85,7 +85,7 @@ class PantallaCuentasTest {
         pantalla.runOnUiThread {
             app.eventos.guardar(Evento(titulo = "Parcial", fecha = hoy.plusDays(30), inicio = 480, fin = 600))
         }
-        tocar("Más")
+        pantalla.irA("Inicio")
         tocar("Cuenta regresiva")
         tocar("Elegir un evento del calendario")
         tocar("Parcial")

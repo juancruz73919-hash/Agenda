@@ -34,7 +34,7 @@ class PantallaRutinasTest {
     private fun deHoy() = app.eventos.entre(hoy, hoy).map { it.titulo }
 
     private fun abrirRutinas() {
-        tocar("Más")
+        pantalla.irA("Inicio")
         tocar("Rutinas")
     }
 

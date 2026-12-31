@@ -2,7 +2,13 @@
 
 Agenda de uso personal para Android, hecha con Kotlin y Jetpack Compose.
 
-Muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
+Abre en **Inicio**, con una tarjeta por módulo y lo más importante de cada uno. El lápiz lo personaliza:
+
+- Arrastra un módulo para cambiar su lugar.
+- La estrella destaca uno: sale arriba de todos y más grande. Al principio es la cuenta regresiva, con los días en grande y las que siguen.
+- El ojo oculta los que no uses. No se borra nada: quedan al final, en **Ver módulos ocultos**.
+
+La pestaña **Calendario** muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
 - Arriba van los días que faltan para lo que esperas. Tócalos para ver todas tus cuentas regresivas.
@@ -33,7 +39,7 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
 
-La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
+Estos módulos no tienen pestaña y se abren desde **Inicio**:
 
 - **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
@@ -46,7 +52,6 @@ La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva 
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
-
 - **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
 - **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas y Salud y bienestar.
 
@@ -113,13 +118,13 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 
 ## Paletas de colores
 
-Se eligen en **Más > Paleta de colores** y cambian al tocarlas. Los colores de los eventos, las rachas y las gráficas son los mismos en todas, porque identifican algo.
+Se eligen en **Inicio > Paleta de colores** y cambian al tocarlas. Los colores de los eventos, las rachas y las gráficas son los mismos en todas, porque identifican algo.
 
 `Tema.kt` tiene los colores de cada una. Las pantallas los toman de `MaterialTheme.colorScheme`, así que una pantalla nueva no necesita nada más. Para agregar una paleta: su nombre en `Paleta` (`Apariencia.kt`), sus colores en `Tema.kt` y su texto en `PantallaColores.kt`. `PaletasTest` comprueba que todo se lea bien.
 
 ## Bloqueo con huella
 
-Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
+Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
 
 - Se pide al entrar en Finanzas, en tus notas o en Salud y bienestar, y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
@@ -131,7 +136,16 @@ Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pid
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 
-Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
+- En Inicio, las tarjetas de Finanzas, Conocimiento y Salud y bienestar no muestran datos mientras está encendido, ni siquiera después de desbloquear.
+
+Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`) y se marca su módulo con `protegido = true`.
+
+## Cómo se arma la pantalla de inicio
+
+Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su icono y si está protegido. Para sumar uno se añade ahí, y el compilador pide su pantalla y su resumen.
+
+- El orden, los ocultos y el destacado se guardan en el celular (`Inicio.kt`), fuera de la base de datos.
+- A quien ya personalizó su inicio, un módulo nuevo le aparece visible, detrás del que lo precede en `Modulo`.
 
 ## Cómo se guardan las notas
 

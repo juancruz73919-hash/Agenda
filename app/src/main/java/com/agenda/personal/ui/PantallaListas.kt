@@ -49,7 +49,7 @@ import com.agenda.personal.datos.Articulo
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Lista
 
-/** Lo que se ve de las listas en la pestaña Más. */
+/** Lo que se ve de las listas en Inicio. */
 @Composable
 internal fun ResumenListas(almacen: AlmacenListas) {
     val (listas, pendientes) = remember(almacen.version) {

@@ -46,7 +46,7 @@ class PantallaActividadesTest {
 
     @Test
     fun creaUnaActividadYLaMarcaAMano() {
-        pantalla.onNodeWithText("Actividades").performClick()
+        pantalla.irA("Actividades")
         crear("Correr")
         val casilla = pantalla.onNodeWithContentDescription("Marcar Correr como hecha")
         casilla.assertIsOff().performClick().assertIsOn()
@@ -57,18 +57,18 @@ class PantallaActividadesTest {
 
     @Test
     fun elTemporizadorSigueAlNavegarYAlVolverAAbrir() {
-        pantalla.onNodeWithText("Actividades").performClick()
+        pantalla.irA("Actividades")
         crear("Correr")
         crear("Leer")
         pantalla.onNodeWithContentDescription("Iniciar Correr").performClick()
-        pantalla.onNodeWithText("Calendario").performClick()
+        pantalla.irA("Calendario")
         pantalla.onNodeWithContentDescription("Pausar").performClick()
         pantalla.activityRule.scenario.recreate()
         pantalla.onNodeWithText("En pausa").assertIsDisplayed()
         pantalla.onNodeWithContentDescription("Reanudar").performClick()
 
         // Con uno abierto, empezar otro pide confirmación.
-        pantalla.onNodeWithText("Actividades").performClick()
+        pantalla.irA("Actividades")
         pantalla.onNodeWithContentDescription("Iniciar Leer").performClick()
         pantalla.onNodeWithText("Cancelar").performClick()
         assertEquals("Correr", enMarcha())
@@ -81,7 +81,7 @@ class PantallaActividadesTest {
 
     @Test
     fun elModoEnfoqueTrabajaDescansaYSigue() {
-        pantalla.onNodeWithText("Actividades").performClick()
+        pantalla.irA("Actividades")
         val hoy = LocalDate.now()
         val regla = Regla(hoy, DayOfWeek.entries.toSet(), minimoSegundos = 1800, graciaDias = 7)
         pantalla.runOnUiThread {
@@ -133,7 +133,7 @@ class PantallaActividadesTest {
 
     @Test
     fun corrigeElDiaDesdeElDetalle() {
-        pantalla.onNodeWithText("Actividades").performClick()
+        pantalla.irA("Actividades")
         crear("Correr")
         val hoy = LocalDate.now()
         val id = app.actividades.todas().single().id

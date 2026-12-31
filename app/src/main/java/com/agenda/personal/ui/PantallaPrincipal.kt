@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.agenda.personal.AjustesInicio
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Novedad
@@ -67,11 +68,12 @@ import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 enum class Pestana(val nombre: Int, val icono: Int) {
+    /** La pantalla de inicio. Conserva el nombre de antes porque Android puede restaurarlo al actualizar la app. */
+    MAS(R.string.inicio, R.drawable.ic_inicio),
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
-    MAS(R.string.mas, R.drawable.ic_secciones),
 }
 
 /** Lo que abre una notificación o un widget: una pestaña o, encima de ella, las [cuentas] regresivas. */
@@ -98,10 +100,11 @@ fun PantallaPrincipal(
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
+    inicio: AjustesInicio,
     destino: Destino?,
     alLlegar: () -> Unit,
 ) {
-    var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
+    var pestana by rememberSaveable { mutableStateOf(Pestana.MAS) }
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
@@ -114,7 +117,7 @@ fun PantallaPrincipal(
             pestana = destino.pestana
             // A Finanzas solo se llega así desde el aviso de un cobro.
             verPlan = destino.pestana == Pestana.FINANZAS
-            // Y a Más, desde un recordatorio de bienestar: el panel tiene todo a la mano.
+            // Y a Inicio, desde un recordatorio de bienestar: el panel tiene todo a la mano.
             if (destino.pestana == Pestana.MAS) {
                 proyectoAbierto = null
                 lugarBienestar = LugarBienestar()
@@ -362,7 +365,14 @@ fun PantallaPrincipal(
                                 ejercicio = ajustesBienestar.ejercicioEnEstadisticas,
                             )
                         }
-                        PantallaMas(
+                        val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
+                        PantallaInicio(
+                            ajustes = inicio,
+                            alIrA = { pestana = it },
+                            resumenCalendario = { ResumenCalendario(eventos) },
+                            resumenMiDia = { ResumenMiDia(elementos, deHoy, susProyectos.entregas(hoy, hoy), it) },
+                            resumenActividades = { ResumenActividades(actividades, deHoy, enMarcha) },
+                            resumenFinanzas = { ResumenFinanzas(finanzas, hoy) },
                             almacen = logros,
                             almacenProyectos = proyectos,
                             proyectos = susProyectos,

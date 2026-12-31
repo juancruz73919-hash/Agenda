@@ -59,6 +59,8 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+private const val SIGUIENTES_EN_INICIO = 3
+
 internal val TipoCuenta.icono: Int
     get() = when (this) {
         TipoCuenta.EXAMEN -> R.drawable.ic_universidad
@@ -122,15 +124,38 @@ internal fun FranjaCuentas(cuentas: Cuentas, alAbrir: () -> Unit) {
     }
 }
 
-/** Lo que dice la tarjeta de la pestaña Más. */
+/** Lo que dice la tarjeta de Inicio. Si está [destacado], la principal va en grande y debajo las que siguen. */
 @Composable
-internal fun ResumenCuentas(cuentas: Cuentas) {
+internal fun ResumenCuentas(cuentas: Cuentas, destacado: Boolean) {
     val principal = cuentas.principal
+    val recursos = LocalResources.current
     if (principal == null) {
         Nota(stringResource(R.string.cuentas_vacio))
-    } else {
-        Nota("${principal.cuenta.titulo}: ${LocalResources.current.cuantoFalta(principal.faltan).lowercase()}")
+        return
     }
+    if (!destacado) {
+        Nota("${principal.cuenta.titulo}: ${recursos.cuantoFalta(principal.faltan).lowercase()}")
+        return
+    }
+    Text(
+        recursos.cuantoFalta(principal.faltan),
+        style = MaterialTheme.typography.displaySmall,
+        fontWeight = FontWeight.Bold,
+    )
+    Text(
+        principal.cuenta.titulo,
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Nota(principal.cuando())
+    Box(Modifier.padding(vertical = 6.dp)) { Barra(principal.fraccion, principal.cuenta.color.borde) }
+    val siguientes = cuentas.enOrden.drop(1)
+    siguientes.take(SIGUIENTES_EN_INICIO).forEach {
+        FilaDeInicio(it.cuenta.titulo, recursos.cuantoFalta(it.faltan), it.cuenta.color)
+    }
+    val sobran = siguientes.size - SIGUIENTES_EN_INICIO
+    if (sobran > 0) Nota(stringResource(R.string.widget_y_mas, sobran))
 }
 
 /** Todas las cuentas regresivas: la principal en grande, las que vienen y las que ya pasaron. */

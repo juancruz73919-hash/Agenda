@@ -29,7 +29,7 @@ class PantallaColoresTest {
 
     @Test
     fun laElegidaSeAplicaYSeGuarda() {
-        pantalla.onNodeWithText("Más").performClick()
+        pantalla.irA("Inicio")
         pantalla.onNodeWithText("Paleta de colores").performScrollTo().performClick()
         pantalla.onNodeWithText("Azul noche").assertIsSelected()
         pantalla.onNodeWithText("Bosque").performClick()

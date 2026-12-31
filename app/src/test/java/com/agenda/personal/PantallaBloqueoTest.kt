@@ -56,7 +56,7 @@ class PantallaBloqueoTest {
     @Test
     fun apagadoNoPideNada() {
         celularConClave(true)
-        tocar("Finanzas")
+        pantalla.irA("Finanzas")
         salirYVolver()
         pantalla.onNodeWithContentDescription("Nuevo movimiento").assertIsDisplayed()
         assertFalse(oculta())
@@ -65,7 +65,7 @@ class PantallaBloqueoTest {
     @Test
     fun seCierraAlSalirYConservaLoEscrito() {
         encender()
-        tocar("Finanzas")
+        pantalla.irA("Finanzas")
         pantalla.onNodeWithContentDescription("Nuevo movimiento").performClick()
         pantalla.onNodeWithText("Concepto").performTextInput("Mercado")
         pantalla.activityRule.scenario.recreate() // Girar el celular no lo cierra.
@@ -79,14 +79,14 @@ class PantallaBloqueoTest {
         pantalla.runOnUiThread { app.bloqueo.abrir() }
         pantalla.onNodeWithText("Mercado").assertIsDisplayed()
         pantalla.onNodeWithContentDescription("Cerrar").performClick()
-        tocar("Calendario")
+        pantalla.irA("Calendario")
         assertFalse(oculta())
     }
 
     @Test
     fun cambiarElAjusteEsperaLaConfirmacion() {
         encender()
-        tocar("Más")
+        pantalla.irA("Inicio")
         pantalla.onNodeWithText("Encendido: protege Finanzas, tus notas y Bienestar").performScrollTo().performClick()
         tocar("Pedir la huella en Finanzas, notas y Bienestar")
         pantalla.onNodeWithText("Pedir la huella en Finanzas, notas y Bienestar").assertIsOn()
@@ -96,7 +96,7 @@ class PantallaBloqueoTest {
     @Test
     fun sinBloqueoDePantallaNoSeEnciendeNiDejaPorFuera() {
         celularConClave(false)
-        tocar("Más")
+        pantalla.irA("Inicio")
         pantalla.onNodeWithText("Bloqueo con huella").performScrollTo().performClick()
         tocar("Pedir la huella en Finanzas, notas y Bienestar")
         pantalla.onNodeWithText("Pedir la huella en Finanzas, notas y Bienestar").assertIsOff()
@@ -106,7 +106,7 @@ class PantallaBloqueoTest {
         encender()
         celularConClave(false)
         salirYVolver()
-        tocar("Finanzas")
+        pantalla.irA("Finanzas")
         pantalla.onNodeWithContentDescription("Nuevo movimiento").assertIsDisplayed()
         assertEquals(true, app.bloqueo.activo)
     }

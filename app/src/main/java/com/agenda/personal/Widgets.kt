@@ -154,6 +154,7 @@ class Widgets(private val app: AgendaApp) {
 
     /** La principal en grande y, si caben, las que siguen. */
     private fun cuenta(cuentas: Cuentas, alto: Int) = vista(R.layout.widget_cuenta).apply {
+        pintar(R.id.fondo, colores.background)
         setOnClickPendingIntent(android.R.id.background, abrirCuentas())
         val principal = cuentas.principal
         setViewVisibility(R.id.cabecera, if (principal == null) View.GONE else View.VISIBLE)
