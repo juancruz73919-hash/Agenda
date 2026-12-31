@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import java.time.LocalDate
@@ -27,8 +28,8 @@ class PantallaAgendaTest {
     val pantalla = createAndroidComposeRule<MainActivity>()
 
     /** Abre la base de datos aparte, como al volver a iniciar la app. */
-    private fun guardados() = AlmacenEventos(RuntimeEnvironment.getApplication()).use {
-        it.entre(LocalDate.now().minusDays(7), LocalDate.now().plusDays(7))
+    private fun guardados() = BaseDatos(RuntimeEnvironment.getApplication()).use {
+        AlmacenEventos(it).entre(LocalDate.now().minusDays(7), LocalDate.now().plusDays(7))
     }
 
     @Test

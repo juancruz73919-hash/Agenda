@@ -197,7 +197,7 @@ private fun Dato(etiqueta: Int, valor: String, alTocar: () -> Unit) {
 }
 
 @Composable
-private fun Colores(elegido: ColorEvento, alElegir: (ColorEvento) -> Unit) {
+internal fun Colores(elegido: ColorEvento, alElegir: (ColorEvento) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ColorEvento.entries.forEach { color ->
             val nombre = stringResource(

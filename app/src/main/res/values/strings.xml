@@ -27,4 +27,69 @@
     <string name="color_amarillo">Amarillo</string>
     <string name="color_lavanda">Lavanda</string>
     <string name="color_verde">Verde</string>
+
+    <string name="calendario">Calendario</string>
+    <string name="actividades">Actividades</string>
+    <string name="para_hoy">Para hoy</string>
+    <string name="otros_dias">Hoy no tocan</string>
+    <string name="sin_actividades">Aquí van las actividades que haces ciertos días, sin hora fija, como correr o estudiar. Toca + para crear la primera.</string>
+    <string name="nueva_actividad">Nueva actividad</string>
+    <string name="editar_actividad">Editar actividad</string>
+    <string name="editar">Editar</string>
+    <string name="nombre">Nombre</string>
+    <string name="dias_que_toca">Días que toca</string>
+    <string name="duracion_estimada">Duración estimada en minutos (opcional)</string>
+    <string name="ayuda_duracion">Con duración, el temporizador cuenta hacia atrás y avisa al final.</string>
+    <string name="minimo">Mínimo de minutos para contar (opcional)</string>
+    <string name="ayuda_minimo">Una sesión más corta se guarda, pero no marca el día como hecho.</string>
+    <string name="error_minimo">El mínimo no puede ser mayor que la duración.</string>
+    <string name="gracia">Perdonar 1 fallo cada tantos días (opcional)</string>
+    <string name="ayuda_gracia">Vacío: cualquier fallo reinicia la racha.</string>
+    <string name="cambio_desde_hoy">Los cambios de días, mínimo y fallos perdonados valen desde hoy. Tu historial anterior no cambia.</string>
+    <string name="confirmar_borrar_actividad">¿Borrar la actividad y todo su historial?</string>
+
+    <string name="iniciar">Iniciar</string>
+    <string name="iniciar_actividad">Iniciar %1$s</string>
+    <string name="iniciar_cuenta">Iniciar %1$s min</string>
+    <string name="cronometro">Cronómetro</string>
+    <string name="pausar">Pausar</string>
+    <string name="reanudar">Reanudar</string>
+    <string name="terminar">Terminar y guardar</string>
+    <string name="en_pausa">En pausa</string>
+    <string name="otra_en_marcha">%1$s sigue en marcha</string>
+    <string name="otra_en_marcha_texto">Se guardará su tiempo y empezará %1$s.</string>
+    <string name="guardar_y_empezar">Guardar y empezar</string>
+    <string name="sesion_guardada">Sesión guardada: %1$s</string>
+    <string name="sesion_corta">Sesión guardada: %1$s. El día cuenta desde %2$s.</string>
+    <string name="canal_temporizador">Temporizador</string>
+    <string name="aviso_titulo">Terminaste: %1$s</string>
+
+    <string name="marcar_hecha">Marcar %1$s como hecha</string>
+    <string name="racha">Racha</string>
+    <string name="racha_actual">Racha actual</string>
+    <string name="mejor_racha">Mejor racha</string>
+    <string name="esta_semana">Esta semana</string>
+    <string name="este_mes">Este mes</string>
+    <string name="del_mes">Mes: %1$s</string>
+    <string name="sin_datos">sin datos aún</string>
+    <string name="hoy_total">Hoy %1$s</string>
+    <string name="hoy_descanso">Hoy descansas</string>
+    <string name="hecho">Hecho</string>
+    <string name="descanso">Descanso</string>
+    <string name="sin_marcar">Sin marcar</string>
+    <string name="perdonado">Perdonado</string>
+    <string name="fallo">Fallo</string>
+    <string name="hecho_por_sesion">Cuenta como hecho por el tiempo de una sesión.</string>
+    <string name="sesiones">Sesiones: %1$s en total</string>
+    <string name="borrar_sesion">Borrar sesión de %1$s</string>
+    <plurals name="cumplimiento">
+        <item quantity="one">%1$d de %2$d día · %3$d %%</item>
+        <item quantity="many">%1$d de %2$d días · %3$d %%</item>
+        <item quantity="other">%1$d de %2$d días · %3$d %%</item>
+    </plurals>
+    <plurals name="dias_racha">
+        <item quantity="one">%d día</item>
+        <item quantity="many">%d días</item>
+        <item quantity="other">%d días</item>
+    </plurals>
 </resources>

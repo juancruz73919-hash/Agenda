@@ -1,38 +1,13 @@
 package com.agenda.personal.datos
 
 import android.content.ContentValues
-import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
 import java.time.LocalDate
 
-/** Guarda los eventos en una base de datos SQLite dentro del celular. */
-class AlmacenEventos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 1) {
-
-    override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL(
-            """
-            CREATE TABLE eventos (
-                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                titulo TEXT NOT NULL,
-                fecha INTEGER NOT NULL,
-                inicio INTEGER NOT NULL,
-                fin INTEGER NOT NULL,
-                todo_el_dia INTEGER NOT NULL,
-                color TEXT NOT NULL,
-                notas TEXT NOT NULL
-            )
-            """.trimIndent(),
-        )
-        db.execSQL("CREATE INDEX eventos_fecha ON eventos (fecha)")
-    }
-
-    override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) = Unit
-
+/** Lee y guarda los eventos con hora fija. */
+class AlmacenEventos(private val base: BaseDatos) {
     /** Eventos entre [desde] y [hasta], ambos incluidos. */
     fun entre(desde: LocalDate, hasta: LocalDate): List<Evento> =
-        readableDatabase.query(
+        base.readableDatabase.query(
             "eventos",
             arrayOf("id", "titulo", "fecha", "inicio", "fin", "todo_el_dia", "color", "notas"),
             "fecha BETWEEN ${desde.toEpochDay()} AND ${hasta.toEpochDay()}",
@@ -68,10 +43,10 @@ class AlmacenEventos(contexto: Context) :
             put("color", evento.color.name)
             put("notas", evento.notas)
         }
-        writableDatabase.replaceOrThrow("eventos", null, valores)
+        base.writableDatabase.replaceOrThrow("eventos", null, valores)
     }
 
     fun borrar(id: Long) {
-        writableDatabase.delete("eventos", "id = $id", null)
+        base.writableDatabase.delete("eventos", "id = $id", null)
     }
 }

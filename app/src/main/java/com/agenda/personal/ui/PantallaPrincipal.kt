@@ -1,0 +1,152 @@
+package com.agenda.personal.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.agenda.personal.ControlTemporizador
+import com.agenda.personal.R
+import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.AlmacenActividades
+import com.agenda.personal.datos.AlmacenEventos
+import com.agenda.personal.duracionCorta
+import kotlinx.coroutines.launch
+
+private enum class Pestana(val nombre: Int, val icono: Int) {
+    CALENDARIO(R.string.calendario, R.drawable.ic_calendario),
+    ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades),
+}
+
+/** Las dos pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
+@Composable
+fun PantallaPrincipal(
+    eventos: AlmacenEventos,
+    almacen: AlmacenActividades,
+    control: ControlTemporizador,
+) {
+    var pestana by rememberSaveable { mutableStateOf(Pestana.CALENDARIO) }
+    val estados = rememberSaveableStateHolder()
+    val actividades = remember(almacen.version) { almacen.todas() }
+    val activo = control.activo
+    val enMarcha = actividades.find { it.id == activo?.actividadId }
+
+    val mensajes = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
+    val recursos = LocalResources.current
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // La actividad que espera a que se confirme el cierre de la que está en marcha.
+    var enEspera by remember { mutableStateOf<Pair<Actividad, Boolean>?>(null) }
+
+    fun iniciar(actividad: Actividad, cuentaRegresiva: Boolean) {
+        control.iniciar(actividad, cuentaRegresiva)
+        // Solo la cuenta regresiva avisa. Si ya se respondió, el sistema no vuelve a preguntar.
+        if (cuentaRegresiva && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    fun terminar() {
+        val sesion = control.finalizar() ?: return
+        if (sesion.actualDurationSeconds == 0L) return
+        val duracion = duracionCorta(sesion.actualDurationSeconds)
+        val minimo = enMarcha?.reglaDe(sesion.dia)?.minimoSegundos ?: 0
+        val texto = if (sesion.actualDurationSeconds < minimo) {
+            recursos.getString(R.string.sesion_corta, duracion, duracionCorta(minimo.toLong()))
+        } else {
+            recursos.getString(R.string.sesion_guardada, duracion)
+        }
+        alcance.launch { mensajes.showSnackbar(texto) }
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(mensajes) },
+        bottomBar = {
+            Column {
+                if (activo != null && enMarcha != null) {
+                    BarraTemporizador(enMarcha, activo, control, alTerminar = ::terminar)
+                }
+                NavigationBar {
+                    Pestana.entries.forEach { opcion ->
+                        NavigationBarItem(
+                            selected = opcion == pestana,
+                            onClick = { pestana = opcion },
+                            icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
+                            label = { Text(stringResource(opcion.nombre)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { margenes ->
+        Box(
+            Modifier
+                .padding(margenes)
+                .consumeWindowInsets(margenes),
+        ) {
+            estados.SaveableStateProvider(pestana) {
+                when (pestana) {
+                    Pestana.CALENDARIO -> PantallaAgenda(eventos)
+                    Pestana.ACTIVIDADES -> PantallaActividades(
+                        almacen = almacen,
+                        actividades = actividades,
+                        enMarcha = enMarcha?.id,
+                        alIniciar = { actividad, cuentaRegresiva ->
+                            if (control.activo == null) {
+                                iniciar(actividad, cuentaRegresiva)
+                            } else {
+                                enEspera = actividad to cuentaRegresiva
+                            }
+                        },
+                        alBorrar = control::borrarActividad,
+                    )
+                }
+            }
+        }
+    }
+
+    enEspera?.let { (siguiente, cuentaRegresiva) ->
+        AlertDialog(
+            onDismissRequest = { enEspera = null },
+            title = { Text(stringResource(R.string.otra_en_marcha, enMarcha?.nombre.orEmpty())) },
+            text = { Text(stringResource(R.string.otra_en_marcha_texto, siguiente.nombre)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        iniciar(siguiente, cuentaRegresiva)
+                        enEspera = null
+                    },
+                ) { Text(stringResource(R.string.guardar_y_empezar)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { enEspera = null }) { Text(stringResource(R.string.cancelar)) }
+            },
+        )
+    }
+}
