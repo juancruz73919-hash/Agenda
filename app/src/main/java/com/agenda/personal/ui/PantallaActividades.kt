@@ -93,6 +93,7 @@ fun PantallaActividades(
     alEnfocar: (Actividad, Ritmo) -> Unit,
     alBorrar: (Long) -> Unit,
     pedirPermiso: () -> Unit,
+    notas: @Composable (actividadId: Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     val hoy = fechaActual()
@@ -130,6 +131,7 @@ fun PantallaActividades(
             alMarcar = { dia, marca -> almacen.marcar(detalle.id, dia, marca) },
             alBorrarSesion = almacen::borrarSesion,
             alEditar = { enFormulario = detalle.id },
+            notas = { notas(detalle.id) },
             alCerrar = { alAbrir(null) },
         )
     } else {

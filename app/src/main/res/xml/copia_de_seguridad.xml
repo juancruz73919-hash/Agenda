@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La copia en la nube admite 25 MB: si los adjuntos la llenaran, dejaría de guardarse todo lo demás. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude
+            domain="file"
+            path="adjuntos/" />
+    </cloud-backup>
+</data-extraction-rules>

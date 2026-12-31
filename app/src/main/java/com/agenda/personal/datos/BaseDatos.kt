@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 9) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 10) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -17,6 +17,7 @@ class BaseDatos(contexto: Context) :
         crearFinanzas(db)
         crearLineaDeTiempo(db)
         crearLogros(db)
+        crearConocimiento(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
@@ -26,6 +27,7 @@ class BaseDatos(contexto: Context) :
         if (anterior < 4) crearFinanzas(db)
         if (anterior < 5) crearLineaDeTiempo(db)
         if (anterior < 6) crearLogros(db)
+        if (anterior < 10) crearConocimiento(db)
     }
 
     /**
@@ -327,6 +329,92 @@ class BaseDatos(contexto: Context) :
             """.trimIndent(),
         )
         db.execSQL("INSERT OR IGNORE INTO escala_notas VALUES (1, 500, 300)")
+    }
+
+    /** Las notas y todo lo que las organiza. Los archivos adjuntos están aparte, en su carpeta. */
+    private fun crearConocimiento(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE colecciones (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE notas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                titulo TEXT NOT NULL,
+                cuerpo TEXT NOT NULL,
+                coleccion_id INTEGER REFERENCES colecciones(id) ON DELETE SET NULL,
+                favorita INTEGER NOT NULL DEFAULT 0,
+                creada INTEGER NOT NULL,
+                editada INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX notas_coleccion ON notas (coleccion_id)")
+        db.execSQL("CREATE TABLE etiquetas (id INTEGER PRIMARY KEY NOT NULL, nombre TEXT NOT NULL UNIQUE)")
+        // Con qué se relaciona una nota. Borrar un lado borra solo la relación.
+        for ((tabla, columna, otra) in listOf(
+            Triple("nota_etiqueta", "etiqueta_id", "etiquetas"),
+            Triple("nota_actividad", "actividad_id", "actividades"),
+            Triple("nota_proyecto", "proyecto_id", "proyectos"),
+        )) {
+            db.execSQL(
+                """
+                CREATE TABLE $tabla (
+                    nota_id INTEGER NOT NULL REFERENCES notas(id) ON DELETE CASCADE,
+                    $columna INTEGER NOT NULL REFERENCES $otra(id) ON DELETE CASCADE,
+                    PRIMARY KEY (nota_id, $columna)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX ${tabla}_otra ON $tabla ($columna)")
+        }
+        // El CHECK garantiza que un par de notas se guarde una sola vez.
+        db.execSQL(
+            """
+            CREATE TABLE nota_relacion (
+                menor INTEGER NOT NULL REFERENCES notas(id) ON DELETE CASCADE,
+                mayor INTEGER NOT NULL REFERENCES notas(id) ON DELETE CASCADE,
+                PRIMARY KEY (menor, mayor),
+                CHECK (menor < mayor)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX nota_relacion_mayor ON nota_relacion (mayor)")
+        db.execSQL(
+            """
+            CREATE TABLE adjuntos (
+                archivo TEXT PRIMARY KEY NOT NULL,
+                nota_id INTEGER NOT NULL REFERENCES notas(id) ON DELETE CASCADE,
+                nombre TEXT NOT NULL,
+                tipo TEXT NOT NULL,
+                bytes INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX adjuntos_nota ON adjuntos (nota_id)")
+        // El índice de búsqueda no repite el texto: lo lee de la tabla notas. Los disparadores lo
+        // mantienen al día, y tienen que quitar lo anterior antes de que la nota cambie.
+        db.execSQL(
+            "CREATE VIRTUAL TABLE notas_fts USING fts4(content=\"notas\", titulo, cuerpo, tokenize=unicode61)",
+        )
+        val quitar = "DELETE FROM notas_fts WHERE docid = old.id;"
+        val poner = "INSERT INTO notas_fts (docid, titulo, cuerpo) VALUES (new.id, new.titulo, new.cuerpo);"
+        db.execSQL("CREATE TRIGGER notas_antes_de_cambiar BEFORE UPDATE OF titulo, cuerpo ON notas BEGIN $quitar END")
+        db.execSQL("CREATE TRIGGER notas_al_cambiar AFTER UPDATE OF titulo, cuerpo ON notas BEGIN $poner END")
+        db.execSQL("CREATE TRIGGER notas_antes_de_borrar BEFORE DELETE ON notas BEGIN $quitar END")
+        db.execSQL("CREATE TRIGGER notas_al_crear AFTER INSERT ON notas BEGIN $poner END")
+
+        listOf("Programación", "Matemáticas", "Historia", "Universidad", "Proyectos", "Ideas personales")
+            .forEachIndexed { posicion, nombre ->
+                val color = ColorEvento.entries[posicion % ColorEvento.entries.size].name
+                db.execSQL("INSERT INTO colecciones (nombre, color) VALUES (?, ?)", arrayOf<Any>(nombre, color))
+            }
     }
 
     private fun crearFinanzas(db: SQLiteDatabase) {

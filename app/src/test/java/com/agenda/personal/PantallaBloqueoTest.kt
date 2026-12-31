@@ -87,9 +87,9 @@ class PantallaBloqueoTest {
     fun cambiarElAjusteEsperaLaConfirmacion() {
         encender()
         tocar("Más")
-        pantalla.onNodeWithText("Encendido: protege Finanzas").performScrollTo().performClick()
-        tocar("Pedir la huella en Finanzas")
-        pantalla.onNodeWithText("Pedir la huella en Finanzas").assertIsOn()
+        pantalla.onNodeWithText("Encendido: protege Finanzas y tus notas").performScrollTo().performClick()
+        tocar("Pedir la huella en Finanzas y en tus notas")
+        pantalla.onNodeWithText("Pedir la huella en Finanzas y en tus notas").assertIsOn()
         assertTrue(Bloqueo(app).activo)
     }
 
@@ -98,8 +98,8 @@ class PantallaBloqueoTest {
         celularConClave(false)
         tocar("Más")
         pantalla.onNodeWithText("Bloqueo con huella").performScrollTo().performClick()
-        tocar("Pedir la huella en Finanzas")
-        pantalla.onNodeWithText("Pedir la huella en Finanzas").assertIsOff()
+        tocar("Pedir la huella en Finanzas y en tus notas")
+        pantalla.onNodeWithText("Pedir la huella en Finanzas y en tus notas").assertIsOff()
         pantalla.onNodeWithText("Tu celular no tiene bloqueo", substring = true).assertIsDisplayed()
 
         // Lo encendió y después le quitó la clave al celular.

@@ -34,13 +34,14 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 La pestaña **Más** reúne tus proyectos, tus estadísticas y lo que te motiva a seguir:
 
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
+- **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 
-- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas.
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas y tus notas.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
@@ -88,14 +89,24 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 
 Se enciende en **Más > Bloqueo con huella**. Encenderlo o apagarlo también pide la huella.
 
-- Se pide al entrar en Finanzas y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
+- Se pide al entrar en Finanzas o en tus notas y se vuelve a cerrar al salir de la app. Lo que estabas escribiendo sigue ahí al desbloquear.
 - Si la huella falla, sirve el PIN, el patrón o la contraseña del celular. La app no guarda ninguna clave ni ve la huella: todo lo comprueba Android.
-- Mientras está encendido, Finanzas no aparece en las capturas ni en la vista de apps recientes.
+- Elegir una imagen o un archivo para una nota no la vuelve a pedir si regresas en menos de dos minutos.
+- En una actividad o un proyecto, los títulos de sus notas tampoco se ven hasta desbloquear.
+- Mientras está encendido, Finanzas y las notas no aparecen en las capturas ni en la vista de apps recientes.
 - Los avisos de pagos fijos muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
-- Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que Finanzas se abre sin él.
+- Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 
 Para proteger otra pantalla, se envuelve con `Protegido` (`PantallaBloqueo.kt`).
+
+## Cómo se guardan las notas
+
+- El texto se guarda en Markdown (`Markdown.kt`): `# título`, `## subtítulo`, `- lista`, `**negrita**`, `[enlace](dirección)` y código entre comillas invertidas. Los botones del editor lo escriben por ti.
+- La búsqueda mira el comienzo de las palabras del título y del texto, y las etiquetas, sin importar tildes ni mayúsculas. Usa un índice de SQLite (`notas_fts`) que no repite el texto de las notas.
+- Las notas no dependen de nada: borrar una actividad, un proyecto o una colección las conserva, y editar una nota no toca el historial de la actividad.
+- Los adjuntos son copias de hasta 50 MB, en la carpeta `adjuntos` de la app. No entran en la copia de seguridad de Android en la nube, que admite 25 MB en total. Las notas sí.
+- Una nota admite hasta 100.000 caracteres.
 
 ## Cómo se arma la línea de tiempo
 

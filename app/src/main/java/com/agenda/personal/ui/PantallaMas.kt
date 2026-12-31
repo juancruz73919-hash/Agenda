@@ -47,7 +47,7 @@ import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.Bloqueo
 import java.time.LocalDate
 
-private enum class Modulo { PROYECTOS, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
+private enum class Modulo { PROYECTOS, CONOCIMIENTO, UNIVERSIDAD, ESTADISTICAS, NIVELES, MISIONES, LOGROS, BLOQUEO }
 
 /** Lo que no cabe en las demás pestañas: cada módulo es una tarjeta con su resumen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +66,9 @@ fun PantallaMas(
     alAbrirActividad: (Long) -> Unit,
     universidad: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenUniversidad: @Composable () -> Unit,
+    conocimiento: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenConocimiento: @Composable () -> Unit,
+    notasDeProyecto: @Composable (proyectoId: Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
@@ -81,8 +84,10 @@ fun PantallaMas(
                 modulo = Modulo.PROYECTOS
                 alAbrirProyecto(it)
             },
+            notas = notasDeProyecto,
             alCerrar = volver,
         )
+        Modulo.CONOCIMIENTO -> conocimiento(volver)
         Modulo.ESTADISTICAS -> PantallaEstadisticas(estadisticas, volver)
         Modulo.NIVELES -> PantallaNiveles(actividades, progreso, alAbrirActividad, volver)
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
@@ -111,6 +116,9 @@ fun PantallaMas(
                             stringResource(R.string.proyectos_resumen, proyectos.size - terminados, terminados)
                         },
                     )
+                }
+                Entrada(R.drawable.ic_conocimiento, R.string.conocimiento, { modulo = Modulo.CONOCIMIENTO }) {
+                    resumenConocimiento()
                 }
                 Entrada(R.drawable.ic_estadisticas, R.string.estadisticas, { modulo = Modulo.ESTADISTICAS }) {
                     val semana = remember(estadisticas) {

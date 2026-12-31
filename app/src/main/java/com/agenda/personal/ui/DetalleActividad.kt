@@ -87,6 +87,7 @@ fun DetalleActividad(
     alMarcar: (LocalDate, Marca?) -> Unit,
     alBorrarSesion: (Long) -> Unit,
     alEditar: () -> Unit,
+    notas: @Composable () -> Unit,
     alCerrar: () -> Unit,
 ) {
     val rachas = remember(actividad, registros, hoy) { actividad.rachas(registros, hoy) }
@@ -138,6 +139,7 @@ fun DetalleActividad(
                     }
                 }
             }
+            notas()
             Tarjeta { AvanceNivel(stringResource(R.string.nivel, nivel.numero), nivel, actividad.color.borde) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Cifra(R.string.racha_actual, enDias(rachas.currentStreak), Modifier.weight(1f))
