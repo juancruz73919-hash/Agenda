@@ -52,6 +52,10 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
+- **Idiomas:** por ahora, inglés. Tiene tres partes:
+  - **Tarjetas** trae las 100 palabras más usadas. Toca una para ver su significado, y el lápiz para corregirla o borrarla. El botón **+** agrega las tuyas.
+  - **Temas** guarda los que estudies, como el pasado progresivo, con su descripción, sus reglas y dos ejemplos.
+  - **Practicar** muestra una palabra y escribes su significado, o al revés. Cada ronda tiene 10 y empieza por las que más fallas.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
@@ -181,6 +185,16 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 - La app no cifra la base: la protegen el cifrado del celular y, si lo enciendes, el bloqueo con huella.
 
 `Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
+
+## Cómo se corrige la práctica de idiomas
+
+`Idiomas.kt` compara lo que escribes con la tarjeta.
+
+- Vale cualquiera de los significados, separados por comas. Lo que va entre paréntesis es una aclaración y no hay que escribirlo: `su (de él)`.
+- No importan las mayúsculas, las tildes ni los signos, y sobran el artículo o el "to" del comienzo: "to have" vale por "have".
+- Del español al inglés vale cualquier palabra tuya con ese mismo significado: "un, una" es tanto "a" como "an".
+- Una palabra queda como aprendida con tres aciertos más que fallos.
+- Para sumar otro idioma, se añade a `Idioma` (`datos/Idioma.kt`) y a la pantalla una forma de elegirlo. Las tarjetas y los temas ya guardan de cuál son.
 
 ## Cómo se arma la línea de tiempo
 
