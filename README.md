@@ -13,6 +13,13 @@ La pestaña **Actividades** es para lo que haces ciertos días sin hora fija, co
 - El botón de iniciar abre un cronómetro, o una cuenta regresiva con aviso final si la actividad tiene duración. Sigue corriendo aunque cierres la app o reinicies el celular.
 - La llama es la racha, y al lado va el cumplimiento del mes. Toca la tarjeta para ver el historial y corregir días pasados.
 
+La pestaña **Mi día** compara lo planeado con lo que pasó, en las 24 horas de un día:
+
+- A la izquierda, con contorno, lo planeado; a la derecha, relleno, lo que se hizo. Las actividades sin hora fija van arriba hasta que tengan una sesión.
+- Toca un rato vacío para anotar lo que hiciste o, si no ha llegado, para planear un evento. El botón **+** agrega algo que no estaba en el plan.
+- Toca un elemento para ver sus horas reales y estimadas, corregirlas o borrarlas. **Comparar** suma el día y la semana.
+- Un evento que ya pasó queda "Sin registrar" hasta que digas si se hizo.
+
 La pestaña **Finanzas** lleva tus ingresos y gastos:
 
 - El botón **+** registra un movimiento. **Historial** permite buscar, filtrar por fechas, categoría o tipo, y tocar un movimiento para editarlo o borrarlo.
@@ -33,6 +40,14 @@ La **campana** reúne el historial de notificaciones, todas las alarmas y los aj
 - Las horas son locales: una alarma de las 7am suena a las 7am de donde estés.
 - Un mismo aviso no se repite. Lo que venció con el celular apagado se muestra al encenderlo solo si aún sirve: el evento no ha terminado o la actividad es de hoy.
 - Si fuerzas el cierre de la app desde los ajustes de Android, las alarmas vuelven al abrirla.
+
+## Cómo se arma la línea de tiempo
+
+`LineaDeTiempo.kt` la calcula cada vez con lo que ya guardan los demás módulos, sin copiarlo:
+
+- El tiempo de una actividad vive solo en sus sesiones, también si se anota a mano, así que cuenta para la racha.
+- Lo que se hizo en un evento, o fuera del plan, vive en `registros_tiempo`. Borrar o mover el evento no borra ese registro.
+- Lo que pasa de medianoche se ve en los dos días, pero suma en el que empezó.
 
 ## Cómo se calculan las rachas
 

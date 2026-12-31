@@ -24,7 +24,7 @@ class AlmacenActividades(private val base: BaseDatos) {
             it.getLong(0) to Regla(it.fecha(1), diasDe(it.getInt(2)), it.getInt(3), it.getInt(4))
         }.groupBy({ it.first }, { it.second })
         return leer(
-            "SELECT id, nombre, color, duracion_min, creada, alarma_min, alarma_activa " +
+            "SELECT id, nombre, color, duracion_min, creada, alarma_min, alarma_activa, categoria " +
                 "FROM actividades ORDER BY id",
         ) {
             Actividad(
@@ -35,6 +35,7 @@ class AlmacenActividades(private val base: BaseDatos) {
                 creada = it.fecha(4),
                 reglas = reglas.getValue(it.getLong(0)),
                 alarma = it.alarma(5),
+                categoria = it.categoria(7),
             )
         }
     }
@@ -50,6 +51,7 @@ class AlmacenActividades(private val base: BaseDatos) {
             put("duracion_min", actividad.duracionMinutos)
             put("creada", actividad.creada.toEpochDay())
             put(actividad.alarma)
+            put("categoria", actividad.categoria?.name)
         }
         // Sin REPLACE: borraría la fila anterior y, en cascada, todo su historial.
         val id = if (actividad.id == 0L) {
@@ -112,6 +114,15 @@ class AlmacenActividades(private val base: BaseDatos) {
         }
     }
 
+    /** Añade una sesión hecha sin temporizador, o corrige una guardada. */
+    fun guardarSesion(sesion: TimerSession) = escribir { db ->
+        if (sesion.id == 0L) {
+            db.insertOrThrow("timer_session", null, filaDe(sesion))
+        } else {
+            db.update("timer_session", filaDe(sesion), "id = ${sesion.id}", null).toLong()
+        }
+    }
+
     fun borrarSesion(id: Long) = escribir { it.delete("timer_session", "id = $id", null) }
 
     fun temporizador(): Temporizador? = leer(
@@ -150,16 +161,17 @@ class AlmacenActividades(private val base: BaseDatos) {
         db.delete("temporizador", null, null)
         // Menos de un segundo es un toque por error.
         if (sesion.actualDurationSeconds > 0) {
-            val fila = ContentValues().apply {
-                put("actividad_id", sesion.actividadId)
-                put("dia", sesion.dia.toEpochDay())
-                put("zona", sesion.zona.id)
-                put("start_time", sesion.startTime.toEpochMilli())
-                put("end_time", sesion.endTime.toEpochMilli())
-                put("actual_duration_seconds", sesion.actualDurationSeconds)
-            }
-            db.insertOrThrow("timer_session", null, fila)
+            db.insertOrThrow("timer_session", null, filaDe(sesion))
         }
+    }
+
+    private fun filaDe(sesion: TimerSession) = ContentValues().apply {
+        put("actividad_id", sesion.actividadId)
+        put("dia", sesion.dia.toEpochDay())
+        put("zona", sesion.zona.id)
+        put("start_time", sesion.startTime.toEpochMilli())
+        put("end_time", sesion.endTime.toEpochMilli())
+        put("actual_duration_seconds", sesion.actualDurationSeconds)
     }
 
     private fun <T> leer(sql: String, fila: (Cursor) -> T): List<T> =

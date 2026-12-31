@@ -17,6 +17,7 @@ data class Actividad(
     val creada: LocalDate,
     val reglas: List<Regla>,
     val alarma: Alarma? = null,
+    val categoria: CategoriaTiempo? = null,
 ) {
     val reglaActual: Regla get() = reglas.last()
 
@@ -45,14 +46,14 @@ enum class Marca { HECHO, DESCANSO }
  * [actualDurationSeconds] no incluye las pausas, así que puede ser menor que el rango de horas.
  */
 data class TimerSession(
-    val id: Long = 0,
+    override val id: Long = 0,
     val actividadId: Long,
-    val dia: LocalDate,
-    val zona: ZoneId,
-    val startTime: Instant,
-    val endTime: Instant,
-    val actualDurationSeconds: Long,
-)
+    override val dia: LocalDate,
+    override val zona: ZoneId,
+    override val startTime: Instant,
+    override val endTime: Instant,
+    override val actualDurationSeconds: Long,
+) : TiempoReal
 
 /** Todo lo registrado de una actividad en un día: la marca a mano y las sesiones. */
 data class ActivityLog(

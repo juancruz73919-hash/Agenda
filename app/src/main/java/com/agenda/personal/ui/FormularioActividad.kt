@@ -71,6 +71,7 @@ fun FormularioActividad(
     val regla = actividad?.reglaActual
     var nombre by rememberSaveable { mutableStateOf(actividad?.nombre.orEmpty()) }
     var color by rememberSaveable { mutableStateOf(actividad?.color ?: ColorEvento.AZUL) }
+    var categoria by rememberSaveable { mutableStateOf(actividad?.categoria) }
     var dias by rememberSaveable { mutableStateOf(regla?.dias ?: DayOfWeek.entries.toSet()) }
     var duracion by rememberSaveable { mutableStateOf(enCampo(actividad?.duracionMinutos)) }
     var minimo by rememberSaveable {
@@ -106,6 +107,7 @@ fun FormularioActividad(
                 creada = actividad?.creada ?: hoy,
                 reglas = if (sinCambios) anteriores else anteriores + nueva,
                 alarma = alarma,
+                categoria = categoria,
             ),
         )
     }
@@ -154,6 +156,7 @@ fun FormularioActividad(
                 modifier = Modifier.fillMaxWidth(),
             )
             Colores(color) { color = it }
+            CampoCategoria(categoria) { categoria = it }
             Text(
                 stringResource(R.string.dias_que_toca),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

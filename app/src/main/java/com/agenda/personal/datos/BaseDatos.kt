@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** La base de datos de la app, guardada solo en el celular. */
 class BaseDatos(contexto: Context) :
-    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 4) {
+    SQLiteOpenHelper(contexto.applicationContext, "agenda.db", null, 5) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -15,6 +15,7 @@ class BaseDatos(contexto: Context) :
         crearActividades(db)
         crearAvisos(db)
         crearFinanzas(db)
+        crearLineaDeTiempo(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
@@ -22,6 +23,7 @@ class BaseDatos(contexto: Context) :
         if (anterior < 2) crearActividades(db)
         if (anterior < 3) crearAvisos(db)
         if (anterior < 4) crearFinanzas(db)
+        if (anterior < 5) crearLineaDeTiempo(db)
     }
 
     /** Las alarmas van en su evento o actividad (sin minutos: no tiene) y los avisos, aparte. */
@@ -131,6 +133,33 @@ class BaseDatos(contexto: Context) :
             )
             """.trimIndent(),
         )
+    }
+
+    /** Las categorías del tiempo y lo que se hizo sin temporizador: los eventos y lo no planeado. */
+    private fun crearLineaDeTiempo(db: SQLiteDatabase) {
+        for (tabla in listOf("eventos", "actividades")) {
+            db.execSQL("ALTER TABLE $tabla ADD COLUMN categoria TEXT")
+        }
+        db.execSQL("ALTER TABLE eventos ADD COLUMN omitido INTEGER NOT NULL DEFAULT 0")
+        // Borrar un evento no borra lo que ya se hizo. El UNIQUE impide registrarlo dos veces.
+        db.execSQL(
+            """
+            CREATE TABLE registros_tiempo (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                evento_id INTEGER UNIQUE REFERENCES eventos(id) ON DELETE SET NULL,
+                nombre TEXT NOT NULL,
+                categoria TEXT,
+                color TEXT NOT NULL,
+                notas TEXT NOT NULL,
+                dia INTEGER NOT NULL,
+                zona TEXT NOT NULL,
+                start_time INTEGER NOT NULL,
+                end_time INTEGER NOT NULL,
+                CHECK (end_time > start_time)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX registros_tiempo_dia ON registros_tiempo (dia)")
     }
 
     private fun crearFinanzas(db: SQLiteDatabase) {

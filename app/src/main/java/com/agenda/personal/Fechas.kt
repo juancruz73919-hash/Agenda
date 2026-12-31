@@ -21,6 +21,10 @@ fun LocalDate.enEspanol(): String =
 /** Mes abreviado y año, por ejemplo "Ene 2026". */
 fun LocalDate.mesCorto(): String = "${meses[monthValue - 1]} $year"
 
+/** Fecha abreviada, por ejemplo "Jue 31 Dic 2026". */
+fun LocalDate.fechaCorta(): String =
+    "${diaCorto().lowercase().replaceFirstChar { it.uppercase() }} $dayOfMonth ${mesCorto()}"
+
 /** Día de la semana abreviado, por ejemplo "MIÉ". */
 fun LocalDate.diaCorto(): String = diasCortos[dayOfWeek.value - 1]
 

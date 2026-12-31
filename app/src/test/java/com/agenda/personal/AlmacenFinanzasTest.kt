@@ -94,24 +94,15 @@ class AlmacenFinanzasTest {
         assertEquals(Moneda.EUR, AlmacenFinanzas(base, ajustes).moneda)
     }
 
-    /** Quita lo que añadieron las versiones posteriores a [version] y guarda una actividad. */
-    private fun volverALaVersion(version: Int) {
+    /** Guarda una actividad y deja la base como en esa [version]. */
+    private fun prepararVersion(version: Int) {
         base.writableDatabase.run {
-            execSQL("DROP TABLE movimientos")
-            execSQL("DROP TABLE categorias")
-            if (version < 3) {
-                execSQL("DROP TABLE avisos")
-                for (tabla in listOf("eventos", "actividades")) {
-                    execSQL("ALTER TABLE $tabla DROP COLUMN alarma_min")
-                    execSQL("ALTER TABLE $tabla DROP COLUMN alarma_activa")
-                }
-            }
             execSQL(
                 "INSERT INTO actividades (id, nombre, color, creada) " +
                     "VALUES (1, 'Correr', 'ROJO', ${dia.toEpochDay()})",
             )
             execSQL("INSERT INTO reglas VALUES (1, ${dia.toEpochDay()}, 127, 0, 0)")
-            this.version = version
+            volverALaVersion(version)
         }
         base.close()
     }
@@ -125,13 +116,13 @@ class AlmacenFinanzasTest {
 
     @Test
     fun actualizaDesdeLaVersion2SinPerderNada() {
-        volverALaVersion(2)
+        prepararVersion(2)
         compruebaActualizacion()
     }
 
     @Test
     fun actualizaDesdeLaVersion3SinPerderNada() {
-        volverALaVersion(3)
+        prepararVersion(3)
         compruebaActualizacion()
     }
 }
