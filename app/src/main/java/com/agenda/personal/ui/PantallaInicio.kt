@@ -78,6 +78,7 @@ enum class Modulo(
     LISTAS(R.string.listas, R.drawable.ic_lista),
     CONOCIMIENTO(R.string.conocimiento, R.drawable.ic_conocimiento, protegido = true),
     BIENESTAR(R.string.bienestar, R.drawable.ic_bienestar, protegido = true),
+    SEMANA(R.string.resumen_semanal, R.drawable.ic_semana),
     ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas),
     UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad),
     NIVELES(R.string.niveles, R.drawable.ic_nivel),
@@ -129,6 +130,10 @@ fun PantallaInicio(
     alAbrirBienestar: (Boolean) -> Unit,
     bienestar: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenBienestar: @Composable () -> Unit,
+    semanaAbierta: Boolean,
+    alAbrirSemana: (Boolean) -> Unit,
+    semana: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenSemana: @Composable () -> Unit,
     notasDeProyecto: @Composable (proyectoId: Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
@@ -137,10 +142,11 @@ fun PantallaInicio(
     var verOcultos by rememberSaveable { mutableStateOf(false) }
     val desplazamiento = rememberScrollState() // Aquí, para volver de un módulo a la misma altura.
     val volver = { modulo = null }
-    // También se llega a un proyecto o al bienestar desde Mi día, sin pasar por esta pantalla.
+    // También se llega a un proyecto o al bienestar desde Mi día, y a la semana desde su aviso, sin pasar por esta pantalla.
     val actual = when {
         proyectoAbierto != null -> Modulo.PROYECTOS
         bienestarAbierto -> Modulo.BIENESTAR
+        semanaAbierta -> Modulo.SEMANA
         else -> modulo
     }
     if (actual == null && personalizando) {
@@ -165,6 +171,10 @@ fun PantallaInicio(
         Modulo.CONOCIMIENTO -> conocimiento(volver)
         Modulo.BIENESTAR -> bienestar {
             alAbrirBienestar(false)
+            volver()
+        }
+        Modulo.SEMANA -> semana {
+            alAbrirSemana(false)
             volver()
         }
         Modulo.ESTADISTICAS -> PantallaEstadisticas(estadisticas, volver)
@@ -202,6 +212,7 @@ fun PantallaInicio(
                             cual == Modulo.DEUDAS -> alAbrirFinanzas(SeccionFinanzas.DEUDAS)
                             cual == Modulo.CUENTAS -> alAbrirCuentas()
                             cual == Modulo.BIENESTAR -> alAbrirBienestar(true)
+                            cual == Modulo.SEMANA -> alAbrirSemana(true)
                             else -> modulo = cual
                         }
                     },
@@ -223,6 +234,7 @@ fun PantallaInicio(
                         Modulo.LISTAS -> resumenListas()
                         Modulo.CONOCIMIENTO -> resumenConocimiento()
                         Modulo.BIENESTAR -> resumenBienestar()
+                        Modulo.SEMANA -> resumenSemana()
                         Modulo.ESTADISTICAS -> ResumenEstadisticas(estadisticas, hoy)
                         Modulo.UNIVERSIDAD -> resumenUniversidad()
                         Modulo.NIVELES -> AvanceNivel(

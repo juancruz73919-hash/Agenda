@@ -39,6 +39,7 @@ import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Novedad
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
+import com.agenda.personal.ResumenesSemanales
 import com.agenda.personal.Ritmo
 import com.agenda.personal.conTareas
 import com.agenda.personal.datos.Actividad
@@ -62,6 +63,7 @@ import com.agenda.personal.datos.TipoVinculo
 import com.agenda.personal.datos.Vinculo
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.entregas
+import com.agenda.personal.inicioDeSemana
 import com.agenda.personal.novedadesDesde
 import com.agenda.personal.recompensa
 import java.time.LocalDate
@@ -76,8 +78,16 @@ enum class Pestana(val nombre: Int, val icono: Int) {
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas),
 }
 
-/** Lo que abre una notificación o un widget: una pestaña, una [seccion] de Finanzas o, encima, las [cuentas] regresivas. */
-data class Destino(val pestana: Pestana, val seccion: SeccionFinanzas? = null, val cuentas: Boolean = false)
+/**
+ * Lo que abre una notificación o un widget: una pestaña, una [seccion] de Finanzas, el [resumenSemanal] de
+ * Inicio o, encima, las [cuentas] regresivas.
+ */
+data class Destino(
+    val pestana: Pestana,
+    val seccion: SeccionFinanzas? = null,
+    val cuentas: Boolean = false,
+    val resumenSemanal: Boolean = false,
+)
 
 /** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
@@ -108,6 +118,7 @@ fun PantallaPrincipal(
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
+    var semanaAbierta by rememberSaveable { mutableStateOf<LocalDate?>(null) } // El domingo en que empieza. Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     var enCuentas by rememberSaveable { mutableStateOf(false) }
     var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
@@ -116,10 +127,11 @@ fun PantallaPrincipal(
         if (destino != null) {
             pestana = destino.pestana
             seccionPedida = destino.seccion
-            // A Inicio solo se llega así desde un recordatorio de bienestar: el panel tiene todo a la mano.
+            // A Inicio solo se llega así desde el resumen semanal o un recordatorio de bienestar.
             if (destino.pestana == Pestana.MAS) {
                 proyectoAbierto = null
-                lugarBienestar = LugarBienestar()
+                semanaAbierta = LocalDate.now().inicioDeSemana().minusWeeks(1).takeIf { destino.resumenSemanal }
+                lugarBienestar = LugarBienestar().takeUnless { destino.resumenSemanal }
             }
             enAvisos = false
             enCuentas = destino.cuentas
@@ -128,6 +140,7 @@ fun PantallaPrincipal(
     }
     fun abrirBienestar(lugar: LugarBienestar) {
         proyectoAbierto = null
+        semanaAbierta = null
         lugarBienestar = lugar
         enAvisos = false
         pestana = Pestana.MAS
@@ -316,6 +329,7 @@ fun PantallaPrincipal(
                         },
                         alAbrirProyecto = {
                             lugarBienestar = null
+                            semanaAbierta = null
                             proyectoAbierto = it
                             pestana = Pestana.MAS
                         },
@@ -354,14 +368,32 @@ fun PantallaPrincipal(
                             campana = campana,
                         )
                     }
-                    // Llegar al bienestar también quita la nota que estuviera abierta.
-                    Pestana.MAS -> conNotas(proyectoAbierto ?: lugarBienestar?.let { -1 }) { notas ->
+                    // Llegar al bienestar o al resumen de la semana también quita la nota que estuviera abierta.
+                    Pestana.MAS -> conNotas(
+                        proyectoAbierto ?: lugarBienestar?.let { -1 } ?: semanaAbierta?.let { -2 },
+                    ) { notas ->
                         val todas = recordarEstadisticas(eventos, almacen, registros, actividades)
                         val generales = remember(todas, bienestar.version, bloqueo.activo) {
                             val conSueno = ajustesBienestar.suenoEnEstadisticas && !bloqueo.activo
                             todas.mostrando(
                                 suenos = if (conSueno) bienestar.suenos(LocalDate.ofEpochDay(0), hoy) else emptyList(),
                                 ejercicio = ajustesBienestar.ejercicioEnEstadisticas,
+                            )
+                        }
+                        val semanas = remember(
+                            todas, almacen.version, logros.version, susProyectos, ajustesBienestar,
+                        ) {
+                            ResumenesSemanales(
+                                estadisticas = todas.mostrando(
+                                    suenos = emptyList(), // Dormir no es algo logrado.
+                                    ejercicio = ajustesBienestar.ejercicioEnEstadisticas,
+                                ),
+                                actividades = actividades,
+                                registros = almacen.registros(),
+                                misiones = logros.misiones(),
+                                logros = logros.logros(),
+                                avances = logros.avances(),
+                                proyectos = susProyectos,
                             )
                         }
                         val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
@@ -439,6 +471,25 @@ fun PantallaPrincipal(
                                 }
                             },
                             resumenBienestar = { ResumenBienestar(bienestar, bloqueo, hoy) },
+                            semanaAbierta = semanaAbierta != null,
+                            alAbrirSemana = { abrir ->
+                                semanaAbierta = semanas.semanaInicial.takeIf { abrir }
+                                if (abrir && ajustes.actuales.semanal.activa) pedirPermiso()
+                            },
+                            semana = { alCerrar ->
+                                PantallaSemana(
+                                    semanas = semanas,
+                                    domingo = semanaAbierta ?: semanas.semanaInicial,
+                                    estadisticas = todas,
+                                    finanzas = finanzas,
+                                    bienestar = bienestar,
+                                    bloqueo = bloqueo,
+                                    aviso = ajustes.actuales,
+                                    alMover = { semanaAbierta = it },
+                                    alCerrar = alCerrar,
+                                )
+                            },
+                            resumenSemana = { ResumenSemana(semanas) },
                             notasDeProyecto = {
                                 SeccionNotas(conocimiento, bloqueo, Vinculo(TipoVinculo.PROYECTO, it), notas)
                             },

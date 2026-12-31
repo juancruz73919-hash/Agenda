@@ -3,9 +3,12 @@ package com.agenda.personal
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ActivityLog
 import com.agenda.personal.datos.CategoriaTiempo
+import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.RegistroTiempo
 import com.agenda.personal.datos.Sueno
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 
 /** Un rango de fechas, ambas incluidas. */
@@ -164,6 +167,27 @@ class Estadisticas(
         val rango = Rango(semanas.first(), hoy)
         return Analisis(elementos(rango), diasConDatos(rango), semanas, hoy)
     }
+}
+
+/**
+ * Las de todo el historial hasta [ahora], a partir de lo que guarda cada módulo. Lo que está en marcha
+ * cuenta cuando se guarda.
+ */
+fun estadisticasDe(
+    eventos: List<Evento>,
+    actividades: List<Actividad>,
+    registrosDeActividades: Map<Long, List<ActivityLog>>,
+    registros: List<RegistroTiempo>,
+    ahora: LocalDateTime,
+): Estadisticas {
+    val hoy = ahora.toLocalDate()
+    val primerDia = listOfNotNull(
+        eventos.minOfOrNull { it.fecha },
+        registros.minOfOrNull { it.dia },
+        actividades.minOfOrNull { it.creada },
+        registrosDeActividades.values.flatten().minOfOrNull { it.dia },
+    ).minOrNull()?.takeIf { it <= hoy }
+    return Estadisticas(Jornadas(eventos, actividades, registrosDeActividades, registros, null, ahora), primerDia, hoy)
 }
 
 const val SEMANAS_DE_ANALISIS = 8

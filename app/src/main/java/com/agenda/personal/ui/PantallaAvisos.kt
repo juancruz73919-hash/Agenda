@@ -569,7 +569,9 @@ private fun FilaAlarma(
 private fun SeccionAjustes(ajustes: Ajustes, alCambiar: (Ajustes) -> Unit) {
     var eligiendoAnticipacion by remember { mutableStateOf(false) }
     var eligiendoHora by remember { mutableStateOf(false) }
+    var eligiendoHoraSemanal by remember { mutableStateOf(false) }
     val pendientes = ajustes.pendientes
+    val semanal = ajustes.semanal
     Column(
         Modifier
             .fillMaxSize()
@@ -591,6 +593,13 @@ private fun SeccionAjustes(ajustes: Ajustes, alCambiar: (Ajustes) -> Unit) {
             if (pendientes.activa) {
                 Dato(R.string.hora_resumen, horaCorta(pendientes.minutos)) { eligiendoHora = true }
             }
+            Interruptor(R.string.avisar_semanal, semanal.activa) {
+                alCambiar(ajustes.copy(semanal = semanal.copy(activa = it)))
+            }
+            Ayuda(R.string.ayuda_semanal)
+            if (semanal.activa) {
+                Dato(R.string.hora_semanal, horaCorta(semanal.minutos)) { eligiendoHoraSemanal = true }
+            }
         }
     }
     if (eligiendoAnticipacion) {
@@ -601,6 +610,11 @@ private fun SeccionAjustes(ajustes: Ajustes, alCambiar: (Ajustes) -> Unit) {
     if (eligiendoHora) {
         ElegirHora(R.string.hora_resumen, pendientes.minutos, { eligiendoHora = false }) {
             alCambiar(ajustes.copy(pendientes = pendientes.copy(minutos = it)))
+        }
+    }
+    if (eligiendoHoraSemanal) {
+        ElegirHora(R.string.hora_semanal, semanal.minutos, { eligiendoHoraSemanal = false }) {
+            alCambiar(ajustes.copy(semanal = semanal.copy(minutos = it)))
         }
     }
 }

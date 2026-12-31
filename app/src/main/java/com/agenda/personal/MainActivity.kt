@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
             TipoAviso.DEUDA -> Destino(Pestana.FINANZAS, SeccionFinanzas.DEUDAS)
             TipoAviso.BIENESTAR -> Destino(Pestana.MAS)
             TipoAviso.CUENTA -> Destino(Pestana.CALENDARIO, cuentas = true)
+            TipoAviso.SEMANA -> Destino(Pestana.MAS, resumenSemanal = true)
             TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Destino(Pestana.ACTIVIDADES)
         }
 }

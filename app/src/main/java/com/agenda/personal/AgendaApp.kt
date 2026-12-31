@@ -23,6 +23,7 @@ import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.CategoriaTiempo
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Lo que comparten las pantallas y las alarmas mientras el proceso vive. */
 class AgendaApp : Application() {
@@ -66,9 +67,29 @@ class AgendaApp : Application() {
             ocultarMontos = { bloqueo.activo },
             bienestar = RecordatoriosBienestar(bienestar, ::hizoEjercicio),
             cuentas = cuentas,
+            resumenSemanal = ::resumenSemanal,
         )
     }
     val widgets by lazy { Widgets(this) }
+
+    private fun resumenSemanal(domingo: LocalDate): ResumenSemanal {
+        val ahora = LocalDateTime.now()
+        val hoy = ahora.toLocalDate()
+        val inicio = LocalDate.ofEpochDay(0)
+        val todas = actividades.todas()
+        val deActividades = actividades.registros()
+        return ResumenesSemanales(
+            estadisticas = estadisticasDe(
+                eventos.entre(inicio, hoy), todas, deActividades, registros.entre(inicio, hoy), ahora,
+            ).mostrando(suenos = emptyList(), ejercicio = bienestar.ajustes().ejercicioEnEstadisticas),
+            actividades = todas,
+            registros = deActividades,
+            misiones = logros.misiones(),
+            logros = logros.logros(),
+            avances = logros.avances(),
+            proyectos = proyectos.proyectos().conTareas(proyectos.tareas()),
+        ).de(domingo)
+    }
 
     /** También si lo está haciendo ahora. */
     private fun hizoEjercicio(dia: LocalDate): Boolean {

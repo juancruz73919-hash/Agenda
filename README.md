@@ -49,6 +49,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Listas rápidas:** mercado, compras o cosas por llevar. Toca algo para marcarlo; lo marcado baja al final. **Desmarcar** la deja como nueva para otra vez y **Quitar** borra lo marcado. Escribir algo que ya estaba no lo repite: lo vuelve a dejar pendiente.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
+- **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
 - **Niveles:** cada actividad empieza en el nivel 1 y sube cuanto más la haces. El nivel general suma todas.
@@ -78,6 +79,7 @@ Mantén presionado un espacio vacío de la pantalla de inicio, elige **Widgets**
 - **Deuda:** igual, antes de su fecha de pago y solo mientras falte algo por pagar.
 - **Bienestar:** beber agua cada cierto tiempo, y registrar el sueño, el ejercicio o una comida. Todos están apagados al principio. No suenan si ese día ya registraste lo que toca o llegaste al objetivo de agua.
 - **Pendientes:** a las 8pm llega un resumen de las actividades del día que faltan. La hora se cambia, o se apaga, en los ajustes.
+- **Resumen semanal:** los domingos a las 9am, lo logrado en la semana que terminó el sábado. La hora se cambia, o se apaga, en los ajustes. Si no registraste nada, no llega; si el celular estaba apagado, llega al encenderlo.
 
 `ControlAvisos.kt` decide qué avisar. Programa una sola alarma del sistema, la del próximo aviso, y la recalcula al sonar, al abrir la app, al reiniciar el celular y al cambiar la hora o la zona.
 
@@ -146,6 +148,7 @@ Se enciende en **Inicio > Bloqueo con huella**. Encenderlo o apagarlo también p
 - El sueño y las comidas tampoco salen en Mi día ni en Estadísticas mientras está encendido.
 - Mientras está encendido, Finanzas, las notas y Salud y bienestar no aparecen en las capturas ni en la vista de apps recientes.
 - Los avisos de pagos fijos y deudas muestran el nombre y el día, pero no el valor. Los que ya estaban en la barra de Android no cambian.
+- El aviso del resumen semanal nunca trae datos de Finanzas ni de Bienestar, esté o no encendido. En su pantalla, esas partes piden desbloquear.
 - Si quitas el bloqueo de pantalla del celular no hay nada que pedir, así que todo se abre sin él.
 - Solo cierra la pantalla: no cifra la base de datos.
 
@@ -221,6 +224,14 @@ Nada de esto se guarda: sale siempre de los registros (`Rachas.kt`), así que co
 - Los días anteriores a tu primer dato no bajan el promedio.
 - Lo estimado y lo real solo se comparan donde existen los dos.
 - **Tendencias** mira las últimas 8 semanas. Con pocos casos dice qué falta en vez de sacar conclusiones. Los eventos se agrupan por su título.
+
+## Cómo se arma el resumen semanal
+
+`ResumenSemanal.kt` lo calcula del historial cada vez, sin guardar nada: corregir un día corrige su semana.
+
+- Usa las mismas reglas de las estadísticas, pero sin contar el sueño. Las misiones son las que había esa semana, aunque después se quitaran.
+- La semana en curso se compara con los mismos días de la anterior.
+- `ResumenSemanal` no tiene dinero ni datos de Bienestar, así que el aviso no puede mostrarlos. Los lee aparte `PantallaSemana.kt`.
 
 ## Cómo se calculan las notas
 
