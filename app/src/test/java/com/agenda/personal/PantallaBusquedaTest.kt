@@ -124,7 +124,7 @@ class PantallaBusquedaTest {
             ),
         )
         val mazo = app.estudio.guardar(Mazo(nombre = "Biología celular"))
-        app.estudio.guardar(listOf(Ficha(mazoId = mazo, pregunta = "¿Qué hace la **mitocondria**?", respuesta = "Produce energía")))
+        app.estudio.guardar(listOf(Ficha(mazoId = mazo, pregunta = "¿Qué hace la **mitocondria**?", respuesta = "Fabrica el ATP")))
     }
 
     private fun buscar(texto: String) {
@@ -183,9 +183,9 @@ class PantallaBusquedaTest {
         abrir("because", "because")
         seVe("porque")
         abrir("bulgaras", "Zancadas búlgaras")
-        icono("Editar ejercicio").assertIsDisplayed()
+        seVe("Todavía no tiene series.")
         abrir("molestias", "Día de pierna")
-        icono("Editar entrenamiento").assertIsDisplayed()
+        seVe("Rodilla sin molestias")
         seVe("Zancadas búlgaras")
         abrir("paleta", "Paleta de colores")
         icono("Cerrar").assertIsDisplayed()
@@ -205,8 +205,8 @@ class PantallaBusquedaTest {
         seVe("en el balcón")
         abrir("celular", "Biología celular")
         icono("Editar mazo").assertIsDisplayed()
-        abrir("energia", "¿Qué hace la mitocondria?")
-        pantalla.onNode(hasSetTextAction() and hasText("Produce energía")).assertExists()
+        abrir("fabrica el atp", "¿Qué hace la mitocondria?")
+        pantalla.onNode(hasSetTextAction() and hasText("Fabrica el ATP")).assertExists()
         abrir("ajiaco", "Ajiaco")
         icono("Registrar comida").assertIsDisplayed()
         seVe("Ajiaco")
@@ -240,7 +240,7 @@ class PantallaBusquedaTest {
         noEsta("invernadero", "Ideas sueltas")
         noEsta("biologia", "Biología celular")
         noEsta("mitocondria", "¿Qué hace la mitocondria?")
-        noEsta("energia", "¿Qué hace la mitocondria?")
+        noEsta("fabrica el atp", "¿Qué hace la mitocondria?")
         noEsta("ajiaco", "Ajiaco")
         noEsta("tranquilidad", "Estado de ánimo")
         // Lo demás sí, y los módulos por su nombre.
