@@ -77,6 +77,7 @@ class PantallaSemanaTest {
     @Test
     fun abreEnLaUltimaSemanaCompletaConTodo() {
         crear()
+        pantalla.onNodeWithText("Continuar").performClick() // Subió de nivel.
         abrir()
         seVe("Lo que lograste")
         seVe("7 h")

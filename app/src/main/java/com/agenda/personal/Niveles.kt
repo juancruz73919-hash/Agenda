@@ -24,16 +24,17 @@ data class Nivel(val numero: Int, val xp: Long, val enNivel: Long, val paraSubir
     val fraccion: Float get() = enNivel.toFloat() / paraSubir
 }
 
-fun nivelDe(xp: Long): Nivel {
+/** [costo] es lo que pide pasar al nivel 2, y [aumento], lo que se encarece cada nivel siguiente. */
+fun nivelDe(xp: Long, costo: Int = XP_PRIMER_NIVEL, aumento: Int = XP_MAS_POR_NIVEL): Nivel {
     var numero = 1
     var resto = xp
-    var costo = XP_PRIMER_NIVEL.toLong()
-    while (resto >= costo) {
-        resto -= costo
-        costo += XP_MAS_POR_NIVEL
+    var pide = costo.toLong()
+    while (resto >= pide) {
+        resto -= pide
+        pide += aumento
         numero++
     }
-    return Nivel(numero, xp, resto, costo)
+    return Nivel(numero, xp, resto, pide)
 }
 
 /** Proporcional a lo que pide, para que una misión difícil dé más que una fácil. */
@@ -82,12 +83,16 @@ class Progreso(
 
     val misiones: List<EstadoMision>
 
+    /** Los premios de todas las semanas cumplidas, también de las misiones terminadas. */
+    val premiosDeMisiones: Long
+
     init {
         val porActividad = dias.mapValues { (_, suyos) -> puntosDe(suyos) }
-        this.misiones = misiones.mapNotNull { mision ->
+        val estados = misiones.map { mision ->
             evaluar(mision, dias.getValue(mision.actividadId), porActividad.getValue(mision.actividadId))
-                .takeIf { mision.hasta == null }
         }
+        this.misiones = estados.filter { it.mision.hasta == null }
+        premiosDeMisiones = estados.sumOf { it.semanasCumplidas * it.mision.recompensa.toLong() }
         puntos = porActividad
     }
 
@@ -97,6 +102,15 @@ class Progreso(
     val general: Nivel = nivelDe(niveles.values.sumOf { it.xp })
 
     val logros: List<EstadoLogro> = logros.map { evaluar(it, avances[it.id].orEmpty()) }
+
+    /** Cuántas actividades se cumplieron cada día. */
+    val cumplidosPorDia: Map<LocalDate, Int> = contar { it.hecho }
+
+    /** Cuántas actividades se fallaron cada día. Ni hoy ni lo que perdonó la gracia cuentan. */
+    val fallosPorDia: Map<LocalDate, Int> = contar { it.fallo }
+
+    private fun contar(condicion: (DiaDeActividad) -> Boolean): Map<LocalDate, Int> =
+        dias.values.flatMap { suyos -> suyos.filterValues(condicion).keys }.groupingBy { it }.eachCount()
 
     private fun diasDe(actividad: Actividad, registros: List<ActivityLog>): Map<LocalDate, DiaDeActividad> {
         val pasados = registros.filter { it.dia <= hoy }

@@ -29,11 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.agenda.personal.AjustesInicio
+import com.agenda.personal.Aventura
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Copias
@@ -42,6 +44,7 @@ import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.ResumenesSemanales
 import com.agenda.personal.Ritmo
+import com.agenda.personal.ascensosDesde
 import com.agenda.personal.conTareas
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AjustesAvisos
@@ -57,6 +60,7 @@ import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.AlmacenRpg
 import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.Apariencia
@@ -69,6 +73,7 @@ import com.agenda.personal.inicioDeSemana
 import com.agenda.personal.novedadesDesde
 import com.agenda.personal.recompensa
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class Pestana(val nombre: Int, val icono: Int) {
@@ -99,6 +104,7 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    rpg: AlmacenRpg,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
     rutinas: AlmacenRutinas,
@@ -157,6 +163,9 @@ fun PantallaPrincipal(
     val progreso = remember(almacen.version, logros.version, hoy) {
         Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
     }
+    val aventura = remember(progreso, rpg.version) {
+        Aventura(progreso, rpg.personaje(), rpg.habilidades(), rpg.atributos(), rpg.compras())
+    }
     val activo = control.activo
     val enMarcha = actividades.find { it.id == control.actividadId }
 
@@ -165,24 +174,45 @@ fun PantallaPrincipal(
     val recursos = LocalResources.current
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     // Celebra lo que se alcanza mientras la app está abierta, venga de la pantalla que venga.
-    var progresoVisto by remember { mutableStateOf(progreso) }
-    LaunchedEffect(progreso) {
-        val novedades = progreso.novedadesDesde(progresoVisto)
-        progresoVisto = progreso
+    var vista by remember { mutableStateOf(aventura) }
+    var ascensos by rememberSaveable { mutableStateOf(emptyList<Ascenso>()) }
+    LaunchedEffect(aventura) {
+        val antes = vista
+        vista = aventura
+        val (generales, novedades) = progreso.novedadesDesde(antes.progreso).partition { it is Novedad.SubioGeneral }
+        val personaje = aventura.personaje
+        // Los niveles del personaje y de sus habilidades se celebran en grande; lo demás, con un mensaje.
+        val nuevos = generales.map {
+            val nombre = personaje.nombre.ifEmpty { recursos.getString(R.string.aventurero) }
+            Ascenso(personaje.avatar, nombre, progreso.general.numero)
+        } + aventura.ascensosDesde(antes).map { estado ->
+            val previo = antes.habilidades.first { it.habilidad.id == estado.habilidad.id }.rango
+            Ascenso(
+                icono = estado.habilidad.icono,
+                nombre = estado.habilidad.nombre,
+                nivel = estado.nivel.numero,
+                color = estado.habilidad.color,
+                rango = estado.rango?.takeIf { it != previo }?.nombre,
+            )
+        }
+        if (nuevos.isNotEmpty()) ascensos = ascensos + nuevos
         if (novedades.isEmpty()) return@LaunchedEffect
         val nombres = actividades.associate { it.id to it.nombre }
         val texto = novedades.joinToString("\n") {
             when (it) {
                 is Novedad.SubioActividad ->
                     recursos.getString(R.string.subio_actividad, nombres[it.actividadId], it.nivel)
-                is Novedad.SubioGeneral -> recursos.getString(R.string.subio_general, it.nivel)
+                is Novedad.SubioGeneral -> "" // Va en la celebración.
                 is Novedad.MisionCumplida -> recursos.getString(
                     R.string.aviso_mision, nombres[it.mision.actividadId], it.mision.recompensa,
                 )
                 is Novedad.LogroConseguido -> recursos.getString(R.string.aviso_logro, it.logro.nombre)
             }
         }
-        alcance.launch { mensajes.showSnackbar(texto) }
+        alcance.launch {
+            snapshotFlow { ascensos.isEmpty() }.first { it } // La celebración lo taparía.
+            mensajes.showSnackbar(texto)
+        }
     }
     // La actividad, y cómo empezarla, que espera a que se confirme el cierre de la que está en marcha.
     var enEspera by remember { mutableStateOf<Pair<Actividad, () -> Unit>?>(null) }
@@ -433,7 +463,8 @@ fun PantallaPrincipal(
                             bloqueo = bloqueo,
                             apariencia = apariencia,
                             actividades = actividades,
-                            progreso = progreso,
+                            aventura = aventura,
+                            personaje = { alCerrar -> PantallaPersonaje(rpg, aventura, actividades, hoy, alCerrar) },
                             estadisticas = generales,
                             hoy = hoy,
                             alAbrirActividad = {
@@ -519,6 +550,10 @@ fun PantallaPrincipal(
                 }
             }
         }
+    }
+
+    if (ascensos.isNotEmpty()) {
+        Celebracion(ascensos, aventura.personaje.sonido) { ascensos = emptyList() }
     }
 
     enEspera?.let { (siguiente, empezar) ->

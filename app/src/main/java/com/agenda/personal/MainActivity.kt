@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     registros = app.registros,
                     finanzas = app.finanzas,
                     logros = app.logros,
+                    rpg = app.rpg,
                     proyectos = app.proyectos,
                     universidad = app.universidad,
                     rutinas = app.rutinas,

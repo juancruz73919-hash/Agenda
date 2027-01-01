@@ -19,6 +19,7 @@ import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.AlmacenRegistros
+import com.agenda.personal.datos.AlmacenRpg
 import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.Apariencia
@@ -39,6 +40,7 @@ class AgendaApp : Application() {
     val registros by lazy { AlmacenRegistros(base) }
     val finanzas by lazy { AlmacenFinanzas(base, getSharedPreferences("finanzas", MODE_PRIVATE)) }
     val logros by lazy { AlmacenLogros(base) }
+    val rpg by lazy { AlmacenRpg(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
     val rutinas by lazy { AlmacenRutinas(base, eventos) }

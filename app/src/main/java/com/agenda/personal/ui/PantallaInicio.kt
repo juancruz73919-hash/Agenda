@@ -39,6 +39,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.AjustesInicio
+import com.agenda.personal.Aventura
 import com.agenda.personal.Cuentas
 import com.agenda.personal.EstadoProyecto
 import com.agenda.personal.Estadisticas
@@ -67,6 +68,7 @@ enum class Modulo(
     val protegido: Boolean = false,
 ) {
     CUENTAS(R.string.cuentas, R.drawable.ic_cuenta),
+    PERSONAJE(R.string.personaje, R.drawable.ic_personaje),
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario, Pestana.CALENDARIO),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, Pestana.MI_DIA),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, Pestana.ACTIVIDADES),
@@ -116,7 +118,8 @@ fun PantallaInicio(
     bloqueo: Bloqueo,
     apariencia: Apariencia,
     actividades: List<Actividad>,
-    progreso: Progreso,
+    aventura: Aventura,
+    personaje: @Composable (alCerrar: () -> Unit) -> Unit,
     estadisticas: Estadisticas,
     hoy: LocalDate,
     alAbrirActividad: (Long) -> Unit,
@@ -143,6 +146,7 @@ fun PantallaInicio(
     notasDeProyecto: @Composable (proyectoId: Long) -> Unit,
     campana: @Composable () -> Unit,
 ) {
+    val progreso = aventura.progreso
     var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
     var personalizando by rememberSaveable { mutableStateOf(false) }
     var verOcultos by rememberSaveable { mutableStateOf(false) }
@@ -172,6 +176,7 @@ fun PantallaInicio(
             notas = notasDeProyecto,
             alCerrar = volver,
         )
+        Modulo.PERSONAJE -> personaje(volver)
         Modulo.RUTINAS -> rutinas(volver)
         Modulo.LISTAS -> listas(volver)
         Modulo.IDIOMAS -> idiomas(volver)
@@ -231,6 +236,7 @@ fun PantallaInicio(
                     }
                     when (cual) {
                         Modulo.CUENTAS -> ResumenCuentas(cuentas, destacado)
+                        Modulo.PERSONAJE -> ResumenPersonaje(aventura, destacado)
                         Modulo.CALENDARIO -> resumenCalendario()
                         Modulo.MI_DIA -> resumenMiDia(destacado)
                         Modulo.ACTIVIDADES -> resumenActividades()

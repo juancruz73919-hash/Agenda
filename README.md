@@ -43,6 +43,11 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
 
 Estos módulos no tienen pestaña y se abren desde **Inicio**:
 
+- **Personaje:** la agenda como un juego de rol. Su tarjeta de Inicio muestra las barras de experiencia.
+  - **Ficha** tiene tu nombre, tu avatar, tu nivel general, tus monedas y tus atributos, como la fuerza. Puedes crear los que quieras.
+  - **Habilidades** son las tuyas, como Gym o Programar. Eliges su ícono y su color, qué actividades les dan experiencia, cuánto cuesta cada nivel y cómo se llaman sus rangos.
+  - **Tienda** es para premios reales que tú defines, como ver una película. Se pagan con las monedas que ganas al cumplir.
+  - La **vida** es opcional y está apagada al principio. Se enciende con el lápiz de la ficha, donde también se apaga el sonido.
 - **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
@@ -289,6 +294,18 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 - Cambiar o quitar una misión vale desde esta semana. Las semanas anteriores conservan su premio.
 - Lo hecho después de la fecha límite de un logro no cuenta.
 - Borrar una actividad borra también su experiencia, sus misiones y sus logros.
+
+## Cómo se calcula el personaje
+
+Sale del mismo historial, en `Aventura.kt`. Solo se guardan las habilidades, los atributos, los premios, lo canjeado y los ajustes.
+
+- Una habilidad suma la experiencia de sus actividades. Una actividad puede estar en varias, y en el nivel general cuenta una sola vez.
+- El nivel 2 de una habilidad cuesta 100 y cada nivel siguiente 50 más, si no eliges otra cosa. Cambiar el costo recalcula su nivel.
+- Un atributo vale la suma de los niveles de sus habilidades.
+- Cada actividad cumplida en un día da 10 monedas, cada logro 50 y cada misión tantas como su experiencia. También cuenta lo anterior a esta función.
+- Lo canjeado conserva el precio que tenía ese día. Corregir el pasado después de gastar puede dejar las monedas por debajo de 0.
+- La vida empieza en 100 el día en que se enciende. Cada actividad cumplida suma 10 y cada fallo quita 5, 10 o 20, según la dificultad. Lo que perdona la gracia y los descansos no quitan. En 0 no pasa nada más.
+- El sonido usa el volumen de los sonidos del sistema: con el celular en silencio no suena.
 
 ## Requisitos
 
