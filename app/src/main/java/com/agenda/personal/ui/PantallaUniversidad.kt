@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,14 +32,17 @@ import androidx.compose.ui.unit.dp
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.EstadoMateria
 import com.agenda.personal.FechaEvaluacion
+import com.agenda.personal.Horario
 import com.agenda.personal.R
 import com.agenda.personal.Situacion
 import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.centesimas
+import com.agenda.personal.datos.AlmacenHorario
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.Escala
 import com.agenda.personal.datos.Evaluacion
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.diasDeLaSemana
 import com.agenda.personal.fechaCorta
 import com.agenda.personal.nombreDelPeriodo
 import com.agenda.personal.periodo
@@ -63,9 +67,9 @@ private fun List<EstadoMateria>.periodoInicial(hoy: LocalDate): Int {
     return periodos.filter { it <= hoy.periodo() }.maxOrNull() ?: periodos.minOrNull() ?: hoy.periodo()
 }
 
-/** Lo que dice la tarjeta de Inicio: el promedio y lo próximo. */
+/** Lo que dice la tarjeta de Inicio: el promedio, la próxima clase y la próxima fecha. */
 @Composable
-internal fun ResumenUniversidad(almacen: AlmacenUniversidad, hoy: LocalDate) {
+internal fun ResumenUniversidad(almacen: AlmacenUniversidad, horario: Horario, hoy: LocalDate) {
     val materias = recordarMaterias(almacen)
     if (materias.isEmpty()) {
         Nota(stringResource(R.string.universidad_vacio))
@@ -74,15 +78,25 @@ internal fun ResumenUniversidad(almacen: AlmacenUniversidad, hoy: LocalDate) {
     val periodo = materias.periodoInicial(hoy)
     val promedio = materias.filter { it.materia.periodo == periodo }.promedio()
     Nota(stringResource(R.string.promedio_de, nombreDelPeriodo(periodo), promedio.enTexto()))
+    ProximaClase(horario, hoy)
     materias.proximas(hoy).firstOrNull()?.let {
         Nota("${it.evaluacion.nombre} · ${it.materia.nombre}: ${cuantoFalta(it.evento.fecha, hoy).lowercase()}")
     }
+}
+
+@Composable
+private fun ProximaClase(horario: Horario, hoy: LocalDate) {
+    val ahora = horaActual()
+    remember(horario, ahora) { horario.proxima(ahora) }?.let { Nota("${it.nombre}: ${it.cuando(hoy)}") }
 }
 
 /** Las materias de un periodo, su promedio y las fechas que vienen. */
 @Composable
 internal fun PantallaUniversidad(
     almacen: AlmacenUniversidad,
+    horario: Horario,
+    almacenHorario: AlmacenHorario,
+    alAbrirClase: (Long, LocalDate) -> Unit,
     avisos: ControlAvisos,
     hoy: LocalDate,
     pedirPermiso: () -> Unit,
@@ -96,9 +110,13 @@ internal fun PantallaUniversidad(
     var abierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var creando by rememberSaveable { mutableStateOf(false) }
     var enEscala by rememberSaveable { mutableStateOf(false) }
+    var enHorario by rememberSaveable { mutableStateOf(false) }
+    var llegadas by rememberSaveable { mutableStateOf(0) }
 
     AlLlegar(TipoHallazgo.MATERIA) { pedido ->
         abierta = pedido.id
+        enHorario = false
+        llegadas++ // Cierra lo que estuviera abierto dentro de la materia.
         elegido = materias.find { it.materia.id == pedido.id }?.materia?.periodo // Para que al cerrarla se vea en su semestre.
     }
 
@@ -132,7 +150,16 @@ internal fun PantallaUniversidad(
     }
     val detalle = materias.find { it.materia.id == abierta }
     if (detalle != null) {
-        DetalleMateria(detalle, almacen, avisos, hoy, pedirPermiso, resumenEstudio, estudio) { abierta = null }
+        key(llegadas) {
+            DetalleMateria(
+                detalle, almacen, horario, almacenHorario, alAbrirClase, avisos, hoy, pedirPermiso, resumenEstudio, estudio,
+            ) { abierta = null }
+        }
+        return
+    }
+    if (enHorario) {
+        val suyas = materias.map { it.materia }.filter { it.periodo == periodo }
+        PantallaHorario(horario, almacenHorario, suyas, periodo) { enHorario = false }
         return
     }
 
@@ -153,6 +180,14 @@ internal fun PantallaUniversidad(
                 Dato(R.string.promedio_periodo, suyas.promedio())
                 if (periodos.size > 1) Dato(R.string.promedio_acumulado, materias.promedio())
                 Nota(stringResource(R.string.ayuda_promedio), Modifier.padding(top = 4.dp))
+            }
+            TarjetaTocable({ enHorario = true }) {
+                Text(stringResource(R.string.horario), style = MaterialTheme.typography.titleMedium)
+                if (suyas.any { estado -> horario.clases.any { it.materiaId == estado.materia.id } }) {
+                    ProximaClase(horario, hoy)
+                } else {
+                    Nota(stringResource(R.string.horario_vacio))
+                }
             }
             val proximas = materias.proximas(hoy)
             if (proximas.isNotEmpty()) {
@@ -236,6 +271,9 @@ private fun AvanceMateria(estado: EstadoMateria) {
 private fun DetalleMateria(
     estado: EstadoMateria,
     almacen: AlmacenUniversidad,
+    horario: Horario,
+    almacenHorario: AlmacenHorario,
+    alAbrirClase: (Long, LocalDate) -> Unit,
     avisos: ControlAvisos,
     hoy: LocalDate,
     pedirPermiso: () -> Unit,
@@ -247,6 +285,7 @@ private fun DetalleMateria(
     var editando by rememberSaveable { mutableStateOf(false) }
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es una nueva.
     var estudiando by rememberSaveable { mutableStateOf(false) }
+    var enClases by rememberSaveable { mutableStateOf(false) }
 
     if (editando) {
         FormularioMateria(
@@ -286,6 +325,10 @@ private fun DetalleMateria(
         return
     }
 
+    if (enClases) {
+        PantallaAsistencia(materia, horario, almacenHorario, hoy, alAbrirClase) { enClases = false }
+        return
+    }
     if (estudiando) {
         estudio(materia.id) { estudiando = false }
         return
@@ -310,6 +353,16 @@ private fun DetalleMateria(
                     }
                 }
                 AvanceMateria(estado)
+            }
+        }
+        TarjetaTocable({ enClases = true }) {
+            Text(stringResource(R.string.clases_y_faltas), style = MaterialTheme.typography.titleMedium)
+            val suyas = horario.clases.filter { it.materiaId == materia.id }.sortedBy { diasDeLaSemana.indexOf(it.dia) }
+            if (suyas.isEmpty()) {
+                Nota(stringResource(R.string.horario_vacio))
+            } else {
+                suyas.forEach { Nota("${it.dia.enEspanol()}, ${it.horasYSalon()}") }
+                TextoAsistencia(remember(horario, materia) { horario.asistencia(materia) })
             }
         }
         val sinRepartir = estado.disponible(salvo = 0)

@@ -97,9 +97,10 @@ class Widgets(private val app: AgendaApp) {
             registros = app.registros.entre(hoy, hoy),
             enMarcha = control.activo?.finalizar(instante),
             ahora = ahora,
+            horario = app.horario.horario(),
         )
         val elementos = jornadas.elementos(hoy)
-        val resumen = ResumenDeHoy(elementos, ahora)
+        val resumen = ResumenDeHoy(jornadas.conClases(hoy), ahora)
         val enMarcha = actividades.find { it.id == control.actividadId }
 
         for (id in deDia) dibujar(id) { alto -> dia(resumen, elementos.resumen(), ahora, enMarcha, instante, alto) }

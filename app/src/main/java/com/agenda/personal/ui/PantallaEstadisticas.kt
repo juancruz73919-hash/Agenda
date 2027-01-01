@@ -522,5 +522,5 @@ internal fun Rango.enTexto(hoy: LocalDate): String {
     return if (desde == hasta) desde.breve() else "${desde.breve()} – ${hasta.breve()}"
 }
 
-private fun DayOfWeek.enEspanol(): String =
+internal fun DayOfWeek.enEspanol(): String =
     getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es")).replaceFirstChar { it.uppercase() }

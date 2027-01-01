@@ -18,9 +18,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.ClaseDelDia
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Elemento
 import com.agenda.personal.Entrega
+import com.agenda.personal.Horario
 import com.agenda.personal.Jornadas
 import com.agenda.personal.R
 import com.agenda.personal.ResumenDeHoy
@@ -52,13 +54,18 @@ import java.time.YearMonth
 private const val FILAS_DEL_DESTACADO = 4
 private const val DIAS_PROXIMO_EVENTO = 60L
 
-/** El próximo evento, o el que está pasando ahora. */
+/** El próximo evento o clase, o lo que está pasando ahora. */
 @Composable
-internal fun ResumenCalendario(almacen: AlmacenEventos) {
+internal fun ResumenCalendario(almacen: AlmacenEventos, horario: Horario) {
     val ahora = horaActual()
     val hoy = ahora.toLocalDate()
     val eventos = remember(almacen.version, hoy) { almacen.entre(hoy, hoy.plusDays(DIAS_PROXIMO_EVENTO)) }
     val evento = eventos.proximo(ahora)
+    val clase = remember(horario, ahora) { horario.proxima(ahora) }
+    if (clase != null && (evento == null || clase.empiezaAntesQue(evento))) {
+        Nota("${clase.nombre}: ${clase.cuando(hoy)}")
+        return
+    }
     if (evento == null) {
         Nota(stringResource(R.string.sin_eventos_proximos))
         return
@@ -66,6 +73,14 @@ internal fun ResumenCalendario(almacen: AlmacenEventos) {
     val horas = if (evento.todoElDia) stringResource(R.string.todo_el_dia) else rangoCorto(evento.inicio, evento.fin)
     Nota("${evento.titulo}: ${cuantoFalta(evento.fecha, hoy).lowercase()}, ${horas.lowercase()}")
 }
+
+private fun ClaseDelDia.empiezaAntesQue(evento: Evento) =
+    fecha < evento.fecha || (fecha == evento.fecha && !evento.todoElDia && inicio < evento.inicio)
+
+/** Por ejemplo "mañana, 8 – 10am". */
+@Composable
+internal fun ClaseDelDia.cuando(hoy: LocalDate): String =
+    "${cuantoFalta(fecha, hoy).lowercase()}, ${rangoCorto(inicio, fin)}"
 
 internal fun List<Evento>.proximo(ahora: LocalDateTime): Evento? = firstOrNull {
     !it.omitido && it.fecha.atStartOfDay().plusMinutes(if (it.todoElDia) 1440L else it.fin.toLong()) > ahora
@@ -79,6 +94,7 @@ internal fun recordarHoy(
     registros: AlmacenRegistros,
     actividades: List<Actividad>,
     control: ControlTemporizador,
+    horario: Horario,
 ): Pair<List<Elemento>, ResumenDeHoy> {
     val ahora = horaActual()
     val hoy = ahora.toLocalDate()
@@ -86,10 +102,10 @@ internal fun recordarHoy(
     val sueltos = remember(hoy, registros.version, eventos.version) { registros.entre(hoy, hoy) }
     val deActividades = remember(almacen.version) { almacen.registros() }
     val activo = control.activo
-    return remember(deEventos, sueltos, deActividades, actividades, activo, ahora) {
+    return remember(deEventos, sueltos, deActividades, actividades, activo, ahora, horario) {
         val enMarcha = activo?.finalizar(control.ahora())
-        val elementos = Jornadas(deEventos, actividades, deActividades, sueltos, enMarcha, ahora).elementos(hoy)
-        elementos to ResumenDeHoy(elementos, ahora)
+        val jornadas = Jornadas(deEventos, actividades, deActividades, sueltos, enMarcha, ahora, horario = horario)
+        jornadas.elementos(hoy) to ResumenDeHoy(jornadas.conClases(hoy), ahora)
     }
 }
 
@@ -103,7 +119,8 @@ internal fun ResumenMiDia(
 ) {
     val plan = elementos.resumen()
     val porEntregar = entregas.filter { !it.hecha }
-    if (plan.planeados == 0 && porEntregar.isEmpty()) {
+    val clases = resumen.enOrden.count { it.clave.tipo == TipoElemento.CLASE }
+    if (plan.planeados == 0 && porEntregar.isEmpty() && clases == 0) {
         Nota(stringResource(R.string.widget_dia_vacio))
         return
     }
@@ -114,6 +131,7 @@ internal fun ResumenMiDia(
         )
     }
     if (!destacado) {
+        if (clases > 0) Nota(pluralStringResource(R.plurals.clases_hoy, clases, clases))
         if (porEntregar.isNotEmpty()) Nota("${stringResource(R.string.fechas_limite)}: ${porEntregar.size}")
         return
     }

@@ -7,6 +7,7 @@ import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.MINUTOS_DEL_DIA
 import com.agenda.personal.datos.Marca
+import com.agenda.personal.datos.MarcaClase
 import com.agenda.personal.datos.RegistroTiempo
 import com.agenda.personal.datos.Sueno
 import com.agenda.personal.datos.TiempoReal
@@ -19,9 +20,9 @@ import java.time.LocalDateTime
 /** Un rato vacío más corto que esto no se muestra. */
 const val HUECO_MINIMO = 15
 
-enum class TipoElemento { EVENTO, ACTIVIDAD, LIBRE, SUENO }
+enum class TipoElemento { EVENTO, ACTIVIDAD, LIBRE, SUENO, CLASE }
 
-/** Identifica un elemento dentro de su día: el id es el del evento, la actividad, el registro o el sueño. */
+/** Identifica un elemento dentro de su día: el id es el del evento, la actividad, el registro, el sueño o la clase. */
 data class Clave(val tipo: TipoElemento, val id: Long) : Serializable
 
 enum class EstadoElemento {
@@ -113,7 +114,8 @@ fun Collection<Elemento>.resumen(): ResumenPlan {
  * Junta lo que guardan los demás módulos, sin copiar nada: los [eventos] y [registros] de las fechas
  * que se quieran ver y los de la víspera, y todo lo de las [actividades]. [enMarcha] es la sesión que
  * quedaría si el temporizador se cerrara ahora. Los [suenos] solo ocupan su lugar en [linea]: no son
- * parte del plan ni de lo que se hizo, así que no están en [elementos].
+ * parte del plan ni de lo que se hizo, así que no están en [elementos]. Las clases del [horario] tampoco,
+ * para que no cuenten como tiempo registrado ni como algo por cumplir: salen en [linea] y en [conClases].
  */
 class Jornadas(
     eventos: List<Evento>,
@@ -123,6 +125,7 @@ class Jornadas(
     private val enMarcha: TimerSession?,
     private val ahora: LocalDateTime,
     private val suenos: List<Sueno> = emptyList(),
+    private val horario: Horario? = null,
 ) {
     private val hoy = ahora.toLocalDate()
     private val eventosPorDia = eventos.groupBy { it.fecha }
@@ -138,12 +141,22 @@ class Jornadas(
         val todos = eventosPorDia[dia].orEmpty().map(::deEvento) +
             actividades.mapNotNull { deActividad(it, dia) } +
             sueltosPorDia[dia].orEmpty().map(::deRegistro)
-        return todos.sortedBy { it.programado?.inicio ?: it.tiempos.firstOrNull()?.minutoDeInicio() ?: MINUTOS_DEL_DIA }
+        return todos.enOrden()
     }
+
+    /** Los [elementos] y las clases de ese día, para mostrar lo que hay sin sumarlo. */
+    fun conClases(dia: LocalDate): List<Elemento> = (elementos(dia) + clases(dia)).enOrden()
+
+    private fun List<Elemento>.enOrden() =
+        sortedBy { it.programado?.inicio ?: it.tiempos.firstOrNull()?.minutoDeInicio() ?: MINUTOS_DEL_DIA }
+
+    /** Las que no hubo dejan ese rato libre. */
+    private fun clases(dia: LocalDate): List<Elemento> =
+        horario?.en(dia).orEmpty().filter { it.marca != MarcaClase.NO_HUBO }.map(::deClase)
 
     fun linea(dia: LocalDate): LineaDelDia {
         val delDia = elementos(dia)
-        val plan = delDia.mapNotNull { e -> e.programado?.let { BloquePlan(e, it.inicio, it.fin) } }
+        val plan = (delDia + clases(dia)).mapNotNull { e -> e.programado?.let { BloquePlan(e, it.inicio, it.fin) } }
         // Lo que empezó antes y pasó de la medianoche también ocupa este día.
         val anteriores = tiempos.filter { it.dia < dia && it.parteDe(dia) != null }
             .mapTo(HashSet()) { it.dia }
@@ -199,6 +212,24 @@ class Jornadas(
             notas = evento.notas,
         )
     }
+
+    /** Mientras no se marque una falta, se da por hecho que se fue. */
+    private fun deClase(clase: ClaseDelDia) = Elemento(
+        clave = Clave(TipoElemento.CLASE, clase.clase.id),
+        dia = clase.fecha,
+        nombre = clase.nombre,
+        categoria = CategoriaTiempo.ESTUDIO,
+        color = clase.materia.color,
+        estado = when {
+            clase.marca == MarcaClase.FALTE -> EstadoElemento.OMITIDO
+            clase.termino(ahora) -> EstadoElemento.HECHO
+            else -> EstadoElemento.PENDIENTE
+        },
+        planeado = true,
+        programado = clase,
+        estimadoSegundos = (clase.fin - clase.inicio) * 60L,
+        tiempos = emptyList(),
+    )
 
     /** Null si ese día no tocaba ni se hizo. */
     private fun deActividad(actividad: Actividad, dia: LocalDate): Elemento? {
