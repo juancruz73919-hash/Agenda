@@ -61,6 +61,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
+- **Tarjetas de estudio:** preguntas y respuestas en mazos, para repasar antes de un parcial. **Crear tarjetas desde una nota** saca las preguntas de lo que ya escribiste, y eliges cuáles guardar; también se puede desde la propia nota. Si el mazo es de una materia, el repaso se ajusta a la fecha de sus parciales.
 - **Idiomas:** por ahora, inglés. Tiene tres partes:
   - **Tarjetas** trae las 1000 palabras más usadas. Toca una para ver su significado, y el lápiz para corregirla o borrarla. El botón **+** agrega las tuyas.
   - **Temas** guarda los que estudies, como el pasado progresivo, con su descripción, sus reglas y dos ejemplos.
@@ -69,7 +70,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 - **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
-- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas, Salud y bienestar y la copia de seguridad.
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas, tus tarjetas de estudio, Salud y bienestar y la copia de seguridad.
 - **Copia de seguridad:** guarda todo en un archivo cifrado con tu contraseña, y lo restaura en este celular o en otro.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
@@ -209,6 +210,26 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 - La app no cifra la base: la protegen el cifrado del celular y, si lo enciendes, el bloqueo con huella.
 
 `Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
+
+## Cómo funcionan las tarjetas de estudio
+
+`FichasDeNota.kt` saca las preguntas del texto de la nota, sin inventar nada ni usar internet:
+
+| En la nota | Tarjeta |
+| --- | --- |
+| `¿Qué es un ion? Un átomo con carga.` | La pregunta y lo que le sigue, en la misma línea o debajo |
+| `Mitosis: división de una célula` o `Mitosis - división…` | El término y su definición |
+| `Fases:` y debajo una lista | El término y la lista entera |
+| `La **mitocondria** da energía a la célula` | La frase con un hueco en lugar de la negrita |
+| `## Causas` y debajo un texto | El título y su contenido, si de ahí no salió nada más preciso |
+
+`Estudio.kt` decide cuáles tocan cada día:
+
+- **La sabía** aleja el siguiente repaso: 1 día, 3, 8, 20, 50, hasta 180. **Me costó** repite el mismo plazo. **No la sabía** la vuelve a mostrar en ese repaso y empieza de nuevo.
+- Tres días antes de un parcial con fecha y sin nota vuelven a salir todas las del mazo. Las entregas no cuentan. Nada de esto se guarda, así que mover el parcial en el calendario cambia el repaso.
+- Repasar antes de tiempo no aleja más una tarjeta.
+- Cada tanda tiene hasta 20, primero las más atrasadas.
+- Cambiar o borrar la nota no cambia sus tarjetas.
 
 ## Cómo se corrige la práctica de idiomas
 

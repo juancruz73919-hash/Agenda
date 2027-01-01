@@ -86,6 +86,8 @@ internal fun PantallaUniversidad(
     hoy: LocalDate,
     pedirPermiso: () -> Unit,
     alCerrar: () -> Unit,
+    resumenEstudio: @Composable (materiaId: Long) -> Unit,
+    estudio: @Composable (materiaId: Long, alCerrar: () -> Unit) -> Unit,
 ) {
     val materias = recordarMaterias(almacen)
     val escala = remember(almacen.version) { almacen.escala() }
@@ -124,7 +126,7 @@ internal fun PantallaUniversidad(
     }
     val detalle = materias.find { it.materia.id == abierta }
     if (detalle != null) {
-        DetalleMateria(detalle, almacen, avisos, hoy, pedirPermiso) { abierta = null }
+        DetalleMateria(detalle, almacen, avisos, hoy, pedirPermiso, resumenEstudio, estudio) { abierta = null }
         return
     }
 
@@ -236,11 +238,14 @@ private fun DetalleMateria(
     avisos: ControlAvisos,
     hoy: LocalDate,
     pedirPermiso: () -> Unit,
+    resumenEstudio: @Composable (materiaId: Long) -> Unit,
+    estudio: @Composable (materiaId: Long, alCerrar: () -> Unit) -> Unit,
     alCerrar: () -> Unit,
 ) {
     val materia = estado.materia
     var editando by rememberSaveable { mutableStateOf(false) }
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es una nueva.
+    var estudiando by rememberSaveable { mutableStateOf(false) }
 
     if (editando) {
         FormularioMateria(
@@ -280,6 +285,11 @@ private fun DetalleMateria(
         return
     }
 
+    if (estudiando) {
+        estudio(materia.id) { estudiando = false }
+        return
+    }
+
     SubPantalla(R.string.materia, alCerrar, R.string.nueva_evaluacion, { enFormulario = 0 }) {
         Tarjeta {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -316,6 +326,10 @@ private fun DetalleMateria(
         }
         estado.evaluaciones.forEach { evaluacion ->
             TarjetaTocable({ enFormulario = evaluacion.id }) { FilaEvaluacion(evaluacion, hoy) }
+        }
+        TarjetaTocable({ estudiando = true }) {
+            Text(stringResource(R.string.estudio), style = MaterialTheme.typography.titleMedium)
+            resumenEstudio(materia.id)
         }
     }
 }

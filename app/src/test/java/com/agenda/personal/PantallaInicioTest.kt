@@ -236,7 +236,7 @@ class PantallaInicioTest {
         pantalla.runOnUiThread { app.bloqueo.alternar() }
         // Aunque se acabe de desbloquear: Inicio queda a la vista y en las capturas.
         pantalla.onNodeWithText("$50.000", substring = true).assertDoesNotExist()
-        pantalla.onAllNodesWithText("Está protegido con tu huella.").assertCountEquals(5)
+        pantalla.onAllNodesWithText("Está protegido con tu huella.").assertCountEquals(6)
         pantalla.onNode(hasText("Finanzas") and !isSelectable()).performScrollTo().performClick()
         pantalla.onNodeWithContentDescription("Nuevo movimiento").assertIsDisplayed()
     }

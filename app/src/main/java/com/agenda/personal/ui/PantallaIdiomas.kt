@@ -443,7 +443,7 @@ private fun FormularioTema(tema: Tema?, alGuardar: (Tema) -> Unit, alBorrar: () 
 }
 
 @Composable
-private fun CampoLargo(etiqueta: Int, texto: String, lineas: Int, alCambiar: (String) -> Unit) = OutlinedTextField(
+internal fun CampoLargo(etiqueta: Int, texto: String, lineas: Int, alCambiar: (String) -> Unit) = OutlinedTextField(
     value = texto,
     onValueChange = alCambiar,
     label = { Text(stringResource(etiqueta)) },

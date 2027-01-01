@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
                     rpg = app.rpg,
                     proyectos = app.proyectos,
                     universidad = app.universidad,
+                    estudio = app.estudio,
                     rutinas = app.rutinas,
                     listas = app.listas,
                     idiomas = app.idiomas,
