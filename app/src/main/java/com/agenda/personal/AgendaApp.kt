@@ -11,6 +11,7 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
+import com.agenda.personal.datos.AlmacenDescanso
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEstudio
@@ -86,6 +87,13 @@ class AgendaApp : Application() {
             enfoques = AlmacenEnfoque(this),
             aviso = AvisoTemporizador(this, historial, ajustesAvisos, notificador),
             alCambiar = { widgets.actualizar() },
+        )
+    }
+    val descanso by lazy {
+        ControlDescanso(
+            almacen = AlmacenDescanso(this),
+            aviso = AvisoDescansoAndroid(this, ajustesAvisos, notificador),
+            nombreDe = { id -> entrenamientos.ejercicios().find { it.id == id }?.nombre },
         )
     }
     val avisos by lazy {

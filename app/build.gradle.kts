@@ -15,8 +15,8 @@ android {
         applicationId = "com.agenda.personal"
         minSdk = 26 // Android 8.0
         targetSdk = 37
-        versionCode = 35
-        versionName = "0.35.0"
+        versionCode = 36
+        versionName = "0.36.0"
     }
 
     compileOptions {

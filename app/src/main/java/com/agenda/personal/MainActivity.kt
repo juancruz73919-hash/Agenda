@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
                         bloqueo = app.bloqueo,
                         apariencia = app.apariencia,
                         control = app.temporizador,
+                        descanso = app.descanso,
                         avisos = app.avisos,
                         historial = app.historial,
                         ajustes = app.ajustesAvisos,
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
         val app = application as AgendaApp
         app.bloqueo.alVolver()
         app.temporizador.recuperar()
+        app.descanso.recuperar()
         app.avisos.revisar()
     }
 
@@ -102,6 +104,7 @@ class MainActivity : ComponentActivity() {
             TipoAviso.BIENESTAR -> Destino(Pestana.MAS)
             TipoAviso.CUENTA -> Destino(Pestana.CALENDARIO, cuentas = true)
             TipoAviso.SEMANA -> Destino(Pestana.MAS, resumenSemanal = true)
+            TipoAviso.DESCANSO -> Destino(Pestana.MAS, entrenamiento = true)
             TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Destino(Pestana.ACTIVIDADES)
         }
 }

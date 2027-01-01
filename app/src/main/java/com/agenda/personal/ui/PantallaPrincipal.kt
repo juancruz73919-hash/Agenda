@@ -41,6 +41,7 @@ import com.agenda.personal.AjustesInicio
 import com.agenda.personal.Aventura
 import com.agenda.personal.Buscador
 import com.agenda.personal.ControlAvisos
+import com.agenda.personal.ControlDescanso
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Copias
 import com.agenda.personal.HistorialGym
@@ -96,13 +97,14 @@ enum class Pestana(val nombre: Int, val icono: Int) {
 
 /**
  * Lo que abre una notificación o un widget: una pestaña, una [seccion] de Finanzas, el [resumenSemanal] de
- * Inicio o, encima, las [cuentas] regresivas.
+ * Inicio, el [entrenamiento] en curso o, encima, las [cuentas] regresivas.
  */
 data class Destino(
     val pestana: Pestana,
     val seccion: SeccionFinanzas? = null,
     val cuentas: Boolean = false,
     val resumenSemanal: Boolean = false,
+    val entrenamiento: Boolean = false,
 )
 
 /** Lo que la búsqueda abre sin ayuda de la pantalla a la que llega. */
@@ -133,6 +135,7 @@ fun PantallaPrincipal(
     bloqueo: Bloqueo,
     apariencia: Apariencia,
     control: ControlTemporizador,
+    descanso: ControlDescanso,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
@@ -154,23 +157,6 @@ fun PantallaPrincipal(
     var buscado by rememberSaveable { mutableStateOf("") }
     val llegada = LocalLlegada.current
     var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
-    // Al tocar una notificación o un widget se abre la pestaña de la que habla.
-    LaunchedEffect(destino) {
-        if (destino != null) {
-            pestana = destino.pestana
-            seccionPedida = destino.seccion
-            // A Inicio solo se llega así desde el resumen semanal o un recordatorio de bienestar.
-            if (destino.pestana == Pestana.MAS) {
-                proyectoAbierto = null
-                semanaAbierta = LocalDate.now().inicioDeSemana().minusWeeks(1).takeIf { destino.resumenSemanal }
-                lugarBienestar = LugarBienestar().takeUnless { destino.resumenSemanal }
-            }
-            enAvisos = false
-            enCuentas = destino.cuentas
-            enBusqueda = false
-            alLlegar()
-        }
-    }
     fun abrirBienestar(lugar: LugarBienestar) {
         proyectoAbierto = null
         semanaAbierta = null
@@ -232,6 +218,36 @@ fun PantallaPrincipal(
             TipoHallazgo.MAZO, TipoHallazgo.FICHA -> abrirModulo(Modulo.ESTUDIO)
         }
         llegada.pedido = pedido.takeIf { it.tipo !in abiertosAqui }
+    }
+
+    // Al tocar una notificación o un widget se abre la pestaña de la que habla.
+    LaunchedEffect(destino) {
+        if (destino?.entrenamiento == true) {
+            // El aviso del descanso lleva a anotar la siguiente serie.
+            enAvisos = false
+            enCuentas = false
+            val enCurso = entrenamientos.entrenamientos().find { it.enCurso }
+            if (enCurso == null) {
+                enBusqueda = false
+                abrirModulo(Modulo.ENTRENAMIENTOS)
+            } else {
+                abrirHallazgo(Pedido(TipoHallazgo.ENTRENAMIENTO, enCurso.id))
+            }
+            alLlegar()
+        } else if (destino != null) {
+            pestana = destino.pestana
+            seccionPedida = destino.seccion
+            // A Inicio solo se llega así desde el resumen semanal o un recordatorio de bienestar.
+            if (destino.pestana == Pestana.MAS) {
+                proyectoAbierto = null
+                semanaAbierta = LocalDate.now().inicioDeSemana().minusWeeks(1).takeIf { destino.resumenSemanal }
+                lugarBienestar = LugarBienestar().takeUnless { destino.resumenSemanal }
+            }
+            enAvisos = false
+            enCuentas = destino.cuentas
+            enBusqueda = false
+            alLlegar()
+        }
     }
 
     val estados = rememberSaveableStateHolder()
@@ -362,6 +378,11 @@ fun PantallaPrincipal(
                     BarraTemporizador(enMarcha, activo, control, alTerminar = ::terminar)
                 } else if (enfoque != null && enMarcha != null) {
                     BarraDescanso(enMarcha, enfoque, control)
+                }
+                descanso.actual?.let { suyo ->
+                    susEjercicios.find { it.id == suyo.ejercicioId }?.let {
+                        BarraDescansoSeries(it.nombre, suyo, descanso)
+                    }
                 }
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
@@ -589,6 +610,8 @@ fun PantallaPrincipal(
                                     historial = historialGym,
                                     actividades = actividades,
                                     habilidades = aventura.habilidades.map { it.habilidad },
+                                    descanso = descanso,
+                                    pedirPermiso = ::pedirPermiso,
                                     alCerrar = alCerrar,
                                 )
                             },

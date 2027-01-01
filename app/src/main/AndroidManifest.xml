@@ -35,6 +35,9 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".ReceptorDescanso"
+            android:exported="false" />
         <!-- Al cambiar la hora o la zona, la alarma del próximo aviso se vuelve a calcular. -->
         <receiver
             android:name=".ReceptorAvisos"

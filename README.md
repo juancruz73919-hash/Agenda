@@ -56,6 +56,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
   - La **vida** es opcional y está apagada al principio. Se enciende con el lápiz de la ficha, donde también se apaga el sonido.
 - **Entrenamientos:** tus series, pesos y récords del gimnasio.
   - **Empezar entrenamiento** abre uno en blanco, y debajo puedes repetir uno anterior con los mismos ejercicios. Cada ejercicio muestra lo que hiciste la última vez y propone el mismo peso. **Anotar uno que ya hice** es para los de otro día.
+  - Al anotar una serie empieza solo el **descanso**, 1:30 al principio, y avisa al terminar aunque la app esté cerrada. El lápiz junto a **Descansar** cambia el tiempo, de un ejercicio o de todos, y apaga que empiece solo. Mientras corre se puede alargar 15 segundos o saltar.
   - Al terminarlo eliges para qué actividad cuenta, como Gym. Le suma el tiempo, las series y los récords, y con eso sube tu habilidad.
   - **Ejercicios** trae 15 y puedes crear los tuyos, en kilos o en libras. Toca uno para ver sus récords, su gráfica y su historial.
 - **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
@@ -357,6 +358,14 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 - Además de la experiencia de su tiempo, cada serie da 2 puntos y cada ejercicio con récord, 15. Uno en curso no suma nada hasta terminarlo.
 - El tiempo se guarda como una sesión de la actividad. Si ese rato ya estaba anotado, o lo mide el temporizador, no se suma otra vez.
 - El peso se guarda en gramos: cambiar un ejercicio de kilos a libras solo cambia cómo se ve.
+
+### Descanso entre series
+
+`Descanso.kt` lo lleva y `AlmacenDescanso.kt` guarda los tiempos elegidos, fuera de la base de datos. El descanso no suma tiempo ni experiencia.
+
+- Su alarma es del tipo "despertador", como la del modo enfoque, porque las otras se pueden retrasar más de lo que dura un descanso.
+- Su aviso no queda en el historial de notificaciones, que se llenaría en un solo entrenamiento. Se quita solo a los 10 minutos, al empezar otro descanso o al terminar el entrenamiento.
+- Tocar el aviso abre el entrenamiento en curso.
 
 ## Cómo se calcula el personaje
 

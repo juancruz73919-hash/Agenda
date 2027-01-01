@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import com.agenda.personal.datos.Aviso
 import com.agenda.personal.datos.TipoAviso
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
@@ -41,8 +42,18 @@ class Notificador(private val contexto: Context) : SistemaAvisos {
     override fun mostrar(aviso: Aviso) =
         mostrar(aviso, if (aviso.tipo == TipoAviso.ACTIVIDAD) marcarHecha(aviso) else null)
 
-    /** Muestra el [aviso] con el botón de su [accion], si tiene. */
-    fun mostrar(aviso: Aviso, accion: Notification.Action?) {
+    /** Lo que se abre al tocar un aviso de ese [tipo]. */
+    fun abrir(tipo: TipoAviso): PendingIntent = PendingIntent.getActivity(
+        contexto,
+        tipo.ordinal,
+        Intent(contexto, MainActivity::class.java)
+            .putExtra(EXTRA_TIPO, tipo.name)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Muestra el [aviso] con el botón de su [accion], si tiene. Con [seQuita], desaparece solo después de ese rato. */
+    fun mostrar(aviso: Aviso, accion: Notification.Action?, seQuita: Duration? = null) {
         // Un canal por tipo: cada uno se puede silenciar o cambiar de sonido en los ajustes de Android.
         val canal = aviso.tipo.name.lowercase()
         notificaciones.createNotificationChannel(
@@ -52,26 +63,19 @@ class Notificador(private val contexto: Context) : SistemaAvisos {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply { enableVibration(true) },
         )
-        val abrir = PendingIntent.getActivity(
-            contexto,
-            aviso.tipo.ordinal,
-            Intent(contexto, MainActivity::class.java)
-                .putExtra(EXTRA_TIPO, aviso.tipo.name)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         val notificacion = Notification.Builder(contexto, canal)
             .setSmallIcon(aviso.tipo.icono())
             .setContentTitle(aviso.titulo)
             .setContentText(aviso.texto)
             .setStyle(Notification.BigTextStyle().bigText(aviso.texto))
             .setCategory(
-                if (aviso.tipo == TipoAviso.TEMPORIZADOR) Notification.CATEGORY_ALARM
+                if (aviso.tipo == TipoAviso.TEMPORIZADOR || aviso.tipo == TipoAviso.DESCANSO) Notification.CATEGORY_ALARM
                 else Notification.CATEGORY_REMINDER,
             )
-            .setContentIntent(abrir)
+            .setContentIntent(abrir(aviso.tipo))
             .setAutoCancel(true)
         if (accion != null) notificacion.addAction(accion)
+        if (seQuita != null) notificacion.setTimeoutAfter(seQuita.toMillis())
         // La etiqueta es el origen: el aviso de hoy reemplaza al de ayer de la misma actividad.
         // Sin permiso de notificaciones el sistema la descarta, pero queda en el historial.
         notificaciones.notify(etiqueta(aviso.tipo, aviso.origen), ID, notificacion.build())
@@ -156,6 +160,7 @@ fun TipoAviso.icono(): Int = when (this) {
     TipoAviso.BIENESTAR -> R.drawable.ic_bienestar
     TipoAviso.CUENTA -> R.drawable.ic_cuenta
     TipoAviso.SEMANA -> R.drawable.ic_semana
+    TipoAviso.DESCANSO -> R.drawable.ic_entrenamiento
 }
 
 private fun TipoAviso.canal(): Int = when (this) {
@@ -168,4 +173,5 @@ private fun TipoAviso.canal(): Int = when (this) {
     TipoAviso.BIENESTAR -> R.string.canal_bienestar
     TipoAviso.CUENTA -> R.string.canal_cuentas
     TipoAviso.SEMANA -> R.string.resumen_semanal
+    TipoAviso.DESCANSO -> R.string.canal_descanso
 }

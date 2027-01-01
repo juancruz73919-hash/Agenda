@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -31,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,8 +50,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.ControlDescanso
 import com.agenda.personal.HistorialGym
 import com.agenda.personal.R
+import com.agenda.personal.SEGUNDOS_DESCANSO
 import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.Vez
 import com.agenda.personal.aCantidad
@@ -121,6 +126,8 @@ internal fun PantallaEntrenamientos(
     historial: HistorialGym,
     actividades: List<Actividad>,
     habilidades: List<Habilidad>,
+    descanso: ControlDescanso,
+    pedirPermiso: () -> Unit,
     alCerrar: () -> Unit,
 ) {
     var seccion by rememberSaveable { mutableStateOf(SeccionGym.ENTRENOS) }
@@ -158,6 +165,7 @@ internal fun PantallaEntrenamientos(
                 ejercicios = suyos.map { EjercicioHecho(it) },
             ),
         )
+        if (descanso.automatico) pedirPermiso() // Para que avise el descanso después de cada serie.
     }
 
     when (encima) {
@@ -168,10 +176,12 @@ internal fun PantallaEntrenamientos(
             habilidades = habilidades,
             alGuardar = {
                 abierto = almacen.guardar(it)
+                descanso.cerrarDe(it.id)
                 cerrarEncima()
             },
             alBorrar = {
                 almacen.borrar(it)
+                descanso.cerrarDe(it.id)
                 abierto = null
                 cerrarEncima()
             },
@@ -189,6 +199,7 @@ internal fun PantallaEntrenamientos(
             },
             alBorrar = {
                 almacen.borrarEjercicio(editado)
+                descanso.borrarEjercicio(editado)
                 ejercicioAbierto = null
                 cerrarEncima()
             },
@@ -236,6 +247,8 @@ internal fun PantallaEntrenamientos(
             historial = historial,
             actividad = actividades.find { it.id == entrenamiento.actividadId },
             almacen = almacen,
+            descanso = descanso,
+            pedirPermiso = pedirPermiso,
             alEditar = { editar(EncimaGym.ENTRENAMIENTO, entrenamiento.id) },
             alAgregar = { encima = EncimaGym.ELEGIR },
             alEditarSerie = {
@@ -378,12 +391,15 @@ private fun DetalleEntrenamiento(
     historial: HistorialGym,
     actividad: Actividad?,
     almacen: AlmacenEntrenamientos,
+    descanso: ControlDescanso,
+    pedirPermiso: () -> Unit,
     alEditar: () -> Unit,
     alAgregar: () -> Unit,
     alEditarSerie: (Long) -> Unit,
     alCerrar: () -> Unit,
 ) {
     var porQuitar by rememberSaveable { mutableStateOf<Long?>(null) }
+    var descansoDe by rememberSaveable { mutableStateOf<Long?>(null) } // El ejercicio al que se le cambia.
     val enCurso = entrenamiento.enCurso
     BackHandler(onBack = alCerrar)
     Scaffold(
@@ -449,7 +465,17 @@ private fun DetalleEntrenamiento(
                         series = hecho.series,
                         anterior = historial.anterior(ejercicio.id, entrenamiento),
                         records = historial.records,
-                        alAgregar = { almacen.agregarSerie(entrenamiento.id, ejercicio.id, it) },
+                        // En uno que ya pasó no hay nada que esperar.
+                        descanso = descanso.segundos(ejercicio.id).takeIf { enCurso },
+                        alDescansar = {
+                            descanso.empezar(entrenamiento.id, ejercicio.id)
+                            pedirPermiso()
+                        },
+                        alCambiarDescanso = { descansoDe = ejercicio.id },
+                        alAgregar = {
+                            almacen.agregarSerie(entrenamiento.id, ejercicio.id, it)
+                            if (enCurso && descanso.automatico) descanso.empezar(entrenamiento.id, ejercicio.id)
+                        },
                         alEditarSerie = alEditarSerie,
                         alQuitar = {
                             if (hecho.series.isEmpty()) {
@@ -465,6 +491,18 @@ private fun DetalleEntrenamiento(
                 Text(stringResource(R.string.agregar_ejercicio))
             }
         }
+    }
+    ejercicios.find { it.id == descansoDe }?.let { ejercicio ->
+        ElegirDescanso(
+            ejercicio = ejercicio.nombre,
+            inicial = descanso.segundos(ejercicio.id),
+            automatico = descanso.automatico,
+            alGuardar = { segundos, paraTodos, automatico ->
+                descanso.configurar(ejercicio.id, segundos, paraTodos, automatico)
+                if (automatico) pedirPermiso()
+                descansoDe = null
+            },
+        ) { descansoDe = null }
     }
     ejercicios.find { it.id == porQuitar }?.let { ejercicio ->
         Confirmar(
@@ -485,6 +523,9 @@ private fun TarjetaEjercicio(
     series: List<Serie>,
     anterior: Vez?,
     records: Set<Long>,
+    descanso: Int?,
+    alDescansar: () -> Unit,
+    alCambiarDescanso: () -> Unit,
     alAgregar: (Serie) -> Unit,
     alEditarSerie: (Long) -> Unit,
     alQuitar: () -> Unit,
@@ -532,8 +573,63 @@ private fun TarjetaEjercicio(
             // Propone lo mismo que la última vez en esa serie o, si no la hubo, lo de la serie anterior.
             val propuesta = anterior?.series?.getOrNull(series.size) ?: series.lastOrNull()
             key(series.size) { NuevaSerie(ejercicio, propuesta, alAgregar) }
+            if (descanso != null) {
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = alDescansar) {
+                        Icon(
+                            painterResource(R.drawable.ic_temporizador),
+                            contentDescription = null,
+                            Modifier
+                                .padding(end = 8.dp)
+                                .size(18.dp),
+                        )
+                        Text(stringResource(R.string.descansar, formatoReloj(descanso.toLong())))
+                    }
+                    IconButton(onClick = alCambiarDescanso) {
+                        Icon(
+                            painterResource(R.drawable.ic_editar),
+                            stringResource(R.string.cambiar_descanso_de, ejercicio.nombre),
+                            Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+/** Cuánto se descansa en el ejercicio y si el descanso empieza solo. */
+@Composable
+private fun ElegirDescanso(
+    ejercicio: String,
+    inicial: Int,
+    automatico: Boolean,
+    alGuardar: (segundos: Int, paraTodos: Boolean, automatico: Boolean) -> Unit,
+    alCerrar: () -> Unit,
+) {
+    var segundos by rememberSaveable { mutableIntStateOf(inicial) }
+    var paraTodos by rememberSaveable { mutableStateOf(false) }
+    var solo by rememberSaveable { mutableStateOf(automatico) }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text(stringResource(R.string.descanso_de, ejercicio)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Cantidad(R.string.descanso, segundos, SEGUNDOS_DESCANSO, formatoReloj(segundos.toLong())) {
+                    segundos = it
+                }
+                Interruptor(R.string.descanso_para_todos, paraTodos) { paraTodos = it }
+                Interruptor(R.string.descanso_automatico, solo) { solo = it }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { alGuardar(segundos, paraTodos, solo) }) { Text(stringResource(R.string.guardar)) }
+        },
+        dismissButton = {
+            TextButton(onClick = alCerrar) { Text(stringResource(R.string.cancelar)) }
+        },
+    )
 }
 
 @Composable

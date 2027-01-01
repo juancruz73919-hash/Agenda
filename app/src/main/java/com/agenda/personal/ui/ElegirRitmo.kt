@@ -67,9 +67,15 @@ fun ElegirRitmo(inicial: Ritmo, minimoMinutos: Int, alEmpezar: (Ritmo) -> Unit, 
     )
 }
 
-/** Un número entre dos botones, que solo toma los [valores] posibles. */
+/** Un número entre dos botones, que solo toma los [valores] posibles. [texto] es como se muestra. */
 @Composable
-private fun Cantidad(etiqueta: Int, valor: Int, valores: IntProgression, alCambiar: (Int) -> Unit) {
+internal fun Cantidad(
+    etiqueta: Int,
+    valor: Int,
+    valores: IntProgression,
+    texto: String = "$valor",
+    alCambiar: (Int) -> Unit,
+) {
     val nombre = stringResource(etiqueta)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -80,7 +86,7 @@ private fun Cantidad(etiqueta: Int, valor: Int, valores: IntProgression, alCambi
             Icon(painterResource(R.drawable.ic_menos), stringResource(R.string.reducir, nombre))
         }
         Text(
-            "$valor",
+            texto,
             Modifier.widthIn(min = 32.dp),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
