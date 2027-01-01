@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,8 +41,8 @@ import org.json.JSONObject
 /** Cuánto hay guardado, para reconocer una copia antes de restaurarla. */
 data class Cantidades(val eventos: Int, val actividades: Int, val movimientos: Int, val notas: Int, val bienestar: Int)
 
-/** Una copia ya descifrada y revisada, que espera la confirmación. */
-data class CopiaLista(val creada: Instant, val version: String, val contiene: Cantidades, val hayAhora: Cantidades)
+/** Una copia ya abierta y revisada, que espera la confirmación. En [version] va null si no se sabe. */
+data class CopiaLista(val creada: Instant, val version: String?, val contiene: Cantidades, val hayAhora: Cantidades)
 
 sealed interface EstadoCopia {
     data object Libre : EstadoCopia
@@ -52,7 +53,6 @@ sealed interface EstadoCopia {
     data class Fallo(val mensaje: Int) : EstadoCopia
 }
 
-private const val INFORMACION = "copia.json"
 private const val LISTA = "lista"
 private val CARPETAS = listOf("adjuntos", "comidas")
 private val ARCHIVO = Regex("(${CARPETAS.joinToString("|")})/[A-Za-z0-9-]+(\\.[a-z0-9]+)?")
@@ -90,6 +90,12 @@ class Copias(
     // Android no copia esta carpeta a la nube.
     private val porGuardar = File(contexto.noBackupFilesDir, "copia-nueva")
     private val porRestaurar = File(contexto.noBackupFilesDir, "copia-restaurar")
+
+    private val guardadasSolas = CopiasAutomaticas(contexto)
+
+    /** Las que se hicieron con cada actualización, de la más reciente a la más antigua. */
+    var automaticas: List<CopiaAutomatica> by mutableStateOf(guardadasSolas.todas())
+        private set
 
     /** Las pantallas lo observan. Está aquí para que girar el celular o salir de la pantalla no interrumpa nada. */
     var estado: EstadoCopia by mutableStateOf(EstadoCopia.Libre)
@@ -172,6 +178,32 @@ class Copias(
         }
     }
 
+    /** Revisa una copia automática. Al terminar queda por confirmar, como las demás. */
+    fun revisar(copia: CopiaAutomatica) {
+        if (ocupada) return
+        estado = EstadoCopia.Revisando
+        alcance.launch {
+            estado = try {
+                EstadoCopia.PorConfirmar(withContext(Dispatchers.IO) { preparar(copia) })
+            } catch (e: Exception) {
+                Log.w("Agenda", "No se pudo abrir la copia automática", e)
+                EstadoCopia.Fallo(R.string.copia_error_automatica)
+            }
+        }
+    }
+
+    /** Se llama al arrancar, después de [aplicarPendiente] y antes de abrir las bases. */
+    fun guardarSiSeActualizo() {
+        guardadasSolas.guardarSiSeActualizo(::informacion)
+        automaticas = guardadasSolas.todas()
+    }
+
+    fun borrarAutomaticas() {
+        if (ocupada) return
+        guardadasSolas.borrarTodas()
+        automaticas = emptyList()
+    }
+
     /** Reemplaza todo por la copia que está por confirmar. La app se reinicia. */
     fun confirmar() {
         if (estado !is EstadoCopia.PorConfirmar) return
@@ -194,14 +226,15 @@ class Copias(
             porGuardar.mkdirs()
             val copiaAgenda = agenda().copiarEn(File(porGuardar, BASE_AGENDA))
             val copiaBienestar = bienestar().copiarEn(File(porGuardar, BASE_BIENESTAR))
-            terminarTemporizador(copiaAgenda)
-            val archivos = archivosDe(copiaAgenda, "adjuntos", "adjuntos") + archivosDe(copiaBienestar, "fotos", "comidas")
+            terminarTemporizador(copiaAgenda, Instant.now())
+            val archivos = (archivosDe(copiaAgenda, "adjuntos", "adjuntos") + archivosDe(copiaBienestar, "fotos", "comidas"))
+                .filter { File(contexto.filesDir, it).exists() }
 
             val cifrada = SalidaCifrada(salida, clave)
             val zip = ZipOutputStream(cifrada)
             zip.setLevel(Deflater.BEST_SPEED)
             zip.putNextEntry(ZipEntry(INFORMACION))
-            zip.write(informacion().toString().toByteArray())
+            zip.write(informacion(versionInstalada()).toString().toByteArray())
             zip.closeEntry()
             fun poner(nombre: String, archivo: File) {
                 zip.putNextEntry(ZipEntry(nombre))
@@ -234,25 +267,28 @@ class Copias(
     }
 
     /**
-     * En la copia, el temporizador en marcha queda como una sesión terminada en este momento. Si siguiera
+     * En la copia, el temporizador en marcha queda como una sesión terminada en ese [momento]. Si siguiera
      * abierto, al restaurarla semanas después contaría todo ese tiempo.
      */
-    private fun terminarTemporizador(copia: File) = BaseDatos(contexto, copia.path).usar {
+    private fun terminarTemporizador(copia: File, momento: Instant) = BaseDatos(contexto, copia.path).usar {
         val actividades = AlmacenActividades(it)
         actividades.temporizador()?.let { abierto ->
-            actividades.cerrarTemporizador(abierto.finalizar(Instant.now()))
+            actividades.cerrarTemporizador(abierto.finalizar(momento))
         }
     }
 
-    /** Los archivos que usa una base, sin los que ya no existan en el celular. */
+    /** Los archivos que usa una base. Alguno puede no existir ya en el celular. */
     private fun archivosDe(base: File, tabla: String, carpeta: String): List<String> =
         SQLiteDatabase.openDatabase(base.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             db.rawQuery("SELECT archivo FROM $tabla", null).use { c ->
                 buildList { while (c.moveToNext()) add("$carpeta/${c.getString(0)}") }
             }
-        }.filter { File(contexto.filesDir, it).exists() }
+        }
 
-    private fun informacion(): JSONObject {
+    private fun versionInstalada() = contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName
+
+    /** Con null en [version], la copia no dice con cuál se hizo. */
+    private fun informacion(version: String?): JSONObject {
         val ajustes = JSONObject()
         AJUSTES.forEach { (archivo, seCopia) ->
             val valores = JSONObject()
@@ -263,25 +299,44 @@ class Copias(
         }
         return JSONObject()
             .put("creada", System.currentTimeMillis())
-            .put("version", contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName)
+            .put("version", version)
             .put("ajustes", ajustes)
     }
 
     private fun preferencias(archivo: String) = contexto.getSharedPreferences(archivo, Context.MODE_PRIVATE)
 
     /** Deja la copia lista en una carpeta aparte, sin cambiar nada de la app. Puede tardar. */
-    internal fun preparar(entrada: InputStream, clave: String): CopiaLista {
+    internal fun preparar(entrada: InputStream, clave: String): CopiaLista = preparar {
+        val cifrada = EntradaCifrada(entrada, clave)
+        try {
+            extraer(cifrada)
+        } catch (_: ZipException) {
+            throw CopiaDanada()
+        } catch (_: EOFException) {
+            throw CopiaDanada()
+        }
+    }
+
+    internal fun preparar(copia: CopiaAutomatica): CopiaLista = preparar {
+        guardadasSolas.ponerEn(copia, porRestaurar)
+        val agendaNueva = File(porRestaurar, BASE_AGENDA)
+        val bienestarNueva = File(porRestaurar, BASE_BIENESTAR)
+        // Abrir bienestar donde no está la crearía vacía, y restaurarla borraría lo que hay.
+        if (!bienestarNueva.exists()) bienestar().copiarEn(bienestarNueva)
+        comprobarVersion(agendaNueva, VERSION_AGENDA)
+        comprobarVersion(bienestarNueva, VERSION_BIENESTAR)
+        terminarTemporizador(agendaNueva, copia.creada)
+        (archivosDe(agendaNueva, "adjuntos", "adjuntos") + archivosDe(bienestarNueva, "fotos", "comidas")).forEach { nombre ->
+            listOf(File(contexto.filesDir, nombre), guardadasSolas.apartado(nombre)).find { it.exists() }
+                ?.copyTo(File(porRestaurar, nombre))
+        }
+    }
+
+    private fun preparar(traer: () -> Unit): CopiaLista {
         porRestaurar.deleteRecursively()
         CARPETAS.forEach { File(porRestaurar, it).mkdirs() }
         try {
-            val cifrada = EntradaCifrada(entrada, clave)
-            try {
-                extraer(cifrada)
-            } catch (_: ZipException) {
-                throw CopiaDanada()
-            } catch (_: EOFException) {
-                throw CopiaDanada()
-            }
+            traer()
             val agendaNueva = File(porRestaurar, BASE_AGENDA)
             val bienestarNueva = File(porRestaurar, BASE_BIENESTAR)
             val informacion = File(porRestaurar, INFORMACION)
@@ -299,7 +354,7 @@ class Copias(
             }
             return CopiaLista(
                 creada = Instant.ofEpochMilli(leida.optLong("creada")),
-                version = leida.optString("version"),
+                version = leida.optString("version").ifEmpty { null },
                 contiene = contiene,
                 hayAhora = contar(agenda(), bienestar()),
             )
@@ -367,6 +422,8 @@ class Copias(
                 val nueva = File(porRestaurar, nombre)
                 if (!nueva.exists()) continue
                 val actual = File(contexto.filesDir, nombre)
+                // Las copias automáticas pueden necesitar los que había.
+                actual.listFiles()?.forEach { guardadasSolas.retirar(it) }
                 actual.deleteRecursively()
                 nueva.moverA(actual)
             }

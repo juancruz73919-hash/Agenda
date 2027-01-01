@@ -77,7 +77,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 - **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
 - **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas, tus tarjetas de estudio, Salud y bienestar y la copia de seguridad.
-- **Copia de seguridad:** guarda todo en un archivo cifrado con tu contraseña, y lo restaura en este celular o en otro.
+- **Copia de seguridad:** guarda todo en un archivo cifrado con tu contraseña, y lo restaura en este celular o en otro. Además guarda sola una copia en cada actualización.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
 
@@ -195,6 +195,18 @@ En **Inicio > Copia de seguridad**. Guarda el archivo fuera del celular, por eje
 - Restaurar **reemplaza** todo, no lo mezcla. Antes muestra qué trae la copia y qué hay en el celular. Mientras no confirmes, no cambia nada.
 - Una copia de una versión anterior de la app se pone al día al restaurarla. Una de una versión más nueva pide actualizar la app.
 - Una copia hecha sin el bloqueo con huella no lo apaga en un celular que lo tiene encendido.
+
+### Copias automáticas
+
+Cada vez que instalas una versión nueva, la app guarda sola cómo estaba todo y conserva las 3 últimas. Están al final de la misma pantalla, con su botón **Restaurar**.
+
+- Android no deja hacer nada antes de instalar. Por eso la copia se hace al arrancar la versión nueva, antes de que abra las bases y las cambie.
+- Viven solo en el celular, en la carpeta privada de la app, sin contraseña y fuera de la copia de Android en la nube. **Desinstalar la app las borra**: no reemplazan la copia en un archivo.
+- Lo que borres después de actualizar sigue en ellas hasta que salgan de las 3 últimas o toques **Borrar las automáticas**. La excepción es borrar registros desde los ajustes de bienestar, que también los quita de ahí.
+- Los archivos y las fotos no se duplican: uno borrado se aparta mientras una copia lo pueda necesitar.
+- Si no hay espacio, la app abre igual y lo intenta la próxima vez.
+
+`CopiasAutomaticas.kt` las guarda.
 
 `Copias.kt` crea y restaura, y `Cifrado.kt` cifra (AES-256-GCM por trozos, con la clave sacada de la contraseña con PBKDF2). La copia restaurada se pone en su lugar al arrancar la app, antes de abrir las bases, así que un corte a la mitad no deja los datos mezclados.
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import com.agenda.personal.CopiasAutomaticas
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -16,6 +17,7 @@ import java.util.UUID
  */
 class Adjuntos(private val contexto: Context, carpeta: String = "adjuntos") {
     private val carpeta = File(contexto.filesDir, carpeta)
+    internal val automaticas = CopiasAutomaticas(contexto)
 
     fun archivo(adjunto: Adjunto) = File(carpeta, adjunto.archivo)
 
@@ -57,7 +59,7 @@ class Adjuntos(private val contexto: Context, carpeta: String = "adjuntos") {
         }
     }
 
-    fun borrar(adjuntos: Collection<Adjunto>) = adjuntos.forEach { archivo(it).delete() }
+    fun borrar(adjuntos: Collection<Adjunto>) = adjuntos.forEach { automaticas.retirar(archivo(it)) }
 
     /**
      * Borra lo que nada usa, por si la app se cerró a mitad de una. Los recientes se dejan:
@@ -65,9 +67,11 @@ class Adjuntos(private val contexto: Context, carpeta: String = "adjuntos") {
      */
     fun limpiar(enUso: Set<String>) {
         val ayer = System.currentTimeMillis() - 24 * 60 * 60 * 1000
-        carpeta.listFiles()?.filter { it.name !in enUso && it.lastModified() < ayer }?.forEach { it.delete() }
+        carpeta.listFiles()?.filter { it.name !in enUso && it.lastModified() < ayer }
+            ?.forEach { automaticas.retirar(it) }
     }
 
+    /** Sin dejarlos tampoco para las copias automáticas. */
     fun borrarTodo() {
         carpeta.deleteRecursively()
     }

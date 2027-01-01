@@ -111,6 +111,34 @@ class PantallaCopiaTest {
     }
 
     @Test
+    fun muestraLasAutomaticasYSePuedenRestaurarOBorrar() {
+        pantalla.runOnUiThread {
+            app.eventos.guardar(Evento(titulo = "Yoga", fecha = LocalDate.now(), inicio = 60, fin = 120))
+        }
+        pantalla.irA("Inicio")
+        nodo("Aún no has guardado ninguna").performScrollTo().performClick()
+        nodo("La primera se guarda con la próxima actualización.").performScrollTo().assertIsDisplayed()
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).run {
+            longVersionCode = 101
+            versionName = "0.101.0"
+        }
+        pantalla.runOnUiThread {
+            app.copias.guardarSiSeActualizo()
+            app.eventos.guardar(Evento(titulo = "Otro", fecha = LocalDate.now(), inicio = 60, fin = 120))
+        }
+        nodo("Antes de la versión 0.101.0").performScrollTo().assertIsDisplayed()
+        nodo("Restaurar").performScrollTo().performClick()
+        esperar()
+        pantalla.onNodeWithText("Eventos: 1", substring = true).assertIsDisplayed()
+        pantalla.onNodeWithText("Eventos: 2", substring = true).assertIsDisplayed()
+        tocar("Cancelar")
+        nodo("Borrar las automáticas").performScrollTo().performClick()
+        tocar("Borrar")
+        nodo("La primera se guarda con la próxima actualización.").performScrollTo().assertIsDisplayed()
+        assertEquals(2, app.eventos.entre(LocalDate.now(), LocalDate.now()).size)
+    }
+
+    @Test
     fun conElBloqueoPideLaHuella() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         pantalla.runOnUiThread {

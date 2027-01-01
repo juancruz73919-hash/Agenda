@@ -109,6 +109,8 @@ class AgendaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         copias.aplicarPendiente()
+        // Antes de que algo abra las bases: al abrirlas pasan a la versión nueva.
+        copias.guardarSiSeActualizo()
         if (copias.recienRestaurada) {
             // Las que quedaron en la barra hablan de los datos de antes.
             getSystemService(NotificationManager::class.java).cancelAll()
