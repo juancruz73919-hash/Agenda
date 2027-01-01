@@ -75,6 +75,8 @@ class Progreso(
     logros: List<Logro>,
     avances: Map<Long, List<Avance>>,
     private val hoy: LocalDate,
+    /** Puntos que se suman a los del tiempo y los días cumplidos: los de las series y los récords del gimnasio. */
+    extras: Map<Long, Map<LocalDate, Long>> = emptyMap(),
 ) {
     private val dias = actividades.associate { it.id to diasDe(it, registros[it.id].orEmpty()) }
 
@@ -87,7 +89,7 @@ class Progreso(
     val premiosDeMisiones: Long
 
     init {
-        val porActividad = dias.mapValues { (_, suyos) -> puntosDe(suyos) }
+        val porActividad = dias.mapValues { (id, suyos) -> puntosDe(suyos, extras[id].orEmpty()) }
         val estados = misiones.map { mision ->
             evaluar(mision, dias.getValue(mision.actividadId), porActividad.getValue(mision.actividadId))
         }
@@ -126,7 +128,10 @@ class Progreso(
         }
     }
 
-    private fun puntosDe(dias: Map<LocalDate, DiaDeActividad>): MutableMap<LocalDate, Long> {
+    private fun puntosDe(
+        dias: Map<LocalDate, DiaDeActividad>,
+        extras: Map<LocalDate, Long>,
+    ): MutableMap<LocalDate, Long> {
         val puntos = LinkedHashMap<LocalDate, Long>()
         val rachas = rachaPorDia(dias)
         dias.forEach { (fecha, dia) ->
@@ -137,6 +142,7 @@ class Progreso(
             }
             puntos[fecha] = dia.segundos / 60 + porCumplir
         }
+        extras.forEach { (fecha, xp) -> if (fecha <= hoy) puntos[fecha] = (puntos[fecha] ?: 0) + xp }
         return puntos
     }
 

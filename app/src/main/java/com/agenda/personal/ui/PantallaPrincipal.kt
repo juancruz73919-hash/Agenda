@@ -39,6 +39,7 @@ import com.agenda.personal.Aventura
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Copias
+import com.agenda.personal.HistorialGym
 import com.agenda.personal.Novedad
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
@@ -53,6 +54,7 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
+import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenIdiomas
@@ -104,6 +106,7 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    entrenamientos: AlmacenEntrenamientos,
     rpg: AlmacenRpg,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
@@ -160,8 +163,15 @@ fun PantallaPrincipal(
     val hoy = fechaActual()
     val susCuentas = recordarCuentas(cuentas, hoy)
     val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
-    val progreso = remember(almacen.version, logros.version, hoy) {
-        Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
+    // También cambia con las actividades: de ellas salen las horas de cada entrenamiento.
+    val susEjercicios = remember(entrenamientos.version) { entrenamientos.ejercicios() }
+    val susEntrenamientos = remember(entrenamientos.version, almacen.version) { entrenamientos.entrenamientos() }
+    val historialGym = remember(susEntrenamientos, susEjercicios) { HistorialGym(susEntrenamientos, susEjercicios) }
+    val progreso = remember(almacen.version, logros.version, historialGym, hoy) {
+        Progreso(
+            actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy,
+            historialGym.experiencia(),
+        )
     }
     val aventura = remember(progreso, rpg.version) {
         Aventura(progreso, rpg.personaje(), rpg.habilidades(), rpg.atributos(), rpg.compras())
@@ -424,7 +434,7 @@ fun PantallaPrincipal(
                             )
                         }
                         val semanas = remember(
-                            todas, almacen.version, logros.version, susProyectos, ajustesBienestar,
+                            todas, almacen.version, logros.version, susProyectos, ajustesBienestar, historialGym,
                         ) {
                             ResumenesSemanales(
                                 estadisticas = todas.mostrando(
@@ -437,6 +447,7 @@ fun PantallaPrincipal(
                                 logros = logros.logros(),
                                 avances = logros.avances(),
                                 proyectos = susProyectos,
+                                extras = historialGym.experiencia(),
                             )
                         }
                         val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
@@ -465,6 +476,18 @@ fun PantallaPrincipal(
                             actividades = actividades,
                             aventura = aventura,
                             personaje = { alCerrar -> PantallaPersonaje(rpg, aventura, actividades, hoy, alCerrar) },
+                            entrenamientos = { alCerrar ->
+                                PantallaEntrenamientos(
+                                    almacen = entrenamientos,
+                                    entrenamientos = susEntrenamientos,
+                                    ejercicios = susEjercicios,
+                                    historial = historialGym,
+                                    actividades = actividades,
+                                    habilidades = aventura.habilidades.map { it.habilidad },
+                                    alCerrar = alCerrar,
+                                )
+                            },
+                            resumenEntrenamientos = { ResumenEntrenamientos(susEntrenamientos, hoy) },
                             estadisticas = generales,
                             hoy = hoy,
                             alAbrirActividad = {

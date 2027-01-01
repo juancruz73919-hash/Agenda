@@ -48,6 +48,10 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
   - **Habilidades** son las tuyas, como Gym o Programar. Eliges su ícono y su color, qué actividades les dan experiencia, cuánto cuesta cada nivel y cómo se llaman sus rangos.
   - **Tienda** es para premios reales que tú defines, como ver una película. Se pagan con las monedas que ganas al cumplir.
   - La **vida** es opcional y está apagada al principio. Se enciende con el lápiz de la ficha, donde también se apaga el sonido.
+- **Entrenamientos:** tus series, pesos y récords del gimnasio.
+  - **Empezar entrenamiento** abre uno en blanco, y debajo puedes repetir uno anterior con los mismos ejercicios. Cada ejercicio muestra lo que hiciste la última vez y propone el mismo peso. **Anotar uno que ya hice** es para los de otro día.
+  - Al terminarlo eliges para qué actividad cuenta, como Gym. Le suma el tiempo, las series y los récords, y con eso sube tu habilidad.
+  - **Ejercicios** trae 15 y puedes crear los tuyos, en kilos o en libras. Toca uno para ver sus récords, su gráfica y su historial.
 - **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
@@ -287,6 +291,8 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 | Cada minuto registrado en una actividad | 1 |
 | Un día cumplido | 20 |
 | Ese día, si tocaba | 1 más por cada día de racha, hasta 10 |
+| Cada serie de un entrenamiento | 2 |
+| Cada ejercicio con récord | 15 |
 | Misión de días | 10 por cada día que pide |
 | Misión de minutos | 1 por cada 5 minutos que pide |
 
@@ -294,6 +300,15 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 - Cambiar o quitar una misión vale desde esta semana. Las semanas anteriores conservan su premio.
 - Lo hecho después de la fecha límite de un logro no cuenta.
 - Borrar una actividad borra también su experiencia, sus misiones y sus logros.
+
+## Cómo se calculan los entrenamientos
+
+`Entrenamientos.kt` saca los récords y la experiencia de las series guardadas, así que corregir o borrar una los recalcula.
+
+- Es récord levantar más peso que nunca o mejorar tu máximo estimado para una repetición, que sale de la fórmula de Epley con hasta 12 repeticiones. Sin peso, cuentan las repeticiones o el tiempo. La primera vez de un ejercicio no es récord.
+- Además de la experiencia de su tiempo, cada serie da 2 puntos y cada ejercicio con récord, 15. Uno en curso no suma nada hasta terminarlo.
+- El tiempo se guarda como una sesión de la actividad. Si ese rato ya estaba anotado, o lo mide el temporizador, no se suma otra vez.
+- El peso se guarda en gramos: cambiar un ejercicio de kilos a libras solo cambia cómo se ve.
 
 ## Cómo se calcula el personaje
 

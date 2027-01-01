@@ -72,6 +72,7 @@ enum class Modulo(
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario, Pestana.CALENDARIO),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, Pestana.MI_DIA),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, Pestana.ACTIVIDADES),
+    ENTRENAMIENTOS(R.string.entrenamientos, R.drawable.ic_entrenamiento),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas, Pestana.FINANZAS, protegido = true),
     AHORRO(R.string.metas_de_ahorro, R.drawable.ic_ahorro, protegido = true),
     DEUDAS(R.string.deudas_y_prestamos, R.drawable.ic_deuda, protegido = true),
@@ -120,6 +121,8 @@ fun PantallaInicio(
     actividades: List<Actividad>,
     aventura: Aventura,
     personaje: @Composable (alCerrar: () -> Unit) -> Unit,
+    entrenamientos: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenEntrenamientos: @Composable () -> Unit,
     estadisticas: Estadisticas,
     hoy: LocalDate,
     alAbrirActividad: (Long) -> Unit,
@@ -177,6 +180,7 @@ fun PantallaInicio(
             alCerrar = volver,
         )
         Modulo.PERSONAJE -> personaje(volver)
+        Modulo.ENTRENAMIENTOS -> entrenamientos(volver)
         Modulo.RUTINAS -> rutinas(volver)
         Modulo.LISTAS -> listas(volver)
         Modulo.IDIOMAS -> idiomas(volver)
@@ -240,6 +244,7 @@ fun PantallaInicio(
                         Modulo.CALENDARIO -> resumenCalendario()
                         Modulo.MI_DIA -> resumenMiDia(destacado)
                         Modulo.ACTIVIDADES -> resumenActividades()
+                        Modulo.ENTRENAMIENTOS -> resumenEntrenamientos()
                         Modulo.FINANZAS -> resumenFinanzas()
                         Modulo.AHORRO -> resumenAhorro()
                         Modulo.DEUDAS -> resumenDeudas()

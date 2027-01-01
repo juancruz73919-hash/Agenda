@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_AGENDA = "agenda.db"
-internal const val VERSION_AGENDA = 17
+internal const val VERSION_AGENDA = 18
 
 /** La base de datos de la app, guardada solo en el celular. En [archivo] puede ir la ruta de una copia. */
 class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
@@ -52,6 +52,76 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         crearRutinas(db)
         crearAhorroYDeudas(db)
         crearListas(db)
+        crearEntrenamientos(db)
+    }
+
+    /**
+     * Los ejercicios y los entrenamientos, con sus series. Los récords se calculan. Los ejercicios iniciales
+     * entran una sola vez, así que se pueden borrar.
+     */
+    private fun crearEntrenamientos(db: SQLiteDatabase) {
+        val existe = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ejercicios'"
+        if (db.rawQuery(existe, null).use { it.moveToFirst() }) return
+        // Todo o nada: si se corta a la mitad, se vuelve a intentar al abrir.
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                """
+                CREATE TABLE ejercicios (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    nombre TEXT NOT NULL,
+                    musculo TEXT NOT NULL,
+                    tipo TEXT NOT NULL,
+                    unidad TEXT NOT NULL
+                )
+                """.trimIndent(),
+            )
+            // Borrar la actividad o la sesión no borra lo que se entrenó.
+            db.execSQL(
+                """
+                CREATE TABLE entrenamientos (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    nombre TEXT NOT NULL,
+                    actividad_id INTEGER REFERENCES actividades(id) ON DELETE SET NULL,
+                    dia INTEGER NOT NULL,
+                    zona TEXT NOT NULL,
+                    inicio INTEGER NOT NULL,
+                    segundos INTEGER CHECK (segundos > 0),
+                    notas TEXT NOT NULL,
+                    sesion_id INTEGER UNIQUE REFERENCES timer_session(id) ON DELETE SET NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE entrenamiento_ejercicio (
+                    entrenamiento_id INTEGER NOT NULL REFERENCES entrenamientos(id) ON DELETE CASCADE,
+                    ejercicio_id INTEGER NOT NULL REFERENCES ejercicios(id) ON DELETE CASCADE,
+                    orden INTEGER NOT NULL,
+                    PRIMARY KEY (entrenamiento_id, ejercicio_id)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX entrenamiento_ejercicio_otra ON entrenamiento_ejercicio (ejercicio_id)")
+            db.execSQL(
+                """
+                CREATE TABLE series (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    entrenamiento_id INTEGER NOT NULL,
+                    ejercicio_id INTEGER NOT NULL,
+                    gramos INTEGER NOT NULL CHECK (gramos >= 0),
+                    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+                    FOREIGN KEY (entrenamiento_id, ejercicio_id)
+                        REFERENCES entrenamiento_ejercicio(entrenamiento_id, ejercicio_id) ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX series_ejercicio ON series (entrenamiento_id, ejercicio_id)")
+            EJERCICIOS_INICIALES.forEach { db.insertOrThrow("ejercicios", null, filaDe(it)) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     /**
