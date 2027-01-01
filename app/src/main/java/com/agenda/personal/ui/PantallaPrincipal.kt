@@ -66,6 +66,7 @@ import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenHorario
 import com.agenda.personal.datos.AlmacenIdiomas
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
@@ -126,6 +127,7 @@ fun PantallaPrincipal(
     rpg: AlmacenRpg,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    almacenHorario: AlmacenHorario,
     estudio: AlmacenEstudio,
     rutinas: AlmacenRutinas,
     listas: AlmacenListas,
@@ -155,6 +157,7 @@ fun PantallaPrincipal(
     var semanaAbierta by rememberSaveable { mutableStateOf<LocalDate?>(null) } // El domingo en que empieza. Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     var enCuentas by rememberSaveable { mutableStateOf(false) }
+    var claseAbierta by rememberSaveable { mutableStateOf<Pair<Long, LocalDate>?>(null) }
     var enBusqueda by rememberSaveable { mutableStateOf(false) }
     var buscado by rememberSaveable { mutableStateOf("") }
     val llegada = LocalLlegada.current
@@ -255,6 +258,8 @@ fun PantallaPrincipal(
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
+    val horario = remember(almacenHorario.version) { almacenHorario.horario() }
+    val abrirClase = { id: Long, dia: LocalDate -> claseAbierta = id to dia }
     val susCuentas = recordarCuentas(cuentas, hoy)
     val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
     // También cambia con las actividades: de ellas salen las horas de cada entrenamiento.
@@ -480,6 +485,8 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         rutinas = susRutinas,
                         alInsertarRutina = insertarRutina,
+                        horario = horario,
+                        alAbrirClase = abrirClase,
                         campana = campana,
                         franja = { FranjaCuentas(susCuentas) { enCuentas = true } },
                     )
@@ -507,6 +514,8 @@ fun PantallaPrincipal(
                         // Esta pestaña no pide la huella: con el bloqueo encendido, no enseña nada de salud.
                         bienestar = bienestar.takeIf { !bloqueo.activo && ajustesBienestar.enMiDia },
                         alAbrirBienestar = ::abrirBienestar,
+                        horario = horario,
+                        alAbrirClase = abrirClase,
                         campana = campana,
                     )
                     Pestana.ACTIVIDADES -> conNotas(actividadAbierta) { notas ->
@@ -568,7 +577,7 @@ fun PantallaPrincipal(
                                 extras = historialGym.experiencia(),
                             )
                         }
-                        val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
+                        val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control, horario)
                         // Las tarjetas salen de las notas, así que se protegen igual.
                         val pantallaEstudio = @Composable { materiaId: Long?, alCerrar: () -> Unit ->
                             BackHandler(onBack = alCerrar) // Para cuando está bloqueada.
@@ -582,7 +591,7 @@ fun PantallaPrincipal(
                             alAbrirModulo = { modulo = it },
                             alBuscar = { enBusqueda = true },
                             alIrA = { pestana = it },
-                            resumenCalendario = { ResumenCalendario(eventos) },
+                            resumenCalendario = { ResumenCalendario(eventos, horario) },
                             resumenMiDia = { ResumenMiDia(elementos, deHoy, susProyectos.entregas(hoy, hoy), it) },
                             resumenActividades = { ResumenActividades(actividades, deHoy, enMarcha) },
                             resumenFinanzas = { ResumenFinanzas(finanzas, hoy) },
@@ -627,6 +636,9 @@ fun PantallaPrincipal(
                             universidad = { alCerrar ->
                                 PantallaUniversidad(
                                     almacen = universidad,
+                                    horario = horario,
+                                    almacenHorario = almacenHorario,
+                                    alAbrirClase = abrirClase,
                                     avisos = avisos,
                                     hoy = hoy,
                                     pedirPermiso = ::pedirPermiso,
@@ -637,7 +649,7 @@ fun PantallaPrincipal(
                             },
                             estudio = { alCerrar -> pantallaEstudio(null, alCerrar) },
                             resumenEstudio = { ResumenEstudio(estudio, universidad, hoy) },
-                            resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
+                            resumenUniversidad = { ResumenUniversidad(universidad, horario, hoy) },
                             rutinas = { alCerrar ->
                                 PantallaRutinas(
                                     almacen = rutinas,
@@ -714,6 +726,20 @@ fun PantallaPrincipal(
                 }
             }
         }
+    }
+
+    claseAbierta?.let { (id, dia) -> horario.en(id, dia) }?.let { clase ->
+        DialogoClase(
+            clase = clase,
+            asistencia = remember(horario, clase.materia) { horario.asistencia(clase.materia) },
+            hoy = hoy,
+            alMarcar = { almacenHorario.marcar(clase.clase, clase.fecha, it) },
+            alAbrirMateria = {
+                claseAbierta = null
+                abrirHallazgo(Pedido(TipoHallazgo.MATERIA, clase.materia.id))
+            },
+            alCerrar = { claseAbierta = null },
+        )
     }
 
     if (ascensos.isNotEmpty()) {

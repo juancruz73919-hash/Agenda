@@ -63,6 +63,7 @@ internal fun FormularioMateria(
     var nombre by rememberSaveable { mutableStateOf(materia?.nombre.orEmpty()) }
     var color by rememberSaveable { mutableStateOf(materia?.color ?: ColorEvento.AZUL) }
     var creditos by rememberSaveable { mutableStateOf("${materia?.creditos ?: 3}") }
+    var faltas by rememberSaveable { mutableStateOf(materia?.faltasPermitidas?.toString().orEmpty()) }
     var anio by rememberSaveable { mutableStateOf("${periodoInicial / 10}") }
     var numero by rememberSaveable { mutableStateOf(periodoInicial % 10) }
     var confirmarBorrado by remember { mutableStateOf(false) }
@@ -72,7 +73,16 @@ internal fun FormularioMateria(
         titulo = if (materia == null) R.string.nueva_materia else R.string.editar_materia,
         valido = nombre.isNotBlank() && creditos.isNotEmpty() && anioValido,
         alGuardar = {
-            alGuardar(Materia(materia?.id ?: 0, nombre.trim(), color, creditos.toInt(), anio.toInt() * 10 + numero))
+            alGuardar(
+                Materia(
+                    id = materia?.id ?: 0,
+                    nombre = nombre.trim(),
+                    color = color,
+                    creditos = creditos.toInt(),
+                    periodo = anio.toInt() * 10 + numero,
+                    faltasPermitidas = faltas.toIntOrNull(),
+                ),
+            )
         },
         alCerrar = alCerrar,
         alBorrar = { confirmarBorrado = true }.takeIf { materia != null },
@@ -87,6 +97,9 @@ internal fun FormularioMateria(
         Colores(color) { color = it }
         Numero(creditos, R.string.creditos_materia, stringResource(R.string.ayuda_creditos), digitos = 2) {
             creditos = it
+        }
+        Numero(faltas, R.string.faltas_permitidas, stringResource(R.string.ayuda_faltas_permitidas), digitos = 2) {
+            faltas = it
         }
         Numero(anio, R.string.anio, "", error = !anioValido, digitos = 4) { anio = it }
         TituloCampo(R.string.periodo_del_anio)

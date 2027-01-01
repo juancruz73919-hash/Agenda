@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_AGENDA = "agenda.db"
-internal const val VERSION_AGENDA = 20
+internal const val VERSION_AGENDA = 21
 
 /** La base de datos de la app, guardada solo en el celular. En [archivo] puede ir la ruta de una copia. */
 class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
@@ -55,6 +55,7 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         crearEntrenamientos(db)
         crearEstudio(db)
         crearCuentasDinero(db)
+        crearHorario(db)
     }
 
     /**
@@ -693,6 +694,60 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
             """.trimIndent(),
         )
         db.execSQL("INSERT OR IGNORE INTO escala_notas VALUES (1, 500, 300)")
+    }
+
+    /**
+     * Las clases fijas de cada materia. No se guarda una fila por fecha: se calculan, y aquí solo queda lo que
+     * se salió de lo normal, que es faltar o que no hubiera clase.
+     */
+    private fun crearHorario(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS clases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                materia_id INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
+                dia INTEGER NOT NULL CHECK (dia BETWEEN 1 AND 7),
+                inicio INTEGER NOT NULL,
+                fin INTEGER NOT NULL,
+                salon TEXT NOT NULL,
+                CHECK (fin > inicio)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS clases_materia ON clases (materia_id)")
+        // Quitar una clase del horario no borra las faltas que ya se tenían en la materia.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS marcas_clase (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                materia_id INTEGER NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
+                clase_id INTEGER REFERENCES clases(id) ON DELETE SET NULL,
+                fecha INTEGER NOT NULL,
+                marca TEXT NOT NULL,
+                UNIQUE (clase_id, fecha)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS marcas_clase_materia ON marcas_clase (materia_id)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS fechas_periodo (
+                periodo INTEGER PRIMARY KEY NOT NULL,
+                desde INTEGER NOT NULL,
+                hasta INTEGER NOT NULL,
+                CHECK (hasta >= desde)
+            )
+            """.trimIndent(),
+        )
+        // Sin fila, la materia no tiene límite.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS faltas_permitidas (
+                materia_id INTEGER PRIMARY KEY NOT NULL REFERENCES materias(id) ON DELETE CASCADE,
+                cantidad INTEGER NOT NULL CHECK (cantidad >= 0)
+            )
+            """.trimIndent(),
+        )
     }
 
     /** Las listas rápidas, como la del mercado, y lo que tiene cada una. */

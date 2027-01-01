@@ -7,15 +7,20 @@ import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenHorario
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenRutinas
+import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.BaseDatos
+import com.agenda.personal.datos.Clase
 import com.agenda.personal.datos.Cuenta
+import com.agenda.personal.datos.CuentaDinero
 import com.agenda.personal.datos.Deuda
 import com.agenda.personal.datos.Ejercicio
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Ficha
 import com.agenda.personal.datos.Lista
+import com.agenda.personal.datos.Materia
 import com.agenda.personal.datos.Mazo
 import com.agenda.personal.datos.MetaAhorro
 import com.agenda.personal.datos.Musculo
@@ -134,4 +139,44 @@ class ActualizarDesdeParalelasTest {
     @Test
     fun desdeTarjetasDeEstudio() =
         actualizarGymOEstudio(19, listOf("series", "entrenamiento_ejercicio", "entrenamientos", "ejercicios"))
+
+    private val deCuentasDinero = listOf("traslados", "movimientos_cuenta", "cuentas_dinero")
+    private val deHorario = listOf("marcas_clase", "clases", "fechas_periodo", "faltas_permitidas")
+
+    /** Lo mismo con las de prueba 0.37.0 (cuentas separadas, base 20) y 0.39.0 (horario de clases, base 21). */
+    private fun actualizarFinanzasOHorario(version: Int, faltan: List<String>, cuentas: Int, clases: Int) {
+        fun finanzas(base: BaseDatos) = AlmacenFinanzas(base, contexto.getSharedPreferences("prueba", Context.MODE_PRIVATE))
+        fun universidad(base: BaseDatos) = AlmacenUniversidad(base, AlmacenEventos(base))
+        fun horario(base: BaseDatos) = AlmacenHorario(base, universidad(base))
+        fun llenar(base: BaseDatos) {
+            finanzas(base).guardarCuenta(CuentaDinero(nombre = "Nequi"))
+            val materia = universidad(base).materias().single()
+            horario(base).guardar(listOf(Clase(materiaId = materia.id, dia = dia.dayOfWeek, inicio = 480, fin = 600)))
+        }
+        BaseDatos(contexto).use { base ->
+            universidad(base).guardarMateria(Materia(nombre = "Física", creditos = 3, periodo = 20261))
+            AlmacenEventos(base).guardar(Evento(titulo = "Yoga", fecha = dia, inicio = 0, fin = 60))
+            llenar(base)
+            faltan.forEach { base.writableDatabase.execSQL("DROP TABLE $it") }
+            base.writableDatabase.version = version
+        }
+        BaseDatos(contexto).use { base ->
+            assertEquals("Yoga", AlmacenEventos(base).entre(dia, dia).single().titulo)
+            assertEquals("Física", universidad(base).materias().single().nombre)
+            assertEquals(cuentas, finanzas(base).cuentasDinero().count { it.nombre == "Nequi" })
+            assertEquals(clases, horario(base).horario().clases.size)
+            llenar(base)
+            assertEquals(cuentas + 1, finanzas(base).cuentasDinero().count { it.nombre == "Nequi" })
+            assertEquals(clases + 1, horario(base).horario().clases.size)
+        }
+    }
+
+    @Test
+    fun desdeDescansoOPasos() = actualizarFinanzasOHorario(19, deCuentasDinero + deHorario, cuentas = 0, clases = 0)
+
+    @Test
+    fun desdeCuentasSeparadas() = actualizarFinanzasOHorario(20, deHorario, cuentas = 1, clases = 0)
+
+    @Test
+    fun desdeHorario() = actualizarFinanzasOHorario(21, deCuentasDinero, cuentas = 0, clases = 1)
 }

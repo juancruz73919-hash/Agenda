@@ -71,6 +71,8 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
+  - **Horario de clases** repite cada clase todas las semanas en el calendario, con su hora y su salón, entre el primer y el último día de clases.
+  - Toca una clase en el calendario o en Mi día para marcar que faltaste o que no hubo. La materia lleva la cuenta y, si le pones un límite, dice cuántas faltas te quedan.
 - **Tarjetas de estudio:** preguntas y respuestas en mazos, para repasar antes de un parcial. **Crear tarjetas desde una nota** saca las preguntas de lo que ya escribiste, y eliges cuáles guardar; también se puede desde la propia nota. Si el mazo es de una materia, el repaso se ajusta a la fecha de sus parciales.
 - **Idiomas:** por ahora, inglés. Tiene tres partes:
   - **Tarjetas** trae las 1000 palabras más usadas. Toca una para ver su significado, y el lápiz para corregirla o borrarla. El botón **+** agrega las tuyas.
@@ -357,6 +359,17 @@ Los promedios no se guardan: `Universidad.kt` los saca de las evaluaciones de ca
 - Una materia se da por terminada con el 99 % calificado, porque tres notas del 33 % no suman 100.
 - La fecha de un parcial o una entrega es un evento del calendario: moverlo allí la cambia en la materia, y borrarlo la deja sin fecha. Guardar la evaluación vuelve a poner su nombre y su color en el evento.
 - La escala va de 0 a 5 y aprueba con 3,0 al principio. Cambiarla convierte las notas que ya había.
+
+## Cómo se arma el horario de clases
+
+`Horario.kt` pone cada clase en sus fechas al momento de mostrarla (tablas `clases` y `fechas_periodo`). No crea eventos: cambiar una clase la cambia en todas las semanas, también en las que ya pasaron.
+
+- Las fechas de clases valen para todas las materias de un periodo. La primera clase que añades las pide.
+- Se da por hecho que fuiste. Solo se guarda lo contrario, en `marcas_clase`: que faltaste o que no hubo clase.
+- El porcentaje de faltas es sobre las clases de todo el periodo, sin las que no hubo.
+- Quitar una clase del horario, o moverla de día, conserva sus faltas. Se pueden borrar en **Clases y faltas**.
+- Las clases ocupan su lugar en Mi día y en su widget, pero no cuentan en las estadísticas, el cumplimiento ni la experiencia.
+- No tienen alarma.
 
 ## Cómo se calculan los niveles
 

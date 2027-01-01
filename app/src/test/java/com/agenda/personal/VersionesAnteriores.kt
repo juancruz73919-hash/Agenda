@@ -6,6 +6,9 @@ import com.agenda.personal.datos.MAS_PALABRAS
 /** Quita lo que añadieron las versiones posteriores a [version], para probar la actualización. */
 fun SQLiteDatabase.volverALaVersion(version: Int) {
     val tablas = listOf("eventos", "actividades")
+    if (version < 21) {
+        listOf("marcas_clase", "clases", "fechas_periodo", "faltas_permitidas").forEach { execSQL("DROP TABLE $it") }
+    }
     if (version < 20) {
         listOf("traslados", "movimientos_cuenta", "cuentas_dinero").forEach { execSQL("DROP TABLE $it") }
     }

@@ -76,6 +76,7 @@ import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Elemento
 import com.agenda.personal.Entrega
 import com.agenda.personal.EstadoElemento
+import com.agenda.personal.Horario
 import com.agenda.personal.Hueco
 import com.agenda.personal.Jornadas
 import com.agenda.personal.LineaDelDia
@@ -130,6 +131,8 @@ fun PantallaDia(
     alAbrirProyecto: (Long) -> Unit,
     bienestar: AlmacenBienestar?,
     alAbrirBienestar: (LugarBienestar) -> Unit,
+    horario: Horario,
+    alAbrirClase: (Long, LocalDate) -> Unit,
     campana: @Composable () -> Unit,
 ) {
     val ahora = horaActual()
@@ -158,8 +161,8 @@ fun PantallaDia(
         bienestar?.suenos(domingo.minusDays(1), domingo.plusDays(7)).orEmpty()
     }
     val comidas = remember(dia, bienestar?.version) { bienestar?.comidas(dia, dia).orEmpty() }
-    val jornadas = remember(deEventos, sueltos, deActividades, actividades, activo, ahora, suenos) {
-        Jornadas(deEventos, actividades, deActividades, sueltos, activo?.finalizar(control.ahora()), ahora, suenos)
+    val jornadas = remember(deEventos, sueltos, deActividades, actividades, activo, ahora, suenos, horario) {
+        Jornadas(deEventos, actividades, deActividades, sueltos, activo?.finalizar(control.ahora()), ahora, suenos, horario)
     }
 
     fun mostrar(nuevo: LocalDate) {
@@ -241,8 +244,8 @@ fun PantallaDia(
                         alAbrir = { alAbrirActividad(actividad.id) },
                     )
                 }
-                // Lo suelto se corrige y se borra desde su registro; el sueño, en Bienestar.
-                TipoElemento.LIBRE, TipoElemento.SUENO -> Unit
+                // Lo suelto se corrige y se borra desde su registro; el sueño, en Bienestar; las clases, en su diálogo.
+                TipoElemento.LIBRE, TipoElemento.SUENO, TipoElemento.CLASE -> Unit
             }
         }
         return
@@ -255,10 +258,10 @@ fun PantallaDia(
     val mover by rememberUpdatedState { sentido: Int -> mostrar(dia.plusDays(sentido.toLong())) }
     val abrir = { it: Elemento ->
         val sueno = it.tiempos.firstOrNull() as? Sueno
-        if (sueno == null) {
-            detalle = it.dia to it.clave
-        } else {
-            alAbrirBienestar(LugarBienestar(SeccionBienestar.SUENO, sueno.despertar))
+        when {
+            sueno != null -> alAbrirBienestar(LugarBienestar(SeccionBienestar.SUENO, sueno.despertar))
+            it.clave.tipo == TipoElemento.CLASE -> alAbrirClase(it.clave.id, it.dia)
+            else -> detalle = it.dia to it.clave
         }
     }
 
