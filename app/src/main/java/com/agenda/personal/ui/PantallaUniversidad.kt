@@ -33,6 +33,7 @@ import com.agenda.personal.FechaEvaluacion
 import com.agenda.personal.EstadoMateria
 import com.agenda.personal.R
 import com.agenda.personal.Situacion
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.centesimas
 import com.agenda.personal.datos.AlmacenUniversidad
 import com.agenda.personal.datos.Escala
@@ -93,6 +94,11 @@ internal fun PantallaUniversidad(
     var abierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var creando by rememberSaveable { mutableStateOf(false) }
     var enEscala by rememberSaveable { mutableStateOf(false) }
+
+    AlLlegar(TipoHallazgo.MATERIA) { pedido ->
+        abierta = pedido.id
+        elegido = materias.find { it.materia.id == pedido.id }?.materia?.periodo // Para que al cerrarla se vea en su semestre.
+    }
 
     val periodos = materias.map { it.materia.periodo }.distinct().sorted()
     val periodo = elegido?.takeIf { it in periodos } ?: materias.periodoInicial(hoy)

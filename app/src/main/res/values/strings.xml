@@ -1276,4 +1276,17 @@
     <string name="subiste_de_nivel">¡Subiste de nivel!</string>
     <string name="nuevo_rango">Nuevo rango: %1$s</string>
     <string name="continuar">Continuar</string>
+
+    <string name="buscar_en_todo">Buscar en toda la agenda</string>
+    <string name="borrar_busqueda">Borrar la búsqueda</string>
+    <string name="ayuda_busqueda">Escribe al menos dos letras. Busca en tus eventos, actividades, proyectos, gastos, notas, listas y todo lo demás, también por el valor de un gasto.</string>
+    <string name="busqueda_vacia">No hay nada con “%1$s”. Prueba con menos palabras.</string>
+    <string name="busqueda_protegida">Tus finanzas, notas y datos de bienestar no salen en la búsqueda hasta que desbloquees.</string>
+    <string name="ver_los_resultados">Ver los %1$d</string>
+    <string name="modulos">Módulos</string>
+    <string name="pago_fijo">Pago fijo</string>
+    <string name="habilidad">Habilidad</string>
+    <string name="atributo">Atributo</string>
+    <string name="premio">Premio</string>
+    <string name="tema_de">Tema de %1$s</string>
 </resources>

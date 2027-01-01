@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.Evento
@@ -56,6 +57,8 @@ internal fun PantallaRutinas(
 ) {
     var borrador by rememberSaveable { mutableStateOf<Rutina?>(null) }
     var porInsertar by remember { mutableStateOf<Rutina?>(null) }
+
+    AlLlegar(TipoHallazgo.RUTINA) { pedido -> borrador = rutinas.find { it.id == pedido.id } }
 
     val enEdicion = borrador
     if (enEdicion != null) {

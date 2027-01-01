@@ -49,6 +49,25 @@ class AgendaApp : Application() {
     val cuentas by lazy { AlmacenCuentas(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bienestar by lazy { AlmacenBienestar(baseBienestar, Adjuntos(this, "comidas")) }
+    val buscador by lazy {
+        Buscador(
+            recursos = resources,
+            eventos = eventos,
+            registros = registros,
+            actividades = actividades,
+            finanzas = finanzas,
+            cuentas = cuentas,
+            proyectos = proyectos,
+            rutinas = rutinas,
+            listas = listas,
+            conocimiento = conocimiento,
+            bienestar = bienestar,
+            universidad = universidad,
+            idiomas = idiomas,
+            logros = logros,
+            rpg = rpg,
+        )
+    }
     val bloqueo by lazy { Bloqueo(this) }
     val apariencia by lazy { Apariencia(this) }
     val historial by lazy { AlmacenAvisos(base) }

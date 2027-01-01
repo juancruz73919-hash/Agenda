@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.Articulo
 import com.agenda.personal.datos.ColorEvento
@@ -76,6 +77,8 @@ internal fun PantallaListas(almacen: AlmacenListas, alCerrar: () -> Unit) {
     val suyos = articulos[abierta].orEmpty()
     val articulo = suyos.find { it.id == articuloEnFormulario }
     val formulario = enFormulario
+
+    AlLlegar(TipoHallazgo.LISTA) { abierta = it.id }
 
     when {
         formulario != null -> FormularioLista(

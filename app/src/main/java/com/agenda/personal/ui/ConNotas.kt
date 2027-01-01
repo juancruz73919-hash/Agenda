@@ -21,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.Bloqueo
@@ -68,6 +69,12 @@ internal fun ConNotas(
         lugarAlAbrir = lugar
         coleccionInicial = coleccionId
         enFormulario = 0
+    }
+
+    AlLlegar(TipoHallazgo.NOTA) {
+        cerrarTodo()
+        lugarAlAbrir = lugar
+        camino = listOf(it.id)
     }
 
     // Una nota pudo borrarse desde otra pestaña.

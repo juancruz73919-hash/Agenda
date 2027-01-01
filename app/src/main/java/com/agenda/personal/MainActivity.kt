@@ -7,12 +7,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.agenda.personal.datos.TipoAviso
 import com.agenda.personal.ui.AgendaTheme
 import com.agenda.personal.ui.Destino
+import com.agenda.personal.ui.Llegada
+import com.agenda.personal.ui.LocalLlegada
 import com.agenda.personal.ui.PantallaPrincipal
 import com.agenda.personal.ui.Pestana
 import com.agenda.personal.ui.SeccionFinanzas
@@ -30,32 +34,36 @@ class MainActivity : ComponentActivity() {
         val app = application as AgendaApp
         setContent {
             AgendaTheme(app.apariencia.paleta) {
-                PantallaPrincipal(
-                    eventos = app.eventos,
-                    almacen = app.actividades,
-                    registros = app.registros,
-                    finanzas = app.finanzas,
-                    logros = app.logros,
-                    rpg = app.rpg,
-                    proyectos = app.proyectos,
-                    universidad = app.universidad,
-                    rutinas = app.rutinas,
-                    listas = app.listas,
-                    idiomas = app.idiomas,
-                    cuentas = app.cuentas,
-                    conocimiento = app.conocimiento,
-                    bienestar = app.bienestar,
-                    bloqueo = app.bloqueo,
-                    apariencia = app.apariencia,
-                    control = app.temporizador,
-                    avisos = app.avisos,
-                    historial = app.historial,
-                    ajustes = app.ajustesAvisos,
-                    inicio = app.ajustesInicio,
-                    copias = app.copias,
-                    destino = destino,
-                    alLlegar = { destino = null },
-                )
+                val llegada = remember { Llegada() }
+                CompositionLocalProvider(LocalLlegada provides llegada) {
+                    PantallaPrincipal(
+                        eventos = app.eventos,
+                        almacen = app.actividades,
+                        registros = app.registros,
+                        finanzas = app.finanzas,
+                        logros = app.logros,
+                        rpg = app.rpg,
+                        proyectos = app.proyectos,
+                        universidad = app.universidad,
+                        rutinas = app.rutinas,
+                        listas = app.listas,
+                        idiomas = app.idiomas,
+                        cuentas = app.cuentas,
+                        conocimiento = app.conocimiento,
+                        bienestar = app.bienestar,
+                        bloqueo = app.bloqueo,
+                        apariencia = app.apariencia,
+                        control = app.temporizador,
+                        avisos = app.avisos,
+                        historial = app.historial,
+                        ajustes = app.ajustesAvisos,
+                        inicio = app.ajustesInicio,
+                        copias = app.copias,
+                        buscador = app.buscador,
+                        destino = destino,
+                        alLlegar = { destino = null },
+                    )
+                }
             }
         }
     }
