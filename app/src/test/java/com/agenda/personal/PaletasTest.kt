@@ -1,9 +1,11 @@
 package com.agenda.personal
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Paleta
+import com.agenda.personal.ui.SUAVE_SOBRE_COLOR
 import com.agenda.personal.ui.borde
 import com.agenda.personal.ui.colorAnterior
 import com.agenda.personal.ui.colorGasto
@@ -11,6 +13,7 @@ import com.agenda.personal.ui.colorIngreso
 import com.agenda.personal.ui.colorRacha
 import com.agenda.personal.ui.colorSaldo
 import com.agenda.personal.ui.colores
+import com.agenda.personal.ui.fondo
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,6 +40,11 @@ class PaletasTest {
             }
             exigir(4.5f, paleta, "botón", onPrimary, primary)
             exigir(4.5f, paleta, "contenedor", onPrimaryContainer, primaryContainer)
+            // Los bloques de color de Inicio, Finanzas y Actividades llevan texto blanco, y el suave es algo transparente.
+            for (bloque in ColorEvento.entries.map { it.fondo } + primaryContainer) {
+                val suave = Color.White.copy(alpha = SUAVE_SOBRE_COLOR).compositeOver(bloque)
+                exigir(4.5f, paleta, "texto suave sobre $bloque", suave, bloque)
+            }
             val marcas = listOf(colorRacha, colorIngreso, colorGasto, colorSaldo, colorAnterior)
             for (marca in marcas + ColorEvento.entries.map { it.borde }) {
                 exigir(3f, paleta, "marca $marca", marca, surfaceContainer)

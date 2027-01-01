@@ -209,16 +209,10 @@ private fun TituloDeGrupo(grupo: Grupo) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(
-            painterResource(grupo.modulo?.icono ?: R.drawable.ic_inicio),
-            contentDescription = null,
-            Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        IconoEnBloque(grupo.modulo?.icono ?: R.drawable.ic_inicio, grupo.modulo?.color?.fondo, 26.dp)
         Text(
             stringResource(grupo.modulo?.titulo ?: R.string.modulos),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmall,
         )
     }
 }
@@ -228,7 +222,7 @@ private fun Resultado(hallazgo: Hallazgo, palabras: List<String>, alTocar: () ->
     Surface(
         onClick = alTocar,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(

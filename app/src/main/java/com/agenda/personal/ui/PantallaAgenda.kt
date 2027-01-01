@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -155,14 +154,10 @@ fun PantallaAgenda(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
+            BotonMas(R.string.nuevo_evento) {
                     val visibles = primero..primero.plusDays(vista.dias - 1L)
                     if (hoy in visibles) nuevo(hoy, ahora.hour + 1) else nuevo(dia, 8)
-                },
-            ) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nuevo_evento))
-            }
+                }
         },
     ) { margenes ->
         Box(

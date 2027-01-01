@@ -27,15 +27,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -270,21 +267,17 @@ fun PantallaDia(
             Column(Modifier.statusBarsPadding()) {
                 BarraDia(dia, alIrAHoy = { mostrar(hoy) }, alElegir = ::mostrar, campana)
                 Semana(semana, dia, hoy, alElegir = ::mostrar)
-                Secciones(seccion) { seccion = it }
+                Secciones(SeccionDia.entries.map { it.nombre }, seccion.ordinal) { seccion = SeccionDia.entries[it] }
             }
         },
         floatingActionButton = {
             if (dia <= hoy) {
-                FloatingActionButton(
-                    onClick = {
+                BotonMas(R.string.agregar_hecho) {
                         val (inicio, fin) = horasPropuestas(dia, ahora, 60)
                         borrador = BorradorRegistro(dia = dia, inicio = inicio, fin = fin)
-                    },
-                ) { Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.agregar_hecho)) }
+                    }
             } else {
-                FloatingActionButton(onClick = { evento = Evento(fecha = dia, inicio = 480, fin = 540) }) {
-                    Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nuevo_evento))
-                }
+                BotonMas(R.string.nuevo_evento) { evento = Evento(fecha = dia, inicio = 480, fin = 540) }
             }
         },
     ) { margenes ->
@@ -500,16 +493,6 @@ private fun Semana(
         }
         IconButton(onClick = { alElegir(elegido.plusDays(7)) }, Modifier.size(36.dp)) {
             Icon(painterResource(R.drawable.ic_siguiente), stringResource(R.string.semana_siguiente))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Secciones(elegida: SeccionDia, alElegir: (SeccionDia) -> Unit) {
-    SecondaryTabRow(selectedTabIndex = elegida.ordinal) {
-        SeccionDia.entries.forEach {
-            Tab(it == elegida, { alElegir(it) }, text = { Text(stringResource(it.nombre)) })
         }
     }
 }
@@ -802,7 +785,7 @@ private fun Comparacion(delDia: List<Elemento>, deLaSemana: List<Elemento>, alAb
 
 @Composable
 private fun Totales(titulo: Int, resumen: ResumenPlan) {
-    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = formaTarjeta, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(titulo), style = MaterialTheme.typography.titleSmall)
             Linea(R.string.planeado, duracionCorta(resumen.planeadoSegundos))
@@ -817,11 +800,11 @@ private fun Totales(titulo: Int, resumen: ResumenPlan) {
 private fun Comparado(elemento: Elemento, alAbrir: () -> Unit) {
     val sinDato = stringResource(R.string.sin_dato)
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(formaTarjeta)
             .clickable(onClick = alAbrir),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

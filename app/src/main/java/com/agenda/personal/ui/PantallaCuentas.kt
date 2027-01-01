@@ -90,7 +90,7 @@ internal fun FranjaCuentas(cuentas: Cuentas, alAbrir: () -> Unit) {
             val color = estado.cuenta.color
             Surface(
                 onClick = alAbrir,
-                shape = RoundedCornerShape(12.dp),
+                shape = formaTarjeta,
                 color = if (principal) color.fondo else MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = if (principal) Color.White else MaterialTheme.colorScheme.onSurface,
             ) {
@@ -140,8 +140,7 @@ internal fun ResumenCuentas(cuentas: Cuentas, destacado: Boolean) {
     }
     Text(
         recursos.cuantoFalta(principal.faltan),
-        style = MaterialTheme.typography.displaySmall,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.displayLarge,
     )
     Text(
         principal.cuenta.titulo,
@@ -247,12 +246,7 @@ internal fun PantallaCuentas(
             cuentas.proximas.filter { it != principal }.forEach { FilaCuenta(it) { enFormulario = it.cuenta.id } }
         }
         if (cuentas.pasadas.isNotEmpty()) {
-            Text(
-                stringResource(R.string.ya_pasaron),
-                Modifier.padding(start = 4.dp, top = 8.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            TituloDeLista(stringResource(R.string.ya_pasaron))
             cuentas.pasadas.forEach { FilaCuenta(it) { enFormulario = it.cuenta.id } }
         }
     }
@@ -281,6 +275,7 @@ private fun TarjetaPrincipal(estado: EstadoCuenta, ahora: LocalDateTime, alTocar
                     fontSize = 56.sp,
                     lineHeight = 72.sp,
                     fontWeight = FontWeight.Bold,
+                    fontFamily = letraTitulos,
                 )
             } else {
                 Row {
@@ -290,6 +285,7 @@ private fun TarjetaPrincipal(estado: EstadoCuenta, ahora: LocalDateTime, alTocar
                         fontSize = 80.sp,
                         lineHeight = 96.sp,
                         fontWeight = FontWeight.Bold,
+                        fontFamily = letraTitulos,
                     )
                     Text(
                         pluralStringResource(R.plurals.dias_sin_numero, estado.faltan),

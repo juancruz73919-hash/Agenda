@@ -29,8 +29,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.ControlAvisos
-import com.agenda.personal.FechaEvaluacion
 import com.agenda.personal.EstadoMateria
+import com.agenda.personal.FechaEvaluacion
 import com.agenda.personal.R
 import com.agenda.personal.Situacion
 import com.agenda.personal.TipoHallazgo
@@ -174,12 +174,7 @@ internal fun PantallaUniversidad(
 }
 
 @Composable
-private fun Encabezado(texto: Int) = Text(
-    stringResource(texto),
-    Modifier.padding(start = 4.dp, top = 8.dp),
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+private fun Encabezado(texto: Int) = TituloDeLista(stringResource(texto))
 
 @Composable
 private fun Dato(etiqueta: Int, promedio: Int?) {

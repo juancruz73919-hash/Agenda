@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -136,12 +135,7 @@ internal fun PantallaProyectos(
             R.string.terminados to terminados.sortedByDescending { it.terminadoEl },
         ).forEach { (titulo, suyos) ->
             if (suyos.isNotEmpty()) {
-                Text(
-                    stringResource(titulo),
-                    Modifier.padding(start = 4.dp, top = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TituloDeLista(stringResource(titulo))
             }
             suyos.forEach {
                 TarjetaTocable({ alAbrir(it.proyecto.id) }) {
@@ -267,7 +261,7 @@ private fun TarjetaTarea(
     val tarea = estado.tarea
     Surface(
         Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(4.dp)) {

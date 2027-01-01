@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -55,10 +56,11 @@ import java.time.LocalDateTime
 
 val ALTO_HORA = 56.dp
 internal val ANCHO_HORAS = 44.dp
-internal val formaBloque = RoundedCornerShape(4.dp)
+internal val formaBloque = RoundedCornerShape(7.dp)
 private val colorAhora = Color(0xFFF0705A)
 
 internal val estiloBloque = TextStyle(
+    fontFamily = letraTextos,
     color = Color.White,
     fontSize = 11.sp,
     lineHeight = 13.sp,
@@ -116,11 +118,17 @@ fun Calendario(
         ) {
             Horas()
             val linea = MaterialTheme.colorScheme.outlineVariant
+            val deHoy = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
+            val columnaDeHoy = dias.indexOf(ahora.toLocalDate()).takeIf { dias.size > 1 } ?: -1
             Row(
                 Modifier
                     .weight(1f)
                     .height(ALTO_HORA * 24)
                     .drawBehind {
+                        if (columnaDeHoy >= 0) {
+                            val ancho = size.width / dias.size
+                            drawRect(deHoy, Offset(ancho * columnaDeHoy, 0f), Size(ancho, size.height))
+                        }
                         for (hora in 1..24) {
                             val y = ALTO_HORA.toPx() * hora
                             drawLine(linea, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
@@ -166,7 +174,7 @@ private fun CabeceraDia(dia: LocalDate, esHoy: Boolean, modifier: Modifier) {
             Text(
                 text = dia.dayOfMonth.toString(),
                 color = if (esHoy) colores.onPrimary else colores.onSurface,
-                fontSize = 20.sp,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
             )
         }
     }

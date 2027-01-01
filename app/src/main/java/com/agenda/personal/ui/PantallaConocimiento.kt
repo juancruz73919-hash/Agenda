@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -130,9 +129,7 @@ private fun Biblioteca(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { notas.crear(coleccion?.id) }) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nueva_nota))
-            }
+            BotonMas(R.string.nueva_nota) { notas.crear(coleccion?.id) }
         },
     ) { margenes ->
         Column(
@@ -284,9 +281,7 @@ internal fun ElegirNotas(almacen: AlmacenConocimiento, vinculo: Vinculo, alCrear
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = alCrear) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nueva_nota))
-            }
+            BotonMas(R.string.nueva_nota, alCrear)
         },
     ) { margenes ->
         Column(

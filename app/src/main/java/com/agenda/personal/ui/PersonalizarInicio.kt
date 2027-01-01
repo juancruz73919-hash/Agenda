@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +151,7 @@ private fun FilaModulo(modulo: Modulo, ajustes: AjustesInicio, arrastre: Arrastr
             .height(ALTO_FILA)
             .zIndex(if (moviendose) 1f else 0f)
             .graphicsLayer { translationY = if (arrastre.modulo == modulo) arrastre.desfase else 0f },
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = if (moviendose) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +189,7 @@ private fun FilaModulo(modulo: Modulo, ajustes: AjustesInicio, arrastre: Arrastr
                     .alpha(if (visible) 1f else 0.5f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(painterResource(modulo.icono), null, tint = MaterialTheme.colorScheme.primary)
+                IconoEnBloque(modulo.icono, modulo.color?.fondo, 34.dp)
                 Text(
                     nombre,
                     Modifier.padding(horizontal = 12.dp),

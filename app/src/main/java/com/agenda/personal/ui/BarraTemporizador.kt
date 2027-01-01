@@ -1,15 +1,10 @@
 package com.agenda.personal.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -126,53 +121,50 @@ private fun Barra(
     avance: Float?,
     botones: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    ) {
-        Column {
-            Row(
-                Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    Modifier
-                        .size(12.dp)
-                        .background(actividad.color.fondo, CircleShape),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        actividad.nombre,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (detalle != null) {
+    SobreColor(actividad.color.fondo) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            shape = formaTarjeta,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column {
+                Row(
+                    Modifier.padding(start = 18.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            detalle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            actividad.nombre,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        if (detalle != null) {
+                            Text(
+                                detalle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
+                    Text(
+                        formatoReloj(segundos),
+                        // Cifras del mismo ancho, para que el texto no tiemble cada segundo.
+                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                    )
+                    Row { botones() }
                 }
-                Text(
-                    formatoReloj(segundos),
-                    // Cifras del mismo ancho, para que el texto no tiemble cada segundo.
-                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                )
-                Row { botones() }
-            }
-            if (avance != null) {
-                LinearProgressIndicator(
-                    progress = { avance },
-                    modifier = Modifier.fillMaxWidth(),
-                    trackColor = MaterialTheme.colorScheme.outlineVariant,
-                    drawStopIndicator = { },
-                )
+                if (avance != null) {
+                    LinearProgressIndicator(
+                        progress = { avance },
+                        modifier = Modifier.fillMaxWidth(),
+                        trackColor = MaterialTheme.colorScheme.outlineVariant,
+                        drawStopIndicator = { },
+                    )
+                }
             }
         }
     }

@@ -2,20 +2,22 @@ package com.agenda.personal.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -35,15 +37,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.AjustesInicio
 import com.agenda.personal.Aventura
 import com.agenda.personal.Cuentas
-import com.agenda.personal.EstadoProyecto
 import com.agenda.personal.Estadisticas
+import com.agenda.personal.EstadoProyecto
 import com.agenda.personal.Nivel
 import com.agenda.personal.Periodo
 import com.agenda.personal.Progreso
@@ -53,6 +57,8 @@ import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.AlmacenProyectos
 import com.agenda.personal.datos.Apariencia
 import com.agenda.personal.datos.Bloqueo
+import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.enEspanol
 import java.time.LocalDate
 
 /**
@@ -63,36 +69,38 @@ import java.time.LocalDate
 enum class Modulo(
     val titulo: Int,
     val icono: Int,
+    /** El de su familia: el tiempo, el dinero, el cuerpo, el estudio o el juego. Los ajustes no tienen. */
+    val color: ColorEvento?,
     /** La pestaña que abre, si tiene una propia. */
     val pestana: Pestana? = null,
     /** Con el bloqueo encendido, su tarjeta no muestra datos. */
     val protegido: Boolean = false,
 ) {
-    CUENTAS(R.string.cuentas, R.drawable.ic_cuenta),
-    PERSONAJE(R.string.personaje, R.drawable.ic_personaje),
-    CALENDARIO(R.string.calendario, R.drawable.ic_calendario, Pestana.CALENDARIO),
-    MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, Pestana.MI_DIA),
-    ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, Pestana.ACTIVIDADES),
-    ENTRENAMIENTOS(R.string.entrenamientos, R.drawable.ic_entrenamiento),
-    FINANZAS(R.string.finanzas, R.drawable.ic_finanzas, Pestana.FINANZAS, protegido = true),
-    AHORRO(R.string.metas_de_ahorro, R.drawable.ic_ahorro, protegido = true),
-    DEUDAS(R.string.deudas_y_prestamos, R.drawable.ic_deuda, protegido = true),
-    PROYECTOS(R.string.proyectos, R.drawable.ic_proyecto),
-    RUTINAS(R.string.rutinas, R.drawable.ic_rutina),
-    LISTAS(R.string.listas, R.drawable.ic_lista),
-    CONOCIMIENTO(R.string.conocimiento, R.drawable.ic_conocimiento, protegido = true),
-    BIENESTAR(R.string.bienestar, R.drawable.ic_bienestar, protegido = true),
-    SEMANA(R.string.resumen_semanal, R.drawable.ic_semana),
-    ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas),
-    UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad),
-    ESTUDIO(R.string.estudio, R.drawable.ic_estudio, protegido = true),
-    IDIOMAS(R.string.idiomas, R.drawable.ic_idioma),
-    NIVELES(R.string.niveles, R.drawable.ic_nivel),
-    MISIONES(R.string.misiones, R.drawable.ic_mision),
-    LOGROS(R.string.logros, R.drawable.ic_logro),
-    COLORES(R.string.colores, R.drawable.ic_colores),
-    BLOQUEO(R.string.bloqueo, R.drawable.ic_bloqueo),
-    COPIA(R.string.copia, R.drawable.ic_copia),
+    CUENTAS(R.string.cuentas, R.drawable.ic_cuenta, ColorEvento.ROJO),
+    PERSONAJE(R.string.personaje, R.drawable.ic_personaje, ColorEvento.AMARILLO),
+    CALENDARIO(R.string.calendario, R.drawable.ic_calendario, ColorEvento.AZUL, Pestana.CALENDARIO),
+    MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, ColorEvento.AZUL, Pestana.MI_DIA),
+    ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, ColorEvento.ROJO, Pestana.ACTIVIDADES),
+    ENTRENAMIENTOS(R.string.entrenamientos, R.drawable.ic_entrenamiento, ColorEvento.ROJO),
+    FINANZAS(R.string.finanzas, R.drawable.ic_finanzas, ColorEvento.VERDE, Pestana.FINANZAS, protegido = true),
+    AHORRO(R.string.metas_de_ahorro, R.drawable.ic_ahorro, ColorEvento.VERDE, protegido = true),
+    DEUDAS(R.string.deudas_y_prestamos, R.drawable.ic_deuda, ColorEvento.VERDE, protegido = true),
+    PROYECTOS(R.string.proyectos, R.drawable.ic_proyecto, ColorEvento.AZUL),
+    RUTINAS(R.string.rutinas, R.drawable.ic_rutina, ColorEvento.AZUL),
+    LISTAS(R.string.listas, R.drawable.ic_lista, ColorEvento.AZUL),
+    CONOCIMIENTO(R.string.conocimiento, R.drawable.ic_conocimiento, ColorEvento.LAVANDA, protegido = true),
+    BIENESTAR(R.string.bienestar, R.drawable.ic_bienestar, ColorEvento.ROJO, protegido = true),
+    SEMANA(R.string.resumen_semanal, R.drawable.ic_semana, ColorEvento.AZUL),
+    ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas, ColorEvento.AZUL),
+    UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad, ColorEvento.LAVANDA),
+    ESTUDIO(R.string.estudio, R.drawable.ic_estudio, ColorEvento.LAVANDA, protegido = true),
+    IDIOMAS(R.string.idiomas, R.drawable.ic_idioma, ColorEvento.LAVANDA),
+    NIVELES(R.string.niveles, R.drawable.ic_nivel, ColorEvento.AMARILLO),
+    MISIONES(R.string.misiones, R.drawable.ic_mision, ColorEvento.AMARILLO),
+    LOGROS(R.string.logros, R.drawable.ic_logro, ColorEvento.AMARILLO),
+    COLORES(R.string.colores, R.drawable.ic_colores, null),
+    BLOQUEO(R.string.bloqueo, R.drawable.ic_bloqueo, null),
+    COPIA(R.string.copia, R.drawable.ic_copia, null),
 }
 
 /**
@@ -214,7 +222,9 @@ fun PantallaInicio(
         -> Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.inicio)) },
+                    title = {
+                        Text(hoy.enEspanol().substringBeforeLast(" de "), style = MaterialTheme.typography.headlineSmall)
+                    },
                     actions = {
                         IconButton(onClick = { personalizando = true }) {
                             Icon(painterResource(R.drawable.ic_editar), stringResource(R.string.personalizar_inicio))
@@ -225,10 +235,14 @@ fun PantallaInicio(
             },
         ) { margenes ->
             val orden = ajustes.orden
-            val tarjeta = @Composable { cual: Modulo, destacado: Boolean ->
+            val tarjeta = @Composable { cual: Modulo, forma: FormaEntrada, modifier: Modifier ->
+                val destacado = forma == FormaEntrada.DESTACADA
                 Entrada(
                     modulo = cual,
-                    destacado = destacado,
+                    forma = forma,
+                    // La cuenta regresiva destacada lleva el color de lo que se espera.
+                    color = cuentas.principal?.cuenta?.color.takeIf { cual == Modulo.CUENTAS } ?: cual.color,
+                    modifier = modifier,
                     alTocar = {
                         when {
                             cual.pestana != null -> alIrA(cual.pestana)
@@ -289,8 +303,8 @@ fun PantallaInicio(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 BotonBuscar(alBuscar)
-                orden.destacado?.let { tarjeta(it, true) }
-                orden.visibles.forEach { tarjeta(it, false) }
+                orden.destacado?.let { tarjeta(it, FormaEntrada.DESTACADA, Modifier) }
+                Mosaico(orden.visibles, tarjeta)
                 val ocultos = orden.modulos.filter { it in orden.ocultos }
                 if (ocultos.isNotEmpty()) {
                     TextButton(onClick = { verOcultos = !verOcultos }) {
@@ -302,7 +316,7 @@ fun PantallaInicio(
                             },
                         )
                     }
-                    if (verOcultos) ocultos.forEach { tarjeta(it, false) }
+                    if (verOcultos) Mosaico(ocultos, tarjeta)
                 }
             }
         }
@@ -382,34 +396,117 @@ private fun ResumenLogros(progreso: Progreso) {
     )
 }
 
+private enum class FormaEntrada { DESTACADA, ANCHA, MEDIA }
+
+/**
+ * Los módulos en su orden, de a dos por fila. Ocupan la fila entera el personaje, por sus barras, el que
+ * queda sin pareja y, con la letra del celular grande, todos.
+ */
 @Composable
-private fun Entrada(modulo: Modulo, destacado: Boolean, alTocar: () -> Unit, resumen: @Composable () -> Unit) {
-    val borde = if (destacado) {
-        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-    } else {
-        Modifier
-    }
-    TarjetaTocable(alTocar, borde) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(modulo.icono), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(modulo.titulo),
-                    style = MaterialTheme.typography.run { if (destacado) titleLarge else titleMedium },
-                )
-                resumen()
+private fun Mosaico(modulos: List<Modulo>, tarjeta: @Composable (Modulo, FormaEntrada, Modifier) -> Unit) {
+    val letraGrande = LocalDensity.current.fontScale > LETRA_GRANDE
+    val filas = remember(modulos, letraGrande) {
+        buildList<List<Modulo>> {
+            var suelto: Modulo? = null
+            modulos.forEach { modulo ->
+                val previo = suelto
+                when {
+                    letraGrande || modulo == Modulo.PERSONAJE -> {
+                        previo?.let { add(listOf(it)) }
+                        suelto = null
+                        add(listOf(modulo))
+                    }
+                    previo == null -> suelto = modulo
+                    else -> {
+                        add(listOf(previo, modulo))
+                        suelto = null
+                    }
+                }
             }
-            Icon(
-                painterResource(R.drawable.ic_siguiente),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            suelto?.let { add(listOf(it)) }
         }
+    }
+    filas.forEach { fila ->
+        if (fila.size == 1) {
+            tarjeta(fila.single(), FormaEntrada.ANCHA, Modifier)
+        } else {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                fila.forEach {
+                    tarjeta(
+                        it,
+                        FormaEntrada.MEDIA,
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Entrada(
+    modulo: Modulo,
+    forma: FormaEntrada,
+    color: ColorEvento?,
+    modifier: Modifier,
+    alTocar: () -> Unit,
+    resumen: @Composable () -> Unit,
+) {
+    val titulo = stringResource(modulo.titulo)
+    when (forma) {
+        FormaEntrada.DESTACADA -> {
+            val fondo = color?.fondo ?: MaterialTheme.colorScheme.primaryContainer
+            SobreColor(fondo) {
+                Baldosa(alTocar, modifier, relleno = 20.dp) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(painterResource(modulo.icono), contentDescription = null, Modifier.size(20.dp))
+                        Text(titulo, style = MaterialTheme.typography.titleSmall)
+                    }
+                    resumen()
+                }
+            }
+        }
+        FormaEntrada.ANCHA -> Baldosa(alTocar, modifier) {
+            Row {
+                IconoEnBloque(modulo.icono, color?.fondo)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(titulo, style = MaterialTheme.typography.titleMedium)
+                    resumen()
+                }
+            }
+        }
+        FormaEntrada.MEDIA -> Baldosa(alTocar, modifier) {
+            IconoEnBloque(modulo.icono, color?.fondo)
+            Text(titulo, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium)
+            resumen()
+        }
+    }
+}
+
+@Composable
+private fun Baldosa(
+    alTocar: () -> Unit,
+    modifier: Modifier,
+    relleno: Dp = 16.dp,
+    contenido: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = alTocar,
+        modifier = modifier.fillMaxWidth(),
+        shape = formaTarjeta,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(relleno), verticalArrangement = Arrangement.spacedBy(4.dp)) { contenido() }
     }
 }
 
@@ -417,7 +514,7 @@ private fun Entrada(modulo: Modulo, destacado: Boolean, alTocar: () -> Unit, res
 internal fun TarjetaTocable(alTocar: () -> Unit, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     Box(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(formaTarjeta)
             .clickable(onClick = alTocar),
     ) { Tarjeta(contenido) }
 }
@@ -438,7 +535,7 @@ internal fun Barra(fraccion: Float, color: Color) {
     LinearProgressIndicator(
         progress = { fraccion },
         modifier = Modifier.fillMaxWidth(),
-        color = color,
+        color = color.visible,
         trackColor = MaterialTheme.colorScheme.outlineVariant,
         drawStopIndicator = { },
     )
@@ -483,9 +580,7 @@ internal fun SubPantalla(
         },
         floatingActionButton = {
             if (alCrear != null) {
-                FloatingActionButton(onClick = alCrear) {
-                    Icon(painterResource(R.drawable.ic_mas), stringResource(nombreCrear))
-                }
+                BotonMas(nombreCrear, alCrear)
             }
         },
     ) { margenes ->

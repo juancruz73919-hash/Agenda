@@ -9,8 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -96,19 +94,7 @@ internal fun PantallaEstadisticas(estadisticas: Estadisticas, alCerrar: () -> Un
         // Cada sección empieza arriba.
         desplazamiento = key(seccion) { rememberScrollState() },
         debajoDelTitulo = {
-            SecondaryTabRow(selectedTabIndex = seccion.ordinal) {
-                SeccionEstadisticas.entries.forEach {
-                    // Sin los márgenes de "text", con los que "Tendencias" no cabe.
-                    Tab(selected = it == seccion, onClick = { seccion = it }) {
-                        Text(
-                            stringResource(it.nombre),
-                            Modifier.padding(vertical = 14.dp),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
-            }
+            Secciones(SeccionEstadisticas.entries.map { it.nombre }, seccion.ordinal) { seccion = SeccionEstadisticas.entries[it] }
         },
     ) {
         if (primerDia == null) {

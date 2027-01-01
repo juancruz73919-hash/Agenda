@@ -19,13 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,9 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -51,7 +46,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.Aventura
@@ -166,11 +160,7 @@ internal fun PantallaPersonaje(
                         }
                     },
                 )
-                SecondaryTabRow(selectedTabIndex = seccion.ordinal) {
-                    SeccionPersonaje.entries.forEach {
-                        Tab(it == seccion, { seccion = it }, text = { Text(stringResource(it.nombre)) })
-                    }
-                }
+                Secciones(SeccionPersonaje.entries.map { it.nombre }, seccion.ordinal) { seccion = SeccionPersonaje.entries[it] }
             }
         },
         floatingActionButton = {
@@ -179,9 +169,7 @@ internal fun PantallaPersonaje(
                 SeccionPersonaje.HABILIDADES -> R.string.nueva_habilidad to EnEdicion.HABILIDAD
                 SeccionPersonaje.TIENDA -> R.string.nuevo_premio to EnEdicion.PREMIO
             }
-            FloatingActionButton(onClick = { editar(que) }) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(nombre))
-            }
+            BotonMas(nombre) { editar(que) }
         },
     ) { margenes ->
         // Cada sección empieza arriba.
@@ -453,7 +441,7 @@ private fun Monedas(monedas: Long, grande: Boolean = false) {
     Text(
         monedasEnTexto(monedas),
         style = MaterialTheme.typography.run { if (grande) headlineSmall else labelLarge },
-        color = colorMoneda,
+        color = colorMoneda.visible,
     )
 }
 
@@ -493,7 +481,7 @@ private fun BarraRpg(fraccion: Float, color: Color) {
                 .fillMaxWidth(lleno)
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.35f), color))),
+                .background(color.visible),
         )
     }
 }
@@ -517,13 +505,7 @@ internal fun Emoji(icono: String, lado: Dp) {
 }
 
 @Composable
-private fun TituloDeGrupo(texto: Int) = Text(
-    stringResource(texto),
-    Modifier.padding(start = 4.dp, top = 8.dp),
-    style = MaterialTheme.typography.labelLarge,
-    fontWeight = FontWeight.Medium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+private fun TituloDeGrupo(texto: Int) = TituloDeLista(stringResource(texto))
 
 @Composable
 private fun Vacio(texto: Int) =

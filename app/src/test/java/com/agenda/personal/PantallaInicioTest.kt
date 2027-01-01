@@ -132,6 +132,19 @@ class PantallaInicioTest {
     private fun arriba(titulo: String) =
         pantalla.onNode(hasText(titulo) and !isSelectable()).fetchSemanticsNode().positionInRoot.y
 
+    @Test
+    fun losModulosVanDeADosSalvoElPersonaje() {
+        assertTrue(arriba("Personaje") < arriba("Calendario"))
+        assertEquals(arriba("Calendario"), arriba("Mi día"))
+        assertTrue(arriba("Mi día") < arriba("Actividades"))
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun conLaLetraGrandeVanUnoDebajoDelOtro() {
+        assertTrue(arriba("Calendario") < arriba("Mi día"))
+    }
+
     private fun icono(nombre: String) = pantalla.onNodeWithContentDescription(nombre)
 
     @Test

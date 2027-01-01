@@ -19,18 +19,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -168,11 +164,7 @@ internal fun PantallaIdiomas(almacen: AlmacenIdiomas, alCerrar: () -> Unit) {
                     },
                     navigationIcon = { BotonCerrar(alCerrar) },
                 )
-                SecondaryTabRow(selectedTabIndex = seccion.ordinal) {
-                    SeccionIdiomas.entries.forEach {
-                        Tab(it == seccion, { seccion = it }, text = { Text(stringResource(it.nombre)) })
-                    }
-                }
+                Secciones(SeccionIdiomas.entries.map { it.nombre }, seccion.ordinal) { seccion = SeccionIdiomas.entries[it] }
             }
         },
         floatingActionButton = {
@@ -237,9 +229,7 @@ private fun BotonCerrar(alCerrar: () -> Unit) = IconButton(onClick = alCerrar) {
 }
 
 @Composable
-private fun BotonCrear(nombre: Int, alTocar: () -> Unit) = FloatingActionButton(onClick = alTocar) {
-    Icon(painterResource(R.drawable.ic_mas), stringResource(nombre))
-}
+private fun BotonCrear(nombre: Int, alTocar: () -> Unit) = BotonMas(nombre, alTocar)
 
 /** Por delante, la palabra; al tocarla gira y muestra el significado, con el lápiz para cambiarla. */
 @Composable
@@ -254,7 +244,7 @@ private fun TarjetaQueGira(tarjeta: Tarjeta, volteada: Boolean, alVoltear: () ->
                 rotationY = giro
                 cameraDistance = 12f * density
             },
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.run { if (porDetras) secondaryContainer else surfaceContainer },
     ) {
         Box(
