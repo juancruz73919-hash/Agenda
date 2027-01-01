@@ -27,6 +27,7 @@ import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.deEjercicio
+import com.agenda.personal.enMiles
 import com.agenda.personal.enTexto
 import com.agenda.personal.fechaCorta
 import com.agenda.personal.formato
@@ -36,6 +37,7 @@ import com.agenda.personal.inicioDeSemana
 import com.agenda.personal.nivelDe
 import com.agenda.personal.promedio
 import com.agenda.personal.resumen
+import com.agenda.personal.resumenDePasos
 import com.agenda.personal.resumenDeEjercicio
 import com.agenda.personal.totales
 import java.time.LocalDate
@@ -211,12 +213,16 @@ private fun Salud(almacen: AlmacenBienestar, estadisticas: Estadisticas, rango: 
     val agua = remember(almacen.version, rango) {
         almacen.agua(rango.desde, rango.hasta).resumen(ajustes.objetivoMl)
     }
+    val pasos = remember(almacen.version, rango) {
+        almacen.pasos(rango.desde, rango.hasta).resumenDePasos(ajustes.objetivoPasos)
+    }
     val animo = remember(almacen.version, rango) { almacen.animos(rango.desde, rango.hasta).promedio() }
     val ejercicio = remember(estadisticas, rango) { estadisticas.elementos(rango).deEjercicio().resumenDeEjercicio() }
-    if (sueno.dias == 0 && agua.dias == 0 && animo == null && ejercicio.dias == 0) return
+    if (pasos.dias == 0 && sueno.dias == 0 && agua.dias == 0 && animo == null && ejercicio.dias == 0) return
     Tarjeta {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Titulo(R.string.bienestar)
+            if (pasos.dias > 0) Linea(R.string.pasos_por_dia, enMiles(pasos.promedio.toLong()))
             if (sueno.dias > 0) Linea(R.string.sueno_por_dia, enTiempo(sueno.promedioSegundos))
             if (agua.dias > 0) Linea(R.string.agua_por_dia, ajustes.enTexto(agua.promedioMl))
             if (animo != null) Linea(R.string.animo, ajustes.escala[ajustes.escala.nivelDe(animo)])

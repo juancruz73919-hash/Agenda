@@ -63,7 +63,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
 - **Listas rápidas:** mercado, compras o cosas por llevar. Toca algo para marcarlo; lo marcado baja al final. **Desmarcar** la deja como nueva para otra vez y **Quitar** borra lo marcado. Escribir algo que ya estaba no lo repite: lo vuelve a dejar pendiente.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
-- **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
+- **Salud y bienestar:** pasos, sueño, agua, comidas, estado de ánimo, peso, altura y medidas, con un resumen por día, semana y mes. **Contar mis pasos** usa el sensor del celular, sin reloj; los de un reloj y el sueño llegan por Health Connect. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
@@ -237,6 +237,22 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 - La app no cifra la base: la protegen el cifrado del celular y, si lo enciendes, el bloqueo con huella.
 
 `Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
+
+### Pasos y sueño automáticos
+
+Están apagados hasta que los enciendas en **Salud y bienestar > Pasos > Pasos y sueño automáticos**. Hay dos orígenes:
+
+- **Este celular:** el sensor de pasos, por medio de los Servicios de Google Play (Recording API), sin cuenta de Google. Cuenta con la app cerrada, desde el momento en que lo enciendes. El sistema solo recuerda diez días, así que `TareaPasos` los guarda dos veces al día aunque no abras la app.
+- **Health Connect:** los pasos y el sueño que dejan ahí tu reloj u otras apps, con los últimos 30 días. Viene con Android 14; antes es una app que se instala. Se lee al abrir la app.
+
+- Los dos orígenes no se suman, porque cuentan los mismos pasos: cada día vale el mayor.
+- Volver a leer una hora o un día la corrige, no la suma.
+- El sueño que escribes tú manda: lo que se cruce con él no entra. Si corriges o borras una noche de Health Connect, no vuelve.
+- El sueño va desde que te acuestas hasta que te levantas, incluidos los ratos despierto.
+- Si borras los pasos en **Ajustes y privacidad**, se cuentan otra vez desde mañana.
+- La app solo lee de Health Connect, nunca escribe.
+
+`PasosYSueno.kt` decide qué leer y `AlmacenBienestar.kt`, cómo se junta. `ContadorDelCelular.kt` y `HealthConnect.kt` hablan con el sistema; las pruebas usan otros (`FuentesDePrueba.kt`).
 
 ## Cómo funcionan las tarjetas de estudio
 

@@ -111,6 +111,25 @@ fun List<String>.valorDe(nivel: Int): Int = (nivel * 100.0 / lastIndex).roundToI
 
 fun List<Animo>.promedio(): Int? = if (isEmpty()) null else map { it.valor }.average().roundToInt()
 
+data class ResumenPasos(val dias: Int, val promedio: Int, val cumplidos: Int)
+
+/** De [AlmacenBienestar.pasos]. */
+fun Map<LocalDate, Int>.resumenDePasos(objetivo: Int) = ResumenPasos(
+    dias = size,
+    promedio = if (isEmpty()) 0 else (values.sumOf { it.toLong() } / size).toInt(),
+    cumplidos = values.count { it >= objetivo },
+)
+
+/** Con punto de miles, por ejemplo "8.432". */
+fun enMiles(numero: Long): String = "$numero".reversed().chunked(3).joinToString(".").reversed()
+
+/** El índice de masa corporal en centésimas, de un peso y una altura también en centésimas, o null si falta uno. */
+fun masaCorporal(peso: Long?, altura: Long?): Long? {
+    if (peso == null || altura == null || altura == 0L) return null
+    val metros = altura / 10_000.0
+    return (peso / (metros * metros)).roundToLong()
+}
+
 /** Lo medido en cada fecha. Si un día se midió dos veces, vale la última. */
 fun List<Medicion>.historiaDe(medida: Medida): List<Pair<LocalDate, Long>> =
     mapNotNull { m -> m.valores[medida]?.let { m.dia to it.toLong() } }.toMap().toList().sortedBy { it.first }

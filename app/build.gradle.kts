@@ -15,8 +15,8 @@ android {
         applicationId = "com.agenda.personal"
         minSdk = 26 // Android 8.0
         targetSdk = 37
-        versionCode = 35
-        versionName = "0.35.0"
+        versionCode = 38
+        versionName = "0.38.0"
     }
 
     compileOptions {
@@ -38,6 +38,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.biometric.compose)
+    implementation(libs.androidx.health.connect)
+    implementation(libs.play.services.fitness)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)

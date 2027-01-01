@@ -82,3 +82,19 @@ fun SQLiteDatabase.volverALaVersion(version: Int) {
     }
     this.version = version
 }
+
+/** Lo mismo con `bienestar.db`, que solo ha tenido otra versión: la 1. */
+fun SQLiteDatabase.volverABienestar1() {
+    execSQL("DROP TABLE pasos")
+    execSQL("DROP TABLE sueno_descartado")
+    // Con DROP COLUMN no se puede: el SQLite de Android 8 no lo tiene.
+    execSQL("DROP INDEX sueno_externo")
+    execSQL("ALTER TABLE sueno RENAME TO otra")
+    execSQL(
+        "CREATE TABLE sueno (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, dia INTEGER NOT NULL, zona TEXT NOT NULL, " +
+            "start_time INTEGER NOT NULL, end_time INTEGER NOT NULL, calidad INTEGER, notas TEXT NOT NULL)",
+    )
+    execSQL("INSERT INTO sueno SELECT id, dia, zona, start_time, end_time, calidad, notas FROM otra")
+    execSQL("DROP TABLE otra")
+    version = 1
+}

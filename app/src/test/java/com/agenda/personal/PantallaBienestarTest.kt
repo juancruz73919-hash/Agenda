@@ -30,6 +30,7 @@ import com.agenda.personal.datos.TipoRegistro
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.MainScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,7 +51,7 @@ class PantallaBienestarTest {
     private val hoy = LocalDate.now()
     private val ayer = hoy.minusDays(1)
 
-    private fun nodo(texto: String) = pantalla.onNodeWithText(texto)
+    private fun nodo(texto: String, substring: Boolean = false) = pantalla.onNodeWithText(texto, substring)
     private fun tocar(texto: String) = nodo(texto).performScrollTo().performClick()
     private fun tocarIcono(nombre: String) = pantalla.onNodeWithContentDescription(nombre).performClick()
     private fun conDatos(accion: () -> Unit) = pantalla.runOnUiThread(accion)
@@ -242,5 +243,76 @@ class PantallaBienestarTest {
         conDatos { app.bloqueo.abrir() }
         nodo("2 vasos de 8 vasos").assertIsDisplayed()
         assertTrue(app.bloqueo.activo)
+    }
+
+    @Test
+    fun cuentaLosPasosDelCelular() {
+        val contador = ContadorDePrueba(permiso = true)
+        val hora = hoy.atStartOfDay(ZoneId.systemDefault()).toInstant()
+        contador.horas[hora] = 5230
+        pantalla.runOnUiThread { app.pasosYSueno = PasosYSueno(app.bienestar, contador, SaludDePrueba(), MainScope()) }
+        pantalla.activityRule.scenario.recreate()
+        abrir()
+        tocar("Contar mis pasos")
+        tocar("Contar mis pasos")
+        pantalla.waitForIdle()
+        assertTrue(app.bienestar.ajustes().contarPasos)
+        tocarIcono("Cerrar")
+        nodo("5.230 de 8.000 pasos").assertIsDisplayed()
+        tocar("Pasos")
+        nodo("A 2.770 pasos de tu meta").assertIsDisplayed()
+        tocar("Meta de pasos")
+        nodo("Pasos al día").performTextReplacement("5000")
+        nodo("Guardar").performClick()
+        nodo("Llegaste a tu meta. ¡Bien!").assertIsDisplayed()
+        tocar("Semana")
+        nodo("Pasos por día").performScrollTo().assertIsDisplayed()
+        nodo("1 de 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun sinPermisoExplicaQueHacer() {
+        conDatos { app.bienestar.guardar(app.bienestar.ajustes().copy(contarPasos = true)) }
+        pantalla.runOnUiThread {
+            app.pasosYSueno = PasosYSueno(app.bienestar, ContadorDePrueba(permiso = false), SaludDePrueba(), MainScope())
+        }
+        pantalla.activityRule.scenario.recreate()
+        abrir()
+        tocar("Pasos")
+        tocar("Pasos y sueño automáticos")
+        nodo("Abrir los permisos").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun elSuenoDelRelojDiceDeDondeViene() {
+        val salud = SaludDePrueba(setOf(PERMISO_SUENO)).apply { suenos = listOf(sueno(ayer).copy(externo = "a")) }
+        conDatos { app.bienestar.guardar(app.bienestar.ajustes().copy(healthConnect = true)) }
+        pantalla.runOnUiThread { app.pasosYSueno = PasosYSueno(app.bienestar, ContadorDePrueba(), salud, MainScope()) }
+        pantalla.activityRule.scenario.recreate()
+        abrir()
+        tocarIcono("Anterior")
+        tocar("Sueño")
+        nodo("De Health Connect").assertExists()
+        tocarIcono("Cerrar")
+        tocar("Pasos")
+        tocar("Pasos y sueño automáticos")
+        nodo("Falta el permiso para leer: pasos.").performScrollTo().assertIsDisplayed()
+        tocar("Desconectar")
+        nodo("Conectar").assertExists()
+        assertEquals(1, app.bienestar.cuantos(TipoRegistro.SUENO))
+    }
+
+    @Test
+    fun laAlturaVaEnCentimetros() {
+        abrir()
+        tocar("Peso y medidas")
+        tocarIcono("Registrar medidas")
+        pantalla.onNode(hasText("Peso") and hasSetTextAction()).performTextReplacement("70")
+        pantalla.onNode(hasText("Altura") and hasSetTextAction()).performTextReplacement("1,70")
+        nodo("Escríbela en centímetros, por ejemplo 170.").assertExists()
+        nodo("Guardar").assertIsNotEnabled()
+        pantalla.onNode(hasText("Altura") and hasSetTextAction()).performTextReplacement("170")
+        nodo("Guardar").performClick()
+        nodo("Índice de masa corporal: 24,2", substring = true).assertExists()
     }
 }

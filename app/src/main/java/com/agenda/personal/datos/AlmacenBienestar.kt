@@ -10,6 +10,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+private const val LEER_SUENO = "SELECT id, zona, start_time, end_time, calidad, notas, externo FROM sueno"
+
 /**
  * Lee y guarda los registros de bienestar y sus ajustes. El ejercicio no está aquí: son las sesiones
  * de la categoría Ejercicio. Quien cambie un recordatorio debe hacerlo dentro de `avisos.cambiar`.
@@ -21,18 +23,19 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
 
     /** Los que terminaron entre [desde] y [hasta], ambos incluidos, del más antiguo al más reciente. */
     fun suenos(desde: LocalDate, hasta: LocalDate): List<Sueno> = leer(
-        "SELECT id, zona, start_time, end_time, calidad, notas FROM sueno " +
-            "WHERE ${entre(desde, hasta)} ORDER BY start_time",
-    ) {
-        Sueno(
-            id = it.getLong(0),
-            zona = ZoneId.of(it.getString(1)),
-            startTime = Instant.ofEpochMilli(it.getLong(2)),
-            endTime = Instant.ofEpochMilli(it.getLong(3)),
-            calidad = if (it.isNull(4)) null else it.getInt(4),
-            notas = it.getString(5),
-        )
-    }
+        "$LEER_SUENO WHERE ${entre(desde, hasta)} ORDER BY start_time",
+        ::suenoDeFila,
+    )
+
+    private fun suenoDeFila(it: Cursor) = Sueno(
+        id = it.getLong(0),
+        zona = ZoneId.of(it.getString(1)),
+        startTime = Instant.ofEpochMilli(it.getLong(2)),
+        endTime = Instant.ofEpochMilli(it.getLong(3)),
+        calidad = if (it.isNull(4)) null else it.getInt(4),
+        notas = it.getString(5),
+        externo = it.getString(6),
+    )
 
     /** Si [sueno] se cruza con otro ya guardado: nadie duerme dos veces a la vez. */
     fun seCruza(sueno: Sueno): Boolean = leer(
@@ -40,19 +43,97 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
             "AND end_time > ${sueno.startTime.toEpochMilli()} LIMIT 1",
     ) { }.isNotEmpty()
 
+    /** Guarda lo que escribió la persona. Si corrigió las horas de uno de Health Connect, pasa a ser suyo. */
     fun guardar(sueno: Sueno) = escribir { db ->
-        val fila = ContentValues().apply {
-            put("dia", sueno.despertar.toEpochDay())
-            put("zona", sueno.zona.id)
-            put("start_time", sueno.startTime.toEpochMilli())
-            put("end_time", sueno.endTime.toEpochMilli())
-            put("calidad", sueno.calidad)
-            put("notas", sueno.notas)
-        }
-        db.guardarFila("sueno", sueno.id, fila)
+        val antes = if (sueno.id == 0L) null else leer("$LEER_SUENO WHERE id = ${sueno.id}", ::suenoDeFila).singleOrNull()
+        val mismasHoras = antes?.startTime == sueno.startTime && antes.endTime == sueno.endTime
+        if (!mismasHoras) db.descartar(sueno.id)
+        db.guardarFila("sueno", sueno.id, filaDe(sueno.copy(externo = antes?.externo?.takeIf { mismasHoras })))
     }
 
-    fun borrarSueno(id: Long) = escribir { it.delete("sueno", "id = $id", null) }
+    private fun filaDe(sueno: Sueno) = ContentValues().apply {
+        put("dia", sueno.despertar.toEpochDay())
+        put("zona", sueno.zona.id)
+        put("start_time", sueno.startTime.toEpochMilli())
+        put("end_time", sueno.endTime.toEpochMilli())
+        put("calidad", sueno.calidad)
+        put("notas", sueno.notas)
+        put("externo", sueno.externo)
+    }
+
+    fun borrarSueno(id: Long) = escribir {
+        it.descartar(id)
+        it.delete("sueno", "id = $id", null)
+    }
+
+    private fun SQLiteDatabase.descartar(id: Long) =
+        execSQL("INSERT OR IGNORE INTO sueno_descartado SELECT externo FROM sueno WHERE id = $id AND externo IS NOT NULL")
+
+    /**
+     * Trae el sueño de Health Connect: [leidos] es todo el que tiene desde [desde]. Lo que escribió la
+     * persona manda: lo que se cruce con eso no entra. La calidad y las notas que puso se conservan.
+     */
+    fun importar(leidos: List<Sueno>, desde: Instant) {
+        val descartados = leer("SELECT externo FROM sueno_descartado") { it.getString(0) }.toSet()
+        val borradoHasta = dato("sueno_desde")?.let(Instant::ofEpochMilli) ?: Instant.MIN
+        val ids = leidos.mapNotNull { it.externo }.toSet()
+        for (leido in leidos.sortedBy { it.startTime }) {
+            if (leido.externo in descartados || leido.endTime <= borradoHasta) continue
+            val mio = leer("$LEER_SUENO WHERE externo IS NOT NULL", ::suenoDeFila).find { it.externo == leido.externo }
+            if (mio != null && mio.startTime == leido.startTime && mio.endTime == leido.endTime) continue
+            val cruzados = leer(
+                "$LEER_SUENO WHERE id <> ${mio?.id ?: 0} AND start_time < ${leido.endTime.toEpochMilli()} " +
+                    "AND end_time > ${leido.startTime.toEpochMilli()}",
+                ::suenoDeFila,
+            )
+            // Algunas apps corrigen una noche borrándola y creando otra: la que ya no está allá se reemplaza.
+            val viejos = cruzados.filter { it.externo != null && it.externo !in ids && it.endTime >= desde }
+            if (viejos.size < cruzados.size) continue
+            val conservado = mio ?: viejos.firstOrNull()
+            escribir { db ->
+                viejos.forEach { db.delete("sueno", "id = ${it.id}", null) }
+                val nuevo = leido.copy(
+                    id = mio?.id ?: 0, calidad = conservado?.calidad, notas = conservado?.notas.orEmpty(),
+                )
+                db.guardarFila("sueno", nuevo.id, filaDe(nuevo))
+            }
+        }
+    }
+
+    /**
+     * Los pasos de cada día con alguno registrado. Si hay de varios orígenes vale el mayor: son los mismos
+     * pasos contados dos veces, no más pasos.
+     */
+    fun pasos(desde: LocalDate, hasta: LocalDate): Map<LocalDate, Int> = leer(
+        "SELECT dia, MAX(suma) FROM (SELECT dia, SUM(pasos) AS suma FROM pasos WHERE ${entre(desde, hasta)} " +
+            "GROUP BY dia, origen) GROUP BY dia ORDER BY dia",
+    ) { LocalDate.ofEpochDay(it.getLong(0)) to it.getInt(1) }.toMap()
+
+    /** Guarda lo que se leyó de [origen]. Volver a leer un tramo lo corrige, no lo suma. */
+    fun guardarPasos(origen: OrigenPasos, leidos: List<TramoDePasos>) {
+        val borradoHasta = dato("pasos_desde") ?: Long.MIN_VALUE
+        val guardados = leer("SELECT tramo, pasos FROM pasos WHERE origen = '${origen.name}'") {
+            it.getLong(0) to it.getInt(1)
+        }.toMap()
+        val nuevos = leidos.filter {
+            val antes = guardados[it.tramo] ?: 0
+            // Del celular, si se reinicia la cuenta, puede llegar solo una parte de una hora ya guardada.
+            val cambio = if (origen == OrigenPasos.CELULAR) it.pasos > antes else it.pasos != antes
+            cambio && it.dia.toEpochDay() >= borradoHasta
+        }
+        if (nuevos.isEmpty()) return
+        escribir { db ->
+            nuevos.forEach {
+                db.execSQL(
+                    "INSERT OR REPLACE INTO pasos (origen, tramo, dia, pasos) " +
+                        "VALUES ('${origen.name}', ${it.tramo}, ${it.dia.toEpochDay()}, ${it.pasos})",
+                )
+            }
+        }
+    }
+
+    private fun dato(clave: String): Long? =
+        leer("SELECT valor FROM ajustes WHERE clave = '$clave'") { it.getString(0).toLong() }.singleOrNull()
 
     fun agua(desde: LocalDate, hasta: LocalDate): List<Agua> =
         leer("SELECT id, dia, minuto, ml FROM agua WHERE ${entre(desde, hasta)} ORDER BY dia, minuto, id") {
@@ -183,11 +264,21 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
         if (it.isNull(0)) null else LocalDate.ofEpochDay(it.getLong(0))
     }.single()
 
-    fun cuantos(tipo: TipoRegistro): Int = leer("SELECT COUNT(*) FROM ${tipo.tabla}") { it.getInt(0) }.single()
+    fun cuantos(tipo: TipoRegistro): Int = leer(
+        "SELECT COUNT(${if (tipo == TipoRegistro.PASOS) "DISTINCT dia" else "*"}) FROM ${tipo.tabla}",
+    ) { it.getInt(0) }.single()
 
     /** Borra todos los registros de esos [tipos], también las fotos y lo que haya en las copias automáticas. Los ajustes no cambian. */
     fun borrarTodo(tipos: Set<TipoRegistro>) {
-        escribir { db -> tipos.forEach { db.delete(it.tabla, null, null) } }
+        escribir { db ->
+            tipos.forEach { db.delete(it.tabla, null, null) }
+            // Sin esto, lo de los últimos días volvería a llegar solo.
+            if (TipoRegistro.SUENO in tipos) {
+                db.delete("sueno_descartado", null, null)
+                db.ajuste("sueno_desde", System.currentTimeMillis())
+            }
+            if (TipoRegistro.PASOS in tipos) db.ajuste("pasos_desde", LocalDate.now().plusDays(1).toEpochDay())
+        }
         if (TipoRegistro.COMIDAS in tipos) fotos.borrarTodo()
         fotos.automaticas.borrarDeBienestar(tipos.map { it.tabla }, fotos = TipoRegistro.COMIDAS in tipos)
     }
@@ -235,6 +326,9 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
             suenoEnEstadisticas = datos["sueno_en_estadisticas"]?.toBoolean() ?: inicial.suenoEnEstadisticas,
             ejercicioEnEstadisticas =
                 datos["ejercicio_en_estadisticas"]?.toBoolean() ?: inicial.ejercicioEnEstadisticas,
+            objetivoPasos = datos["objetivo_pasos"]?.toInt() ?: inicial.objetivoPasos,
+            contarPasos = datos["contar_pasos"]?.toBoolean() ?: inicial.contarPasos,
+            healthConnect = datos["health_connect"]?.toBoolean() ?: inicial.healthConnect,
         )
     }
 
@@ -247,10 +341,14 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
             "en_mi_dia" to ajustes.enMiDia,
             "sueno_en_estadisticas" to ajustes.suenoEnEstadisticas,
             "ejercicio_en_estadisticas" to ajustes.ejercicioEnEstadisticas,
-        ).forEach { (clave, valor) ->
-            db.execSQL("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", arrayOf<Any>(clave, "$valor"))
-        }
+            "objetivo_pasos" to ajustes.objetivoPasos,
+            "contar_pasos" to ajustes.contarPasos,
+            "health_connect" to ajustes.healthConnect,
+        ).forEach { (clave, valor) -> db.ajuste(clave, valor) }
     }
+
+    private fun SQLiteDatabase.ajuste(clave: String, valor: Any) =
+        execSQL("INSERT OR REPLACE INTO ajustes VALUES (?, ?)", arrayOf<Any>(clave, "$valor"))
 
     private val TipoRegistro.tabla: String
         get() = when (this) {
@@ -259,6 +357,7 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
             TipoRegistro.COMIDAS -> "comidas"
             TipoRegistro.ANIMO -> "animo"
             TipoRegistro.MEDIDAS -> "mediciones"
+            TipoRegistro.PASOS -> "pasos"
         }
 
     private fun entre(desde: LocalDate, hasta: LocalDate) =

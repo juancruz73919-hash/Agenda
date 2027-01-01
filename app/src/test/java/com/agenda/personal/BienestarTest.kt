@@ -181,4 +181,16 @@ class BienestarTest {
         assertEquals(Rango(martes, martes), rango)
         assertEquals(Rango(lunes, lunes), Periodo.DIA.anterior(rango))
     }
+
+    @Test
+    fun losPasosLlevanPuntoDeMiles() {
+        assertEquals(listOf("0", "999", "8.432", "1.000.000"), listOf(0L, 999, 8432, 1_000_000).map(::enMiles))
+    }
+
+    @Test
+    fun laMasaCorporalNecesitaPesoYAltura() {
+        assertEquals(2422L, masaCorporal(7000, 17000)) // 70 kg y 170 cm.
+        assertEquals(null, masaCorporal(7000, null))
+        assertEquals(null, masaCorporal(null, 17000))
+    }
 }

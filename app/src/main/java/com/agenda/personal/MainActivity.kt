@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
                         cuentas = app.cuentas,
                         conocimiento = app.conocimiento,
                         bienestar = app.bienestar,
+                        pasosYSueno = app.pasosYSueno,
                         bloqueo = app.bloqueo,
                         apariencia = app.apariencia,
                         control = app.temporizador,
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
         app.bloqueo.alVolver()
         app.temporizador.recuperar()
         app.avisos.revisar()
+        app.pasosYSueno.lanzar { sincronizar() }
     }
 
     override fun onStop() {

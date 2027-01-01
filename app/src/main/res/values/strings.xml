@@ -849,7 +849,7 @@
     <string name="nota_sin_destinos">Vincúlala y la verás al abrir la actividad o el proyecto.</string>
 
     <string name="bienestar">Salud y bienestar</string>
-    <string name="bienestar_vacio">Sueño, agua, comidas, ánimo, ejercicio y medidas</string>
+    <string name="bienestar_vacio">Pasos, sueño, agua, comidas, ánimo, ejercicio y medidas</string>
     <string name="no_es_diagnostico">Es un registro personal para ver cómo cambian tus hábitos. No es un diagnóstico ni reemplaza a un profesional de la salud.</string>
     <string name="sin_registro">Sin registro</string>
     <string name="en_promedio">En promedio, %1$s</string>
@@ -864,6 +864,51 @@
     <string name="habito_ejercicio">Ejercicio</string>
     <string name="habito_comidas">Comidas</string>
     <string name="habito_animo">Ánimo</string>
+
+    <string name="pasos">Pasos</string>
+    <string name="pasos_de">%1$s de %2$s pasos</string>
+    <string name="de_pasos">de %1$s pasos</string>
+    <string name="pasos_al_dia">%1$s pasos al día</string>
+    <string name="faltan_pasos">A %1$s pasos de tu meta</string>
+    <string name="meta_pasos_cumplida">Llegaste a tu meta. ¡Bien!</string>
+    <string name="pasos_vacio">No hay pasos en estas fechas.</string>
+    <string name="pasos_apagados">Tu celular puede contarlos solo, sin reloj.</string>
+    <string name="pasos_por_dia">Pasos por día</string>
+    <string name="pasos_en_total">En total</string>
+    <string name="dias_meta_pasos">Días con meta</string>
+    <string name="dias_con_meta_pasos">Meta cumplida en %1$d de %2$d días con registro</string>
+    <string name="con_meta_pasos">Llegaste a la meta</string>
+    <string name="meta_pasos">Meta de pasos</string>
+    <string name="pasos_diarios">Pasos al día</string>
+    <string name="dias_con_pasos">Días con pasos</string>
+
+    <string name="automaticos">Pasos y sueño automáticos</string>
+    <string name="automaticos_apagado">Apagado. Toca para contar tus pasos.</string>
+    <string name="sueno_automatico_apagado">Si tu reloj o una app registra tu sueño, puede llegar aquí solo.</string>
+    <string name="este_celular">Este celular</string>
+    <string name="ayuda_este_celular">Cuenta los pasos que das con el celular encima, aunque la app esté cerrada. No necesitas reloj y gasta muy poca batería. Empieza a contar cuando lo enciendes.</string>
+    <string name="contar_mis_pasos">Contar mis pasos</string>
+    <string name="celular_sin_contador">Este celular no tiene sensor de pasos o sus Servicios de Google Play no están al día. Actualízalos o usa Health Connect.</string>
+    <string name="falta_permiso_pasos">Falta el permiso de actividad física. Sin él, Android no deja contar los pasos.</string>
+    <string name="abrir_permisos">Abrir los permisos</string>
+    <string name="fallo_celular">No se pudieron leer los pasos. Se intenta otra vez cada minuto.</string>
+    <string name="health_connect">Health Connect</string>
+    <string name="ayuda_health_connect">Es donde Android reúne los datos de salud de tus apps y tu reloj. La Agenda lee de ahí tus pasos y tu sueño, también los de los últimos 30 días. El sueño solo llega si un reloj o una app lo registra.</string>
+    <string name="sin_health_connect">Este celular no es compatible con Health Connect.</string>
+    <string name="falta_health_connect">Hay que instalar o actualizar Health Connect.</string>
+    <string name="instalar">Instalar</string>
+    <string name="conectar">Conectar</string>
+    <string name="conectado">Conectado. Se actualiza al abrir la app.</string>
+    <string name="desconectar">Desconectar</string>
+    <string name="dar_permiso">Dar permiso</string>
+    <string name="abrir_health_connect">Abrir Health Connect</string>
+    <string name="health_connect_negado">No se dio ningún permiso. Si ya no se abre la pregunta, dalo en Health Connect, en los permisos de apps, y vuelve a tocar Conectar.</string>
+    <string name="faltan_permisos_salud">Falta el permiso para leer: %1$s.</string>
+    <string name="fallo_health_connect">No se pudo leer Health Connect. Se intenta otra vez cada minuto.</string>
+    <string name="de_health_connect">De Health Connect</string>
+    <string name="ayuda_dos_origenes">Si enciendes los dos, no se suman: cada día vale el que más pasos contó.</string>
+    <string name="privacidad_salud">Estos datos se guardan solo en este celular. La Agenda no los envía a ningún lado ni escribe nada en Health Connect.</string>
+    <string name="tus_datos_de_salud">Tus datos de salud</string>
 
     <string name="sueno">Sueño</string>
     <string name="sueno_vacio">No hay sueño registrado en estas fechas. Toca + para anotar a qué hora te acostaste y despertaste.</string>
@@ -953,6 +998,9 @@
     <string name="editar_medidas">Editar medidas</string>
     <string name="ayuda_medidas">Llena solo lo que mediste.</string>
     <string name="peso">Peso</string>
+    <string name="altura">Altura</string>
+    <string name="error_altura">Escríbela en centímetros, por ejemplo 170.</string>
+    <string name="masa_corporal">Índice de masa corporal: %1$s. Es un dato general, no un diagnóstico.</string>
     <string name="cintura">Cintura</string>
     <string name="cadera">Cadera</string>
     <string name="pecho">Pecho</string>
@@ -996,7 +1044,7 @@
     <string name="ver_en_mi_dia">Sueño y comidas en Mi día</string>
     <string name="sueno_en_estadisticas">Sueño en Estadísticas, como descanso</string>
     <string name="ejercicio_en_estadisticas">Ejercicio en Estadísticas</string>
-    <string name="ayuda_que_se_ve">El agua, el ánimo y las medidas nunca salen de aquí. Con el bloqueo con huella encendido, el sueño y las comidas tampoco.</string>
+    <string name="ayuda_que_se_ve">Los pasos, el agua, el ánimo y las medidas nunca salen de aquí. Con el bloqueo con huella encendido, el sueño y las comidas tampoco.</string>
     <string name="exportar">Exportar</string>
     <string name="ayuda_exportar">Estos registros se guardan solo en este celular: la copia de Android en la nube no los incluye. Exporta un ZIP con tablas para Excel y tus fotos. Quien tenga ese archivo podrá leerlo. Para pasarlos a otro celular usa la copia de seguridad, en Inicio.</string>
     <string name="exportar_registros">Exportar registros</string>

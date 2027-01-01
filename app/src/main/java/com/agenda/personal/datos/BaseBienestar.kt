@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_BIENESTAR = "bienestar.db"
-internal const val VERSION_BIENESTAR = 1
+internal const val VERSION_BIENESTAR = 2
 
 /**
  * Los datos de bienestar, en su propio archivo. Está aparte de [BaseDatos] para que la copia de
@@ -117,7 +117,30 @@ class BaseBienestar(contexto: Context, archivo: String = BASE_BIENESTAR) :
             """.trimIndent(),
         )
         db.execSQL("CREATE TABLE ajustes (clave TEXT PRIMARY KEY NOT NULL, valor TEXT NOT NULL)")
+        crearPasosYSuenoAutomatico(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) = Unit // Aún no hay otra versión.
+    override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) {
+        if (anterior < 2) crearPasosYSuenoAutomatico(db)
+    }
+
+    private fun crearPasosYSuenoAutomatico(db: SQLiteDatabase) {
+        // El tramo es la hora, contada desde 1970, en los del celular, y el día en los de Health Connect.
+        db.execSQL(
+            """
+            CREATE TABLE pasos (
+                origen TEXT NOT NULL,
+                tramo INTEGER NOT NULL,
+                dia INTEGER NOT NULL,
+                pasos INTEGER NOT NULL CHECK (pasos >= 0),
+                PRIMARY KEY (origen, tramo)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX pasos_dia ON pasos (dia)")
+        db.execSQL("ALTER TABLE sueno ADD COLUMN externo TEXT")
+        db.execSQL("CREATE UNIQUE INDEX sueno_externo ON sueno (externo)")
+        // Lo de Health Connect que la persona borró o corrigió: no se vuelve a traer.
+        db.execSQL("CREATE TABLE sueno_descartado (externo TEXT PRIMARY KEY NOT NULL)")
+    }
 }
