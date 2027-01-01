@@ -53,6 +53,7 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
+import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenIdiomas
@@ -107,6 +108,7 @@ fun PantallaPrincipal(
     rpg: AlmacenRpg,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    estudio: AlmacenEstudio,
     rutinas: AlmacenRutinas,
     listas: AlmacenListas,
     idiomas: AlmacenIdiomas,
@@ -340,7 +342,7 @@ fun PantallaPrincipal(
             val campana = @Composable { Campana(historial) { enAvisos = true } }
             // Las notas se abren encima de la pestaña, y al cerrarlas se vuelve a donde se estaba.
             val conNotas = @Composable { lugar: Long?, contenido: @Composable (AbrirNotas) -> Unit ->
-                ConNotas(conocimiento, bloqueo, actividades, susProyectos.map { it.proyecto }, lugar, campana, contenido)
+                ConNotas(conocimiento, bloqueo, actividades, susProyectos.map { it.proyecto }, lugar, campana, estudio, contenido)
             }
             val ajustesBienestar = remember(bienestar.version) { bienestar.ajustes() }
             estados.SaveableStateProvider(pestana) {
@@ -440,6 +442,13 @@ fun PantallaPrincipal(
                             )
                         }
                         val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
+                        // Las tarjetas salen de las notas, así que se protegen igual.
+                        val pantallaEstudio = @Composable { materiaId: Long?, alCerrar: () -> Unit ->
+                            BackHandler(onBack = alCerrar) // Para cuando está bloqueada.
+                            Protegido(bloqueo, R.string.estudio, campana) {
+                                PantallaEstudio(estudio, universidad, conocimiento, materiaId, hoy, notas.abrir, alCerrar)
+                            }
+                        }
                         PantallaInicio(
                             ajustes = inicio,
                             alIrA = { pestana = it },
@@ -472,8 +481,18 @@ fun PantallaPrincipal(
                                 pestana = Pestana.ACTIVIDADES
                             },
                             universidad = { alCerrar ->
-                                PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
+                                PantallaUniversidad(
+                                    almacen = universidad,
+                                    avisos = avisos,
+                                    hoy = hoy,
+                                    pedirPermiso = ::pedirPermiso,
+                                    alCerrar = alCerrar,
+                                    resumenEstudio = { ResumenEstudio(estudio, universidad, hoy, it) },
+                                    estudio = { materiaId, alVolver -> pantallaEstudio(materiaId, alVolver) },
+                                )
                             },
+                            estudio = { alCerrar -> pantallaEstudio(null, alCerrar) },
+                            resumenEstudio = { ResumenEstudio(estudio, universidad, hoy) },
                             resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
                             rutinas = { alCerrar ->
                                 PantallaRutinas(

@@ -83,6 +83,7 @@ enum class Modulo(
     SEMANA(R.string.resumen_semanal, R.drawable.ic_semana),
     ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas),
     UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad),
+    ESTUDIO(R.string.estudio, R.drawable.ic_estudio, protegido = true),
     IDIOMAS(R.string.idiomas, R.drawable.ic_idioma),
     NIVELES(R.string.niveles, R.drawable.ic_nivel),
     MISIONES(R.string.misiones, R.drawable.ic_mision),
@@ -125,6 +126,8 @@ fun PantallaInicio(
     alAbrirActividad: (Long) -> Unit,
     universidad: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenUniversidad: @Composable () -> Unit,
+    estudio: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenEstudio: @Composable () -> Unit,
     rutinas: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenRutinas: @Composable () -> Unit,
     listas: @Composable (alCerrar: () -> Unit) -> Unit,
@@ -194,6 +197,7 @@ fun PantallaInicio(
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
         Modulo.UNIVERSIDAD -> universidad(volver)
+        Modulo.ESTUDIO -> estudio(volver)
         Modulo.COLORES -> PantallaColores(apariencia, volver)
         Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         Modulo.COPIA -> copia(volver)
@@ -252,6 +256,7 @@ fun PantallaInicio(
                         Modulo.SEMANA -> resumenSemana()
                         Modulo.ESTADISTICAS -> ResumenEstadisticas(estadisticas, hoy)
                         Modulo.UNIVERSIDAD -> resumenUniversidad()
+                        Modulo.ESTUDIO -> resumenEstudio()
                         Modulo.NIVELES -> AvanceNivel(
                             "${stringResource(R.string.nivel_general)}: ${progreso.general.numero}",
                             progreso.general,

@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -67,6 +68,7 @@ import com.agenda.personal.bloquesDe
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.Adjunto
 import com.agenda.personal.datos.AlmacenConocimiento
+import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.Proyecto
 import com.agenda.personal.datos.TipoVinculo
 import com.agenda.personal.datos.Vinculo
@@ -83,6 +85,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun DetalleNota(
     almacen: AlmacenConocimiento,
+    estudio: AlmacenEstudio,
     notaId: Long,
     actividades: List<Actividad>,
     proyectos: List<Proyecto>,
@@ -97,6 +100,8 @@ internal fun DetalleNota(
     val destinos = remember(notaId, almacen.version) { almacen.destinosDe(notaId) }
     val bloques = remember(nota.cuerpo) { bloquesDe(nota.cuerpo) }
     var eligiendoDestinos by rememberSaveable(notaId) { mutableStateOf(false) }
+    var creandoFichas by rememberSaveable(notaId) { mutableStateOf(false) }
+    val fichas = remember(notaId, estudio.version) { estudio.fichas().count { it.notaId == notaId } }
     var error by remember(notaId) { mutableStateOf(false) }
     val contexto = LocalContext.current
 
@@ -108,6 +113,11 @@ internal fun DetalleNota(
             alCambiar = { destino, unir -> almacen.vincular(notaId, destino, unir) },
             alCerrar = { eligiendoDestinos = false },
         )
+        return
+    }
+
+    if (creandoFichas) {
+        FichasDeNota(estudio, nota, mazoInicial = null) { creandoFichas = false }
         return
     }
 
@@ -189,6 +199,19 @@ internal fun DetalleNota(
             }
             item {
                 Tarjeta {
+                    Titulo(R.string.estudio)
+                    Nota(
+                        if (fichas == 0) {
+                            stringResource(R.string.nota_sin_fichas)
+                        } else {
+                            pluralStringResource(R.plurals.cantidad_fichas, fichas, fichas)
+                        },
+                    )
+                    TextButton(onClick = { creandoFichas = true }) { Text(stringResource(R.string.crear_fichas)) }
+                }
+            }
+            item {
+                Tarjeta {
                     Titulo(R.string.notas_relacionadas)
                     if (relacionadas.isEmpty()) Nota(stringResource(R.string.sin_notas_relacionadas))
                     relacionadas.forEach { EnlaceANota(it.titulo) { alAbrir(it.id) } }
@@ -209,6 +232,13 @@ internal fun DetalleNota(
             }
         }
     }
+}
+
+/** Un texto con el formato de las notas, sin sus imágenes. */
+@Composable
+internal fun TextoConFormato(texto: String, modifier: Modifier = Modifier) {
+    val bloques = remember(texto) { bloquesDe(texto) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { bloques.forEach { TextoDe(it) } }
 }
 
 @Composable

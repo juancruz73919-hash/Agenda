@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_AGENDA = "agenda.db"
-internal const val VERSION_AGENDA = 17
+internal const val VERSION_AGENDA = 19
 
 /** La base de datos de la app, guardada solo en el celular. En [archivo] puede ir la ruta de una copia. */
 class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
@@ -52,6 +52,7 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         crearRutinas(db)
         crearAhorroYDeudas(db)
         crearListas(db)
+        crearEstudio(db)
     }
 
     /**
@@ -605,6 +606,37 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS articulos_lista ON articulos (lista_id)")
+    }
+
+    /** Los mazos y sus tarjetas de estudio. Cuáles tocan hoy se calcula, para que mover un parcial las cambie. */
+    private fun crearEstudio(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS mazos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                color TEXT NOT NULL,
+                materia_id INTEGER REFERENCES materias(id) ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS mazos_materia ON mazos (materia_id)")
+        // Borrar la nota no borra lo que ya se estudia.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS fichas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                mazo_id INTEGER NOT NULL REFERENCES mazos(id) ON DELETE CASCADE,
+                pregunta TEXT NOT NULL,
+                respuesta TEXT NOT NULL,
+                nota_id INTEGER REFERENCES notas(id) ON DELETE SET NULL,
+                ultimo INTEGER,
+                intervalo INTEGER NOT NULL DEFAULT 0 CHECK (intervalo >= 0)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS fichas_mazo ON fichas (mazo_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS fichas_nota ON fichas (nota_id)")
     }
 
     /** Las notas y todo lo que las organiza. Los archivos adjuntos están aparte, en su carpeta. */
