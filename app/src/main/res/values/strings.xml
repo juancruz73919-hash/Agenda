@@ -1248,6 +1248,7 @@
     <string name="copia_revisando">Revisando la copia. Todavía no se cambia nada.</string>
     <string name="copia_contiene">Lo que trae la copia</string>
     <string name="copia_hecha">Guardada el %1$s, con la versión %2$s</string>
+    <string name="copia_hecha_sin_version">Guardada el %1$s</string>
     <string name="copia_hay_ahora">Lo que hay ahora en este celular</string>
     <string name="copia_eventos">Eventos: %1$d</string>
     <string name="copia_actividades">Actividades: %1$d</string>
@@ -1265,6 +1266,15 @@
     <string name="copia_error_version">Esta copia es de una versión más nueva de la app. Actualízala y vuelve a intentarlo.</string>
     <string name="copia_error_danada">La contraseña es correcta, pero el archivo está incompleto o dañado. Prueba a descargarlo otra vez.</string>
     <string name="copia_error_leer">No se pudo leer el archivo. Revisa que haya espacio en el celular y vuelve a intentarlo.</string>
+    <string name="copia_error_automatica">No se pudo abrir esta copia. Revisa que haya espacio en el celular y vuelve a intentarlo.</string>
+    <string name="copia_automaticas">Copias automáticas</string>
+    <string name="copia_ayuda_automaticas">Cada vez que actualizas la app, guarda sola cómo estaba todo antes del cambio. Conserva las 3 últimas, solo en este celular. Si lo pierdes o desinstalas la app, se borran: para eso guarda una copia en un archivo.</string>
+    <string name="copia_sin_automaticas">La primera se guarda con la próxima actualización.</string>
+    <string name="copia_antes_de">Antes de la versión %1$s</string>
+    <string name="copia_restaurar_esta">Restaurar</string>
+    <string name="copia_borrar_automaticas">Borrar las automáticas</string>
+    <string name="copia_confirmar_borrar">¿Borrar las copias automáticas?</string>
+    <string name="copia_ayuda_borrar">Lo que tienes en la app no cambia, pero no podrás volver a como estaba antes de actualizar.</string>
     <string name="copia_sin_selector">Tu celular no tiene una app para elegir archivos.</string>
     <!-- Personaje -->
     <string name="personaje">Personaje</string>

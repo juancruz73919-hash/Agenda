@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,12 +18,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +62,9 @@ internal fun PantallaCopia(copias: Copias, bloqueo: Bloqueo, alCerrar: () -> Uni
     var creando by rememberSaveable { mutableStateOf(false) }
     var origen by rememberSaveable { mutableStateOf<Uri?>(null) }
     var sinSelector by remember { mutableStateOf(false) }
+    // Si lo último que se tocó fue una copia automática: su resultado sale en su tarjeta.
+    var conAutomatica by rememberSaveable { mutableStateOf(false) }
+    var borrando by remember { mutableStateOf(false) }
     val estado = copias.estado
 
     val elegirDestino = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { destino ->
@@ -70,6 +77,7 @@ internal fun PantallaCopia(copias: Copias, bloqueo: Bloqueo, alCerrar: () -> Uni
     fun elegir(abrir: () -> Unit) {
         copias.descartar()
         sinSelector = false
+        conAutomatica = false
         bloqueo.esperarRegreso()
         try {
             abrir()
@@ -126,6 +134,7 @@ internal fun PantallaCopia(copias: Copias, bloqueo: Bloqueo, alCerrar: () -> Uni
                 onClick = {
                     copias.descartar()
                     sinSelector = false
+                    conAutomatica = false
                     creando = true
                 },
                 enabled = !copias.ocupada,
@@ -137,7 +146,7 @@ internal fun PantallaCopia(copias: Copias, bloqueo: Bloqueo, alCerrar: () -> Uni
                     Nota(stringResource(R.string.copia_guardando), Modifier.padding(top = 8.dp))
                 }
                 EstadoCopia.Guardada -> Text(stringResource(R.string.copia_guardada))
-                is EstadoCopia.Fallo -> TextoError(estado.mensaje)
+                is EstadoCopia.Fallo -> if (!conAutomatica) TextoError(estado.mensaje)
                 else -> Unit
             }
             if (sinSelector) TextoError(R.string.copia_sin_selector)
@@ -153,6 +162,50 @@ internal fun PantallaCopia(copias: Copias, bloqueo: Bloqueo, alCerrar: () -> Uni
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text(stringResource(R.string.copia_elegir)) }
         }
+        Tarjeta {
+            Titulo(R.string.copia_automaticas)
+            Ayuda(R.string.copia_ayuda_automaticas)
+            if (copias.automaticas.isEmpty()) {
+                Nota(stringResource(R.string.copia_sin_automaticas), Modifier.padding(top = 8.dp))
+            }
+            copias.automaticas.forEach { copia ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.copia_antes_de, copia.nueva))
+                        Nota(copia.creada.enTexto())
+                    }
+                    TextButton(
+                        onClick = {
+                            copias.descartar()
+                            conAutomatica = true
+                            copias.revisar(copia)
+                        },
+                        enabled = !copias.ocupada,
+                    ) { Text(stringResource(R.string.copia_restaurar_esta)) }
+                }
+            }
+            if (conAutomatica && estado == EstadoCopia.Revisando) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Nota(stringResource(R.string.copia_revisando), Modifier.padding(top = 8.dp))
+            }
+            if (conAutomatica && estado is EstadoCopia.Fallo) TextoError(estado.mensaje)
+            if (copias.automaticas.isNotEmpty()) {
+                TextButton(onClick = { borrando = true }, enabled = !copias.ocupada) {
+                    Text(stringResource(R.string.copia_borrar_automaticas), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+    if (borrando) {
+        Confirmar(
+            stringResource(R.string.copia_confirmar_borrar),
+            stringResource(R.string.copia_ayuda_borrar),
+            stringResource(R.string.borrar),
+            {
+                borrando = false
+                copias.borrarAutomaticas()
+            },
+        ) { borrando = false }
     }
 }
 
@@ -235,7 +288,10 @@ private fun ConfirmarRestauracion(copia: CopiaLista, alConfirmar: () -> Unit, al
     SubPantalla(R.string.copia_restaurar, alCerrar) {
         Tarjeta {
             Titulo(R.string.copia_contiene)
-            Nota(stringResource(R.string.copia_hecha, copia.creada.enTexto(), copia.version))
+            Nota(
+                copia.version?.let { stringResource(R.string.copia_hecha, copia.creada.enTexto(), it) }
+                    ?: stringResource(R.string.copia_hecha_sin_version, copia.creada.enTexto()),
+            )
             Contenido(copia.contiene)
         }
         Tarjeta {

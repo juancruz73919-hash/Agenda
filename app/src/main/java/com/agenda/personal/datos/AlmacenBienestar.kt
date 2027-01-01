@@ -185,10 +185,11 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
 
     fun cuantos(tipo: TipoRegistro): Int = leer("SELECT COUNT(*) FROM ${tipo.tabla}") { it.getInt(0) }.single()
 
-    /** Borra todos los registros de esos [tipos], también las fotos. Los ajustes no cambian. */
+    /** Borra todos los registros de esos [tipos], también las fotos y lo que haya en las copias automáticas. Los ajustes no cambian. */
     fun borrarTodo(tipos: Set<TipoRegistro>) {
         escribir { db -> tipos.forEach { db.delete(it.tabla, null, null) } }
         if (TipoRegistro.COMIDAS in tipos) fotos.borrarTodo()
+        fotos.automaticas.borrarDeBienestar(tipos.map { it.tabla }, fotos = TipoRegistro.COMIDAS in tipos)
     }
 
     /** Todos, también los que nunca se han encendido. */
