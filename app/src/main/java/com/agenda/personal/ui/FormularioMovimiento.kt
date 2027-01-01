@@ -48,6 +48,7 @@ import com.agenda.personal.aCantidad
 import com.agenda.personal.aCentavos
 import com.agenda.personal.conMiles
 import com.agenda.personal.datos.Categoria
+import com.agenda.personal.datos.CuentaDinero
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.TipoMovimiento
 import com.agenda.personal.enEspanol
@@ -63,6 +64,7 @@ private enum class DialogoMovimiento { FECHA, HORA, CATEGORIA, BORRAR }
 /**
  * Pantalla para registrar un ingreso o un gasto, o cambiar [movimiento]. Si [movimiento] aún no se ha
  * guardado, solo propone los datos. [restanteCon] dice cuánto quedaría del límite de su categoría.
+ * Con [cuentas], también se elige de dónde sale o a dónde entra; en uno nuevo se propone [cuentaInicial].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +78,8 @@ fun FormularioMovimiento(
     alBorrar: () -> Unit,
     alCrearCategoria: (Categoria) -> Unit,
     alCerrar: () -> Unit,
+    cuentas: List<CuentaDinero> = emptyList(),
+    cuentaInicial: Long? = null,
 ) {
     // Nace con el formulario y sobrevive a girar el celular: guardar dos veces escribe lo mismo.
     val operacion = rememberSaveable { movimiento?.operacion ?: UUID.randomUUID().toString() }
@@ -89,6 +93,9 @@ fun FormularioMovimiento(
         mutableStateOf(movimiento?.minuto ?: LocalTime.now().let { it.hour * 60 + it.minute })
     }
     var notas by rememberSaveable { mutableStateOf(movimiento?.notas.orEmpty()) }
+    var cuentaId by rememberSaveable {
+        mutableStateOf(if (movimiento == null || movimiento.id == 0L) cuentaInicial else movimiento.cuentaId)
+    }
     var dialogo by rememberSaveable { mutableStateOf<DialogoMovimiento?>(null) }
 
     val delTipo = categorias.filter { it.tipo == tipo }
@@ -105,6 +112,7 @@ fun FormularioMovimiento(
             fecha = fecha,
             minuto = minuto,
             notas = notas.trim(),
+            cuentaId = cuentaId,
         )
     }
     BackHandler(onBack = alCerrar)
@@ -181,6 +189,7 @@ fun FormularioMovimiento(
                 )
             }
             escrito?.let(restanteCon)?.let { AvisoDeLimite(it, moneda) }
+            if (cuentas.isNotEmpty()) ElegirCuenta(R.string.cuenta_de_dinero, cuentas, cuentaId) { cuentaId = it }
             Dato(R.string.fecha, fecha.enEspanol()) { dialogo = DialogoMovimiento.FECHA }
             Dato(R.string.hora, horaCorta(minuto)) { dialogo = DialogoMovimiento.HORA }
             OutlinedTextField(

@@ -15,7 +15,7 @@ import java.time.LocalTime
 
 /**
  * Lee y guarda los movimientos de dinero, sus categorías, los límites, los pagos fijos, las metas de
- * ahorro y las deudas. El saldo no se guarda: se calcula.
+ * ahorro, las deudas y las cuentas. El saldo no se guarda: se calcula.
  */
 class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPreferences) {
     /** Sube con cada cambio, para que las pantallas vuelvan a leer. */
@@ -34,6 +34,27 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
             monedaElegida = valor
         }
 
+    private var separadas by mutableStateOf(ajustes.getBoolean(CUENTAS_SEPARADAS, false))
+
+    /**
+     * Si el dinero se reparte en cuentas. Apagarlo no borra nada: todo vuelve a contarse junto, y al
+     * encenderlo otra vez cada cosa sigue en su cuenta.
+     */
+    val cuentasSeparadas: Boolean get() = separadas
+
+    /** Enciende o apaga las cuentas. La primera vez crea las iniciales. */
+    fun separarCuentas(separar: Boolean) {
+        if (separar && cuentasDinero().isEmpty()) {
+            escribir { db ->
+                CUENTAS_INICIALES.forEach {
+                    db.insertOrThrow("cuentas_dinero", null, ContentValues().apply { put("nombre", it) })
+                }
+            }
+        }
+        ajustes.edit().putBoolean(CUENTAS_SEPARADAS, separar).apply()
+        separadas = separar
+    }
+
     /** Las categorías en el orden en que se crearon, con la fija de cada tipo al final. */
     fun categorias(): List<Categoria> =
         leer("SELECT id, tipo, nombre, fija FROM categorias ORDER BY fija, id") {
@@ -44,8 +65,9 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
     fun movimientos(): List<Movimiento> {
         val categorias = categorias().associateBy { it.id }
         return leer(
-            "SELECT id, operacion, centavos, concepto, categoria_id, fecha, minuto, notas, deuda_id " +
-                "FROM movimientos LEFT JOIN movimientos_deuda ON movimiento_id = id ORDER BY fecha DESC, minuto DESC, id DESC",
+            "SELECT id, operacion, centavos, concepto, categoria_id, fecha, minuto, notas, deuda_id, " +
+                "cuenta_id FROM movimientos m LEFT JOIN movimientos_deuda d ON d.movimiento_id = m.id " +
+                "LEFT JOIN movimientos_cuenta c ON c.movimiento_id = m.id ORDER BY fecha DESC, minuto DESC, id DESC",
         ) {
             Movimiento(
                 id = it.getLong(0),
@@ -57,6 +79,7 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
                 minuto = it.getInt(6),
                 notas = it.getString(7),
                 deudaId = if (it.isNull(8)) null else it.getLong(8),
+                cuentaId = if (it.isNull(9)) null else it.getLong(9),
             )
         }
     }
@@ -79,6 +102,14 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
         }
         val cambiados = db.update("movimientos", valores, "operacion = ?", arrayOf(movimiento.operacion))
         if (cambiados == 0) db.insertOrThrow("movimientos", null, valores)
+        val operacion = arrayOf(movimiento.operacion)
+        db.delete("movimientos_cuenta", "movimiento_id = (SELECT id FROM movimientos WHERE operacion = ?)", operacion)
+        movimiento.cuentaId?.let {
+            db.execSQL(
+                "INSERT INTO movimientos_cuenta (movimiento_id, cuenta_id) SELECT id, $it FROM movimientos WHERE operacion = ?",
+                operacion,
+            )
+        }
     }
 
     fun borrar(id: Long) {
@@ -289,7 +320,9 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
     fun deudas(): List<Deuda> = leer(
         "SELECT id, sentido, persona, concepto, centavos, fecha, vence, dias_antes, alarma_min, " +
             "alarma_activa, cerrada, " +
-            "EXISTS (SELECT 1 FROM movimientos m WHERE m.operacion = 'deuda-' || deudas.id) " +
+            "EXISTS (SELECT 1 FROM movimientos m WHERE m.operacion = 'deuda-' || deudas.id), " +
+            "(SELECT cuenta_id FROM movimientos_cuenta JOIN movimientos m ON m.id = movimiento_id " +
+            "WHERE m.operacion = 'deuda-' || deudas.id) " +
             "FROM deudas ORDER BY id",
     ) {
         Deuda(
@@ -304,6 +337,7 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
             alarma = if (it.isNull(8)) null else Alarma(it.getInt(8), it.getInt(9) != 0),
             cerrada = it.getInt(10) != 0,
             enSaldo = it.getInt(11) != 0,
+            cuentaId = if (it.isNull(12)) null else it.getLong(12),
         )
     }
 
@@ -335,7 +369,9 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
             val entrega = "deuda-$id"
             if (deuda.enSaldo) {
                 val concepto = "Préstamo ${if (meDeben) "a" else "de"} ${deuda.persona}"
-                moverPorDeuda(db, id, entrega, deuda.sentido.entrega, deuda.centavos, concepto, deuda.fecha)
+                moverPorDeuda(
+                    db, id, entrega, deuda.sentido.entrega, deuda.centavos, concepto, deuda.fecha, deuda.cuentaId,
+                )
             } else {
                 db.delete("movimientos", "operacion = ?", arrayOf(entrega))
             }
@@ -349,8 +385,12 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
     }
 
     /** Registra lo que se pagó de la [deuda], o cambia ese abono si la [operacion] ya existía. */
-    fun abonar(deuda: Deuda, operacion: String, centavos: Long, fecha: LocalDate) {
-        escribir { moverPorDeuda(it, deuda.id, operacion, deuda.sentido.abono, centavos, conceptoDeAbono(deuda), fecha) }
+    fun abonar(deuda: Deuda, operacion: String, centavos: Long, fecha: LocalDate, cuentaId: Long? = null) {
+        escribir {
+            moverPorDeuda(
+                it, deuda.id, operacion, deuda.sentido.abono, centavos, conceptoDeAbono(deuda), fecha, cuentaId,
+            )
+        }
     }
 
     /** Borra la deuda y sus movimientos, como si nunca se hubiera registrado. */
@@ -375,6 +415,7 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
         centavos: Long,
         concepto: String,
         fecha: LocalDate,
+        cuentaId: Long?,
     ) {
         // Cambiar la cantidad de uno que ya estaba no le cambia la hora ni la categoría.
         val anterior = movimientos().find { it.operacion == operacion }
@@ -386,6 +427,7 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
             categoria = anterior?.categoria ?: categoriaDePrestamos(db, tipo),
             fecha = fecha,
             minuto = anterior?.minuto ?: (ahora.hour * 60 + ahora.minute),
+            cuentaId = cuentaId,
         )
         guardar(db, movimiento)
         db.execSQL(
@@ -404,6 +446,64 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
             put("fija", 0)
         }
         return Categoria(db.insertOrThrow("categorias", null, valores), tipo, PRESTAMOS)
+    }
+
+    fun cuentasDinero(): List<CuentaDinero> =
+        leer("SELECT id, nombre FROM cuentas_dinero ORDER BY id") { CuentaDinero(it.getLong(0), it.getString(1)) }
+
+    /** Crea la cuenta o cambia el nombre de la que ya existía. */
+    fun guardarCuenta(cuenta: CuentaDinero) {
+        val valores = ContentValues().apply { put("nombre", cuenta.nombre) }
+        escribir { db ->
+            if (cuenta.id == 0L) {
+                db.insertOrThrow("cuentas_dinero", null, valores)
+            } else {
+                db.update("cuentas_dinero", valores, "id = ${cuenta.id}", null)
+            }
+        }
+    }
+
+    /** Borra la cuenta. Sus movimientos y lo que tenía quedan sin cuenta, así que el saldo total no cambia. */
+    fun borrarCuenta(id: Long) {
+        escribir { db ->
+            // Lo que fue de esta cuenta a ninguna, o al revés, ya no movería nada.
+            db.execSQL(
+                "DELETE FROM traslados WHERE (desde_id = $id AND hacia_id IS NULL) OR (hacia_id = $id AND desde_id IS NULL)",
+            )
+            db.delete("cuentas_dinero", "id = $id", null)
+        }
+    }
+
+    /** Lo que pasó de una cuenta a otra, de lo más reciente a lo más antiguo. */
+    fun traslados(): List<Traslado> =
+        leer("SELECT id, operacion, desde_id, hacia_id, centavos, fecha FROM traslados ORDER BY fecha DESC, id DESC") {
+            Traslado(
+                id = it.getLong(0),
+                operacion = it.getString(1),
+                desde = if (it.isNull(2)) null else it.getLong(2),
+                hacia = if (it.isNull(3)) null else it.getLong(3),
+                centavos = it.getLong(4),
+                fecha = LocalDate.ofEpochDay(it.getLong(5)),
+            )
+        }
+
+    /** Crea el traslado o cambia el que ya existía. Repetir la misma operación no lo duplica. */
+    fun guardarTraslado(traslado: Traslado) {
+        val valores = ContentValues().apply {
+            put("operacion", traslado.operacion)
+            put("desde_id", traslado.desde)
+            put("hacia_id", traslado.hacia)
+            put("centavos", traslado.centavos)
+            put("fecha", traslado.fecha.toEpochDay())
+        }
+        escribir { db ->
+            val cambiados = db.update("traslados", valores, "operacion = ?", arrayOf(traslado.operacion))
+            if (cambiados == 0) db.insertOrThrow("traslados", null, valores)
+        }
+    }
+
+    fun borrarTraslado(id: Long) {
+        escribir { it.delete("traslados", "id = $id", null) }
     }
 
     private fun <T> leer(sql: String, fila: (Cursor) -> T): List<T> =
@@ -425,4 +525,5 @@ class AlmacenFinanzas(private val base: BaseDatos, private val ajustes: SharedPr
 }
 
 private const val MONEDA = "moneda"
+private const val CUENTAS_SEPARADAS = "cuentas_separadas"
 private const val PRESTAMOS = "Préstamos"

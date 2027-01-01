@@ -43,6 +43,9 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
   - Un **pago fijo** es un gasto que se repite, como el arriendo o una suscripción. Avisa antes de cada cobro. **Registrar pago** abre el gasto ya escrito para que corrijas el valor si cambió.
 - **Ahorro** tiene tus metas: cuánto cuestan, cuánto llevas apartado y, si tienen fecha, cuánto apartar cada mes. **Ya lo compré** registra el gasto y cierra la meta.
 - **Deudas** dice quién te debe, a quién le debes y cuándo se paga. Los pagos se registran como abonos, completos o por partes.
+- **Ver proyección del mes**, en el resumen, calcula con cuánto terminarías y cuánto puedes gastar al día. Solo sale si la pides, y puedes probar con los ingresos que esperas.
+- **Cuentas separadas**, en el menú de los tres puntos, divide tu dinero entre efectivo, Nequi, banco o las que quieras. Está apagado al principio: todo cuenta como un solo saldo.
+- **Simulador de deudas**, en el mismo menú y en Deudas, dice cuándo terminas de pagar según el interés y la cuota, o qué cuota necesitas para un plazo. No guarda nada.
 - **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
@@ -142,6 +145,14 @@ Insertar una rutina crea eventos normales (`AlmacenRutinas.kt`), que se mueven, 
 - Prestar, recibir prestado y abonar son movimientos del historial, así que cambian el saldo. No cuentan como ingresos ni gastos en los totales, las gráficas o los límites.
 - Una deuda anterior a la app, o una compra fiada, puede no mover el saldo al crearla. Sus abonos sí lo mueven.
 - Los movimientos de una deuda se cambian desde ella. Borrarla los borra; darla por terminada los conserva.
+
+## Proyección, cuentas y simulador
+
+Las tres son opcionales: quien no las usa ve Finanzas igual que antes.
+
+- **Proyección** (`Proyeccion.kt`): lo disponible hoy, menos los pagos fijos y las deudas que faltan hasta fin de mes, menos tu ritmo por los días que quedan. El ritmo es el promedio de los últimos 30 días, sin pagos fijos, compras de metas ni deudas. Con menos de una semana de registros se divide entre siete días, y la pantalla lo advierte.
+- **Cuentas** (`CuentasDinero.kt`): los saldos salen de los movimientos y los traslados, y siempre suman el saldo total. Un traslado no es un ingreso ni un gasto. Lo que no tiene cuenta aparece como "Sin cuenta". Apagarlas o borrar una no borra movimientos.
+- **Simulador** (`Simulador.kt`): cuota fija mensual sobre lo que se debe, con interés mensual o efectivo anual. Llega hasta 600 cuotas.
 
 ## Modo enfoque
 

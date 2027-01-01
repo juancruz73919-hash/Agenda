@@ -422,6 +422,101 @@
     <string name="confirmar_borrar_deuda">¿Borrar esta deuda?</string>
     <string name="deuda_borra_movimientos">También se borran del historial el préstamo y sus abonos, y el saldo se recalcula. Si ya se pagó, no hace falta borrarla.</string>
 
+    <string name="cuentas_separadas">Cuentas separadas</string>
+    <string name="separar_mi_dinero">Separar mi dinero en cuentas</string>
+    <string name="ayuda_cuentas_apagadas">Opcional. Divide tus ingresos y gastos entre efectivo, Nequi, banco o las cuentas que quieras, cada una con su saldo. Apagado, todo cuenta como un solo saldo.</string>
+    <string name="ayuda_cuentas_encendidas">Al registrar un ingreso o un gasto eliges su cuenta. Si lo apagas no se borra nada: todo vuelve a verse como un solo saldo.</string>
+    <string name="sin_cuenta">Sin cuenta</string>
+    <string name="ayuda_sin_cuenta">“Sin cuenta” es lo que no has repartido, como lo que registraste antes. Con Pasar dinero lo llevas a una cuenta.</string>
+    <string name="pasar_dinero">Pasar dinero</string>
+    <string name="agregar_cuenta">Agregar cuenta</string>
+    <string name="cambiar_cuenta">Editar cuenta</string>
+    <string name="cuenta_de_dinero">Cuenta</string>
+    <string name="nombre_de_cuenta">Nombre de la cuenta</string>
+    <string name="cuenta_repetida">Ya tienes una cuenta con ese nombre.</string>
+    <string name="borrar_cuenta_de_dinero">¿Borrar esta cuenta?</string>
+    <string name="borrar_cuenta_conserva">Sus movimientos no se borran: quedan sin cuenta. Tu saldo total no cambia.</string>
+    <string name="entre_cuentas">Entre cuentas</string>
+    <string name="paso_hacia">A %1$s</string>
+    <string name="paso_desde">De %1$s</string>
+    <string name="ayuda_mas_en_historial">Los anteriores están en Historial, con el filtro de cuentas.</string>
+    <string name="editar_traslado">Editar traslado</string>
+    <string name="sale_de">Sale de</string>
+    <string name="entra_a">Entra a</string>
+    <string name="misma_cuenta">Elige dos cuentas distintas.</string>
+    <string name="hay_en_cuenta">En %1$s hay %2$s.</string>
+    <string name="ayuda_traslado">Pasar dinero de una cuenta a otra no es un ingreso ni un gasto: tu saldo total no cambia.</string>
+    <string name="todas_las_cuentas">Todas las cuentas</string>
+
+    <string name="ver_proyeccion">Ver proyección del mes</string>
+    <string name="proyeccion_del_mes">Proyección del mes</string>
+    <string name="terminarias_con">Terminarías %1$s con</string>
+    <string name="no_alcanzaria">Te faltarían %1$s si sigues a este ritmo.</string>
+    <string name="puedes_gastar">Puedes gastar hasta</string>
+    <string name="al_dia">%1$s al día</string>
+    <string name="faltan_para_pendientes">Te faltan %1$s para lo que tienes pendiente por pagar este mes.</string>
+    <string name="tu_ritmo">Tu ritmo ahora: %1$s al día, según tus últimos 30 días.</string>
+    <string name="ayuda_pocos_datos">Llevas menos de una semana de registros, así que tu ritmo todavía es poco preciso.</string>
+    <string name="como_se_calcula">Cómo se calcula</string>
+    <string name="disponible_hoy">Disponible hoy</string>
+    <string name="ingresos_que_esperas">Ingresos que esperas este mes</string>
+    <string name="pagos_fijos_pendientes">Pagos fijos pendientes</string>
+    <string name="deudas_de_este_mes">Deudas que vencen este mes</string>
+    <string name="ayuda_proyeccion">Es opcional y no se guarda: sirve para probar. El ritmo no cuenta pagos fijos, compras de metas ni deudas. Si pagas arriendo o servicios, ponlos como pagos fijos en Plan para que el cálculo sea más preciso.</string>
+    <plurals name="para_no_pasarte">
+        <item quantity="one">Para no quedar en cero antes de que termine hoy.</item>
+        <item quantity="many">Para no quedar en cero en los %d días que faltan, contando hoy.</item>
+        <item quantity="other">Para no quedar en cero en los %d días que faltan, contando hoy.</item>
+    </plurals>
+    <plurals name="gasto_diario_estimado">
+        <item quantity="one">Tu ritmo por %d día más</item>
+        <item quantity="many">Tu ritmo por %d días más</item>
+        <item quantity="other">Tu ritmo por %d días más</item>
+    </plurals>
+
+    <string name="simulador_de_deudas">Simulador de deudas</string>
+    <string name="simular_deuda">Simular una deuda</string>
+    <string name="cuanto_debes">Cuánto debes</string>
+    <string name="interes">Interés</string>
+    <string name="interes_mensual">Mensual</string>
+    <string name="interes_anual">Anual (E.A.)</string>
+    <string name="ayuda_interes">Está en tu extracto o contrato. En Colombia casi siempre es efectivo anual (E.A.). Vacío es sin interés.</string>
+    <string name="se_la_cuota">Sé la cuota</string>
+    <string name="se_el_plazo">Sé el plazo</string>
+    <string name="cuota_mensual">Cuota al mes</string>
+    <string name="en_cuantos_meses">En cuántos meses</string>
+    <string name="maximo_meses">Hasta %1$d</string>
+    <string name="simulador_incompleto">Escribe cuánto debes y la cuota o el plazo para ver el resultado.</string>
+    <string name="nunca_termina">Con esa cuota la deuda nunca baja: solo el interés del primer mes es %1$s. Paga más que eso.</string>
+    <string name="tarda_demasiado">Con esa cuota tardarías más de %1$d años. Prueba con una más alta.</string>
+    <string name="ayuda_simulador">Solo es un cálculo: no se guarda ni cambia tu saldo. La primera cuota es el próximo mes. No incluye seguros, cuota de manejo ni otros cobros del banco.</string>
+    <string name="terminas_de_pagar">Terminas de pagar en</string>
+    <string name="pagarias_al_mes">Pagarías al mes</string>
+    <string name="cuotas_hasta">%1$s, hasta %2$s</string>
+    <string name="intereses">Intereses</string>
+    <string name="total_a_pagar">Total que pagas</string>
+    <string name="ultima_cuota">Última cuota</string>
+    <string name="ver_cuotas">Ver cuotas mes a mes</string>
+    <string name="ver_mas_cuotas">Ver más cuotas</string>
+    <string name="ocultar_cuotas">Ocultar cuotas</string>
+    <string name="detalle_de_cuota">Interés %1$s · Baja la deuda %2$s · Quedan %3$s</string>
+    <string name="y">%1$s y %2$s</string>
+    <plurals name="numero_de_cuotas">
+        <item quantity="one">%d cuota</item>
+        <item quantity="many">%d cuotas</item>
+        <item quantity="other">%d cuotas</item>
+    </plurals>
+    <plurals name="anos">
+        <item quantity="one">%d año</item>
+        <item quantity="many">%d años</item>
+        <item quantity="other">%d años</item>
+    </plurals>
+    <plurals name="meses">
+        <item quantity="one">%d mes</item>
+        <item quantity="many">%d meses</item>
+        <item quantity="other">%d meses</item>
+    </plurals>
+
     <string name="mas">Más</string>
     <string name="inicio">Inicio</string>
     <string name="personalizar_inicio">Personalizar inicio</string>

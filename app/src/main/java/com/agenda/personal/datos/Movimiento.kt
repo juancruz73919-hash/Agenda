@@ -19,6 +19,7 @@ data class Categoria(
  * con la zona horaria.
  * [deudaId] es la deuda de la que sale, si es dinero prestado o devuelto: mueve el saldo, pero no cuenta
  * como ingreso ni como gasto.
+ * [cuentaId] es la cuenta de donde salió o a donde entró, o null si no está en ninguna.
  * [operacion] identifica el registro desde que se abre el formulario, para no guardarlo dos veces.
  */
 data class Movimiento(
@@ -31,6 +32,7 @@ data class Movimiento(
     val minuto: Int,
     val notas: String = "",
     val deudaId: Long? = null,
+    val cuentaId: Long? = null,
 ) {
     val tipo: TipoMovimiento get() = categoria.tipo
 
