@@ -253,6 +253,20 @@ class CopiasAutomaticasTest {
         assertEquals(250, proceso.bienestar.agua(hoy, hoy).single().ml)
     }
 
+    /** Una copia hecha antes de la 0.38.0 no tiene la tabla de los pasos. */
+    @Test
+    fun borrarPasosNoDanaUnaCopiaDeBienestarVieja() {
+        proceso.evento("Yoga")
+        proceso.bienestar.guardar(Agua(dia = hoy, minuto = 60, ml = 250))
+        proceso.salud.writableDatabase.volverABienestar1()
+        actualizar(101)
+        val copia = proceso.copias.automaticas.single()
+        proceso.bienestar.borrarTodo(setOf(TipoRegistro.PASOS, TipoRegistro.SUENO))
+        restaurar(copia)
+        assertEquals(250, proceso.bienestar.agua(hoy, hoy).single().ml)
+        assertEquals(emptyMap<LocalDate, Int>(), proceso.bienestar.pasos(hoy, hoy))
+    }
+
     @Test
     fun loBorradoSeVaConLaUltimaCopiaQueLoUsaba() {
         val suyo = adjunto(ByteArray(10))

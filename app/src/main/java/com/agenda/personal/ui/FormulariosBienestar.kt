@@ -66,6 +66,10 @@ private const val MAXIMO_ML = 5_000
 /** 999,99 kg o cm. */
 private const val MAXIMO_MEDIDA = 99_999
 
+/** Lo que puede valer, en centésimas. La altura se pide en centímetros: 1,70 sería un error. */
+private val Medida.limites: IntRange
+    get() = if (this == Medida.ALTURA) 5_000..25_000 else 1..MAXIMO_MEDIDA
+
 private enum class DialogoBienestar { FECHA, HORA, OTRA_HORA, BORRAR }
 
 private fun LocalDateTime.minutoDelDia() = hour * 60 + minute
@@ -411,7 +415,7 @@ internal fun FormularioMedicion(
     var notas by rememberSaveable { mutableStateOf(medicion?.notas.orEmpty()) }
     var dialogo by remember { mutableStateOf<DialogoBienestar?>(null) }
     val valores = Medida.entries.zip(textos).filter { it.second.isNotEmpty() }.associate { (m, texto) -> m to aCentavos(texto) }
-    val valido = valores.isNotEmpty() && valores.values.all { it in 1..MAXIMO_MEDIDA }
+    val valido = valores.isNotEmpty() && valores.all { (medida, valor) -> valor in medida.limites }
     PantallaFormulario(
         titulo = if (medicion == null) R.string.registrar_medidas else R.string.editar_medidas,
         valido = valido,
@@ -425,7 +429,9 @@ internal fun FormularioMedicion(
         Dato(R.string.fecha, dia.enEspanol()) { dialogo = DialogoBienestar.FECHA }
         Medida.entries.forEachIndexed { i, medida ->
             val valor = valores[medida]
-            CampoDecimal(textos[i], medida.nombre, medida.unidad, error = valor != null && valor !in 1..MAXIMO_MEDIDA) { nuevo ->
+            val error = valor != null && valor !in medida.limites
+            val ayuda = if (error && medida == Medida.ALTURA) stringResource(R.string.error_altura) else medida.unidad
+            CampoDecimal(textos[i], medida.nombre, ayuda, error) { nuevo ->
                 textos = textos.mapIndexed { n, texto -> if (n == i) nuevo else texto }
             }
         }

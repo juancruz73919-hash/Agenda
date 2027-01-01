@@ -48,6 +48,7 @@ import com.agenda.personal.HistorialGym
 import com.agenda.personal.Novedad
 import com.agenda.personal.Pedido
 import com.agenda.personal.Progreso
+import com.agenda.personal.PasosYSueno
 import com.agenda.personal.R
 import com.agenda.personal.ResumenesSemanales
 import com.agenda.personal.Ritmo
@@ -132,6 +133,7 @@ fun PantallaPrincipal(
     cuentas: AlmacenCuentas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
+    pasosYSueno: PasosYSueno,
     bloqueo: Bloqueo,
     apariencia: Apariencia,
     control: ControlTemporizador,
@@ -663,6 +665,7 @@ fun PantallaPrincipal(
                                 Protegido(bloqueo, R.string.bienestar, campana) {
                                     PantallaBienestar(
                                         almacen = bienestar,
+                                        automaticos = pasosYSueno,
                                         bloqueo = bloqueo,
                                         avisos = avisos,
                                         estadisticas = todas,

@@ -53,6 +53,7 @@ fun AlmacenBienestar.exportar(salida: OutputStream) {
             listOf("Día", "Valor (0 a 100)", "Ánimo", "Notas"),
             animos(desde, hasta).map { listOf(it.dia, it.valor, ajustes.escala[ajustes.escala.nivelDe(it.valor)], it.notas) },
         )
+        tabla("pasos", listOf("Día", "Pasos"), pasos(desde, hasta).map { (dia, pasos) -> listOf(dia, pasos) })
         tabla(
             "medidas",
             listOf("Día") + Medida.entries.map { "${it.name.lowercase()} (${it.unidad})" } + "Notas",

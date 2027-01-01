@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,8 +25,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.Estadisticas
+import com.agenda.personal.PasosYSueno
 import com.agenda.personal.Periodo
 import com.agenda.personal.R
 import com.agenda.personal.Rango
@@ -39,6 +45,7 @@ import com.agenda.personal.datos.UnidadAgua
 import com.agenda.personal.deEjercicio
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.enDecimal
+import com.agenda.personal.enMiles
 import com.agenda.personal.enTexto
 import com.agenda.personal.historiaDe
 import com.agenda.personal.mlPorDia
@@ -46,12 +53,14 @@ import com.agenda.personal.nivelDe
 import com.agenda.personal.promedio
 import com.agenda.personal.resumen
 import com.agenda.personal.resumenDeEjercicio
+import com.agenda.personal.resumenDePasos
 import com.agenda.personal.valorDe
 import java.io.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.delay
 
-enum class SeccionBienestar { PANEL, SUENO, AGUA, COMIDAS, EJERCICIO, ANIMO, MEDIDAS, RECORDATORIOS, AJUSTES }
+enum class SeccionBienestar { PANEL, PASOS, CONEXIONES, SUENO, AGUA, COMIDAS, EJERCICIO, ANIMO, MEDIDAS, RECORDATORIOS, AJUSTES }
 
 /** Qué parte del módulo se ve y de qué fechas. Sin [dia], las de hoy. */
 data class LugarBienestar(
@@ -64,6 +73,7 @@ data class LugarBienestar(
 @Composable
 internal fun PantallaBienestar(
     almacen: AlmacenBienestar,
+    automaticos: PasosYSueno,
     bloqueo: Bloqueo,
     avisos: ControlAvisos,
     estadisticas: Estadisticas,
@@ -80,6 +90,18 @@ internal fun PantallaBienestar(
     val volver = { alIr(lugar.copy(seccion = SeccionBienestar.PANEL)) }
     val rango = lugar.periodo.rango(lugar.periodo.inicio(dia), hoy)
     val ajustes = remember(almacen.version) { almacen.ajustes() }
+
+    // Con esto a la vista, los pasos suben solos.
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(ajustes.pasosEncendidos) {
+        if (!ajustes.pasosEncendidos) return@LaunchedEffect
+        ciclo.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                automaticos.sincronizar()
+                delay(60_000)
+            }
+        }
+    }
 
     enFormulario?.let { id ->
         FormularioDe(almacen, bloqueo, ajustes, lugar.seccion, id, rango, hoy) { enFormulario = null }
@@ -120,9 +142,17 @@ internal fun PantallaBienestar(
             }
             Nota(stringResource(R.string.no_es_diagnostico), Modifier.padding(4.dp))
         }
+        SeccionBienestar.PASOS -> SubPantalla(R.string.pasos, volver) {
+            selector()
+            val conectar = { alIr(lugar.copy(seccion = SeccionBienestar.CONEXIONES)) }
+            SeccionPasos(almacen, ajustes, rango, hoy, conectar, alCambiarMeta = crear)
+        }
+        SeccionBienestar.CONEXIONES -> SubPantalla(R.string.automaticos, volver) {
+            SeccionConexiones(automaticos, ajustes, bloqueo)
+        }
         SeccionBienestar.SUENO -> SubPantalla(R.string.sueno, volver, R.string.registrar_sueno, crear) {
             selector()
-            SeccionSueno(almacen, rango, abrir)
+            SeccionSueno(almacen, rango, { alIr(lugar.copy(seccion = SeccionBienestar.CONEXIONES)) }, abrir)
         }
         SeccionBienestar.AGUA -> SubPantalla(R.string.agua, volver, R.string.registrar_agua, crear) {
             selector()
@@ -164,6 +194,7 @@ private fun FormularioDe(
 ) {
     val dia = rango.hasta
     when (seccion) {
+        SeccionBienestar.PASOS -> FormularioMetaPasos(ajustes, { almacen.guardar(it); alCerrar() }, alCerrar)
         SeccionBienestar.SUENO -> FormularioSueno(
             sueno = remember(id) { almacen.suenos(rango.desde, rango.hasta).find { it.id == id } },
             diaInicial = dia,
@@ -222,6 +253,18 @@ private fun PanelDelDia(
     alIr: (SeccionBienestar) -> Unit,
 ) {
     val sinRegistro = stringResource(R.string.sin_registro)
+    val pasos = remember(almacen.version, dia) { almacen.pasos(dia, dia)[dia] }
+    Resumen(R.string.pasos, { alIr(SeccionBienestar.PASOS) }) {
+        if (pasos != null || (dia == hoy && ajustes.pasosEncendidos)) {
+            Text(avanceDePasos(pasos ?: 0, ajustes.objetivoPasos))
+            Barra(((pasos ?: 0).toFloat() / ajustes.objetivoPasos).coerceAtMost(1f), colorSaldo)
+        } else if (ajustes.pasosEncendidos) {
+            Text(sinRegistro)
+        } else {
+            Nota(stringResource(R.string.pasos_apagados))
+            Button(onClick = { alIr(SeccionBienestar.CONEXIONES) }) { Text(stringResource(R.string.contar_mis_pasos)) }
+        }
+    }
     val suenos = remember(almacen.version, dia) { almacen.suenos(dia, dia) }
     Resumen(R.string.sueno, { alIr(SeccionBienestar.SUENO) }) {
         val resumen = suenos.resumen()
@@ -306,6 +349,15 @@ private fun PanelDelPeriodo(
     val ahora = remember(almacen.version, estadisticas, rango) { Habitos(almacen, ajustes, estadisticas, rango) }
     val antes = remember(almacen.version, estadisticas, rango) { Habitos(almacen, ajustes, estadisticas, anterior) }
     val sinRegistro = stringResource(R.string.sin_registro)
+    Resumen(R.string.pasos, { alIr(SeccionBienestar.PASOS) }) {
+        val pasos = ahora.pasos
+        if (pasos.dias == 0) {
+            Text(sinRegistro)
+        } else {
+            Text(stringResource(R.string.en_promedio, stringResource(R.string.pasos_al_dia, enMiles(pasos.promedio.toLong()))))
+            Nota(stringResource(R.string.dias_con_meta_pasos, pasos.cumplidos, pasos.dias))
+        }
+    }
     Resumen(R.string.sueno, { alIr(SeccionBienestar.SUENO) }) {
         if (ahora.sueno.dias == 0) {
             Text(sinRegistro)
@@ -350,6 +402,7 @@ private fun PanelDelPeriodo(
         Tabla(
             listOf(R.string.dias_con, R.string.actual, R.string.periodo_anterior, R.string.diferencia).map { stringResource(it) },
             listOf(
+                filaDeNumero(R.string.meta_pasos, ahora.pasos.cumplidos, antes.pasos.cumplidos),
                 filaDeNumero(R.string.habito_sueno, ahora.sueno.dias, antes.sueno.dias),
                 filaDeNumero(R.string.habito_agua, ahora.agua.cumplidos, antes.agua.cumplidos),
                 filaDeNumero(R.string.habito_ejercicio, ahora.ejercicio.dias, antes.ejercicio.dias),
@@ -362,6 +415,7 @@ private fun PanelDelPeriodo(
 
 /** Lo que se registró en unas fechas. */
 private class Habitos(almacen: AlmacenBienestar, ajustes: AjustesBienestar, estadisticas: Estadisticas, rango: Rango) {
+    val pasos = almacen.pasos(rango.desde, rango.hasta).resumenDePasos(ajustes.objetivoPasos)
     val sueno = almacen.suenos(rango.desde, rango.hasta).resumen()
     val agua = almacen.agua(rango.desde, rango.hasta).resumen(ajustes.objetivoMl)
     val ejercicio = estadisticas.elementos(rango).deEjercicio().resumenDeEjercicio()
@@ -409,10 +463,12 @@ internal fun ResumenBienestar(almacen: AlmacenBienestar, bloqueo: Bloqueo, hoy: 
         Triple(almacen.agua(hoy, hoy).mlPorDia()[hoy], almacen.suenos(hoy, hoy).resumen(), almacen.ajustes())
     }
     val (ml, sueno, ajustes) = datos
-    if (bloqueo.activo || (ml == null && sueno.dias == 0)) {
+    val pasos = remember(almacen.version, hoy) { almacen.pasos(hoy, hoy)[hoy] }
+    if (bloqueo.activo || (pasos == null && ml == null && sueno.dias == 0)) {
         Nota(stringResource(R.string.bienestar_vacio))
         return
     }
+    if (pasos != null) Nota(avanceDePasos(pasos, ajustes.objetivoPasos))
     if (sueno.dias > 0) Nota("${stringResource(R.string.sueno)}: ${duracionCorta(sueno.promedioSegundos)}")
     if (ml != null) {
         val avance = stringResource(R.string.gastado_de, ajustes.enTexto(ml), ajustes.enTexto(ajustes.objetivoMl))

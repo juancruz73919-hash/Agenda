@@ -41,6 +41,7 @@ private val TipoRegistro.nombre: Int
         TipoRegistro.COMIDAS -> R.string.comidas
         TipoRegistro.ANIMO -> R.string.animo
         TipoRegistro.MEDIDAS -> R.string.peso_y_medidas
+        TipoRegistro.PASOS -> R.string.dias_con_pasos
     }
 
 private enum class EditandoAjuste { OBJETIVO, ESCALA }

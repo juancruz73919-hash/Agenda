@@ -5,6 +5,8 @@ composeBom = "2026.12.00"
 activityCompose = "1.13.1"
 lifecycle = "2.11.1"
 biometric = "1.4.0"
+healthConnect = "1.1.0"
+playServicesFitness = "21.3.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 
@@ -12,6 +14,8 @@ robolectric = "4.18.1"
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
+androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
+play-services-fitness = { module = "com.google.android.gms:play-services-fitness", version.ref = "playServicesFitness" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
