@@ -24,9 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -258,11 +256,7 @@ internal fun PantallaEntrenamientos(
             nombreCrear = R.string.nuevo_ejercicio,
             alCrear = { editar(EncimaGym.EJERCICIO) }.takeIf { seccion == SeccionGym.EJERCICIOS },
             debajoDelTitulo = {
-                SecondaryTabRow(selectedTabIndex = seccion.ordinal) {
-                    SeccionGym.entries.forEach {
-                        Tab(it == seccion, { seccion = it }, text = { Text(stringResource(it.nombre)) })
-                    }
-                }
+                Secciones(SeccionGym.entries.map { it.nombre }, seccion.ordinal) { seccion = SeccionGym.entries[it] }
             },
         ) {
             when (seccion) {
@@ -655,12 +649,7 @@ private fun ElegirEjercicio(
 @Composable
 private fun ListaEjercicios(ejercicios: List<Ejercicio>, historial: HistorialGym, alTocar: (Long) -> Unit) {
     ejercicios.groupBy { it.musculo }.toSortedMap().forEach { (musculo, suyos) ->
-        Text(
-            stringResource(musculo.nombre),
-            Modifier.padding(start = 4.dp, top = 8.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        TituloDeLista(stringResource(musculo.nombre))
         suyos.sortedBy { it.nombre.sinTildes().lowercase() }.forEach { ejercicio ->
             TarjetaTocable({ alTocar(ejercicio.id) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -737,12 +726,7 @@ private fun DetalleEjercicio(ejercicio: Ejercicio, historial: HistorialGym, alEd
                 }
             }
             Tarjeta { Progreso(ejercicio, veces) }
-            Text(
-                stringResource(R.string.historial_ejercicio),
-                Modifier.padding(start = 4.dp, top = 8.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            TituloDeLista(stringResource(R.string.historial_ejercicio))
             veces.reversed().forEach { vez ->
                 Tarjeta {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

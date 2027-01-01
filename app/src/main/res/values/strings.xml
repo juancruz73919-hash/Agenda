@@ -31,6 +31,7 @@
     <string name="calendario">Calendario</string>
     <string name="actividades">Actividades</string>
     <string name="para_hoy">Para hoy</string>
+    <string name="cumplidas_hoy">cumplidas hoy</string>
     <string name="otros_dias">Hoy no tocan</string>
     <string name="sin_actividades">Aquí van las actividades que haces ciertos días, sin hora fija, como correr o estudiar. Toca + para crear la primera.</string>
     <string name="nueva_actividad">Nueva actividad</string>

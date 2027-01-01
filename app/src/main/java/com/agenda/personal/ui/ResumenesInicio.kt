@@ -26,6 +26,8 @@ import com.agenda.personal.R
 import com.agenda.personal.ResumenDeHoy
 import com.agenda.personal.TipoElemento
 import com.agenda.personal.apartado
+import com.agenda.personal.conAbonos
+import com.agenda.personal.conAportes
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenEventos
@@ -34,8 +36,6 @@ import com.agenda.personal.datos.AlmacenRegistros
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.SentidoDeuda
-import com.agenda.personal.conAbonos
-import com.agenda.personal.conAportes
 import com.agenda.personal.delMes
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.formato
@@ -135,7 +135,7 @@ internal fun FilaDeInicio(nombre: String, detalle: String, color: ColorEvento) {
         Box(
             Modifier
                 .size(10.dp)
-                .background(color.borde, CircleShape),
+                .background(color.borde.visible, CircleShape),
         )
         Text(
             nombre,

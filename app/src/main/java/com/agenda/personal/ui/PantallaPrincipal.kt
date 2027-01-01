@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -31,9 +32,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.agenda.personal.AjustesInicio
 import com.agenda.personal.Aventura
 import com.agenda.personal.Buscador
@@ -371,13 +374,19 @@ fun PantallaPrincipal(
                                 enBusqueda = false
                             },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
-                            // Con cinco pestañas, "Actividades" no cabe al tamaño normal en un celular angosto.
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            // Con cinco pestañas, "Actividades" solo cabe en letra pequeña, que crece poco con la del celular.
                             label = {
                                 Text(
                                     stringResource(opcion.nombre),
                                     maxLines = 1,
                                     softWrap = false,
                                     style = MaterialTheme.typography.labelSmall,
+                                    fontSize = with(LocalDensity.current) { (11.dp * fontScale.coerceAtMost(1.1f)).toSp() },
                                 )
                             },
                         )

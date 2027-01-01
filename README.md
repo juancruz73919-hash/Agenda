@@ -2,7 +2,7 @@
 
 Agenda de uso personal para Android, hecha con Kotlin y Jetpack Compose.
 
-Abre en **Inicio**, con una tarjeta por módulo y lo más importante de cada uno. El lápiz lo personaliza:
+Abre en **Inicio**, con la fecha, el módulo destacado en un bloque de color y los demás de a dos por fila, cada uno con lo más importante. El lápiz lo personaliza:
 
 - Arrastra un módulo para cambiar su lugar.
 - La estrella destaca uno: sale arriba de todos y más grande. Al principio es la cuenta regresiva, con los días en grande y las que siguen.
@@ -151,6 +151,15 @@ Usa el mismo temporizador (`ControlTemporizador.kt`): cada bloque de trabajo es 
 - El descanso no se guarda en ninguna parte. Se puede saltar, o terminar ahí el modo enfoque, desde la barra de abajo.
 - Si pasan dos horas sin empezar el siguiente bloque, se cierra solo.
 - Sus alarmas son del tipo "despertador", con su icono en la barra de estado. Con el celular en reposo, Android puede retrasar las otras hasta nueve minutos, más de lo que dura un descanso.
+
+## Diseño
+
+`Piezas.kt` tiene lo que comparten las pantallas, para que una nueva se vea igual sin escribir estilos:
+
+- `Secciones` son las pestañas de arriba, `BotonMas` el de crear, `TituloDeLista` el nombre de un grupo y `formaTarjeta` la esquina de las tarjetas.
+- `SobreColor` pinta un bloque de color intenso y pasa a blanco lo de adentro. Se usa para una sola cosa por pantalla: la más importante.
+- `Modulo.color` dice la familia: azul es el tiempo, verde el dinero, rojo el cuerpo y las actividades, lavanda el estudio y amarillo el juego.
+- Los títulos y las cifras van en Bricolage Grotesque y el resto en Onest. Sus licencias están en `assets/licencias`.
 
 ## Paletas de colores
 

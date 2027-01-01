@@ -1,6 +1,7 @@
 package com.agenda.personal.ui
 
 import android.database.SQLException
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,20 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -43,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.EstadoDeuda
@@ -392,21 +391,13 @@ private fun Marco(
                         }
                     },
                 )
-                SecondaryScrollableTabRow(selectedTabIndex = seccion.ordinal, edgePadding = 0.dp) {
-                    SeccionFinanzas.entries.forEach {
-                        Tab(
-                            selected = it == seccion,
-                            onClick = { alElegirSeccion(it) },
-                            text = { Text(stringResource(it.nombre)) },
-                        )
-                    }
+                Secciones(SeccionFinanzas.entries.map { it.nombre }, seccion.ordinal) {
+                    alElegirSeccion(SeccionFinanzas.entries[it])
                 }
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = alCrear) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(seccion.crear))
-            }
+            BotonMas(seccion.crear, alCrear)
         },
     ) { margenes -> Box(Modifier.padding(margenes)) { contenido() } }
 }
@@ -447,20 +438,22 @@ private fun Resumen(
             .padding(PaddingValues(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 88.dp)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Tarjeta {
-            Saldos(movimientos.saldo(), apartado, moneda)
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Cantidad(R.string.total_ingresos, moneda.formato(total.ingresos), Modifier.weight(1f))
-                Cantidad(R.string.total_gastos, moneda.formato(total.gastos), Modifier.weight(1f))
-            }
-            // Sin esto, los ingresos menos los gastos no darían el saldo.
-            val prestado = movimientos.deDeudas()
-            if (prestado != 0L) {
-                Cantidad(
-                    R.string.prestamos,
-                    (if (prestado > 0) "+" else "") + moneda.formato(prestado),
-                    Modifier.padding(top = 8.dp),
-                )
+        SobreColor(MaterialTheme.colorScheme.primaryContainer) {
+            Tarjeta {
+                Saldos(movimientos.saldo(), apartado, moneda)
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Cantidad(R.string.total_ingresos, moneda.formato(total.ingresos), Modifier.weight(1f))
+                    Cantidad(R.string.total_gastos, moneda.formato(total.gastos), Modifier.weight(1f))
+                }
+                // Sin esto, los ingresos menos los gastos no darían el saldo.
+                val prestado = movimientos.deDeudas()
+                if (prestado != 0L) {
+                    Cantidad(
+                        R.string.prestamos,
+                        (if (prestado > 0) "+" else "") + moneda.formato(prestado),
+                        Modifier.padding(top = 8.dp),
+                    )
+                }
             }
         }
         if (deudas.any { it.pendiente }) {
@@ -471,23 +464,23 @@ private fun Resumen(
             }
         }
         Tarjeta {
-            Text(hoy.mesCorto(), style = MaterialTheme.typography.titleMedium)
+            Text(hoy.mesCorto(), style = MaterialTheme.typography.titleLarge)
+            BarraPartida(
+                delMes.ingresos, delMes.gastos, colorIngreso, colorGasto,
+                Modifier.padding(top = 12.dp, bottom = 4.dp),
+            )
             TotalesDelMes(delMes, moneda)
         }
-        Row(
-            Modifier.padding(start = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.recientes),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TituloDeLista(stringResource(R.string.recientes), Modifier.weight(1f), PaddingValues(start = 4.dp))
             TextButton(onClick = alVerTodos) { Text(stringResource(R.string.ver_todos)) }
         }
-        Column {
-            movimientos.take(RECIENTES).forEach { FilaMovimiento(it, moneda, conDia = true) { alAbrir(it.id) } }
+        Surface(shape = formaTarjeta, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                movimientos.take(RECIENTES).forEach {
+                    FilaMovimiento(it, moneda, conDia = true, margen = 16.dp) { alAbrir(it.id) }
+                }
+            }
         }
     }
 }
@@ -496,7 +489,7 @@ private fun Resumen(
 internal fun Tarjeta(contenido: @Composable () -> Unit) {
     Surface(
         Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.padding(16.dp)) { contenido() }
@@ -545,6 +538,7 @@ internal fun FilaMovimiento(
     movimiento: Movimiento,
     moneda: Moneda,
     conDia: Boolean = false,
+    margen: Dp = 4.dp,
     alTocar: () -> Unit,
 ) {
     val esIngreso = movimiento.tipo == TipoMovimiento.INGRESO
@@ -552,16 +546,24 @@ internal fun FilaMovimiento(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = alTocar)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(horizontal = margen, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            painterResource(if (esIngreso) R.drawable.ic_ingreso else R.drawable.ic_gasto),
-            stringResource(if (esIngreso) R.string.ingreso else R.string.gasto),
-            Modifier.size(22.dp),
-            tint = if (esIngreso) colorIngreso else colorGasto,
-        )
+        val color = if (esIngreso) colorIngreso else colorGasto
+        Box(
+            Modifier
+                .size(38.dp)
+                .background(color.copy(alpha = 0.18f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(if (esIngreso) R.drawable.ic_ingreso else R.drawable.ic_gasto),
+                stringResource(if (esIngreso) R.string.ingreso else R.string.gasto),
+                Modifier.size(20.dp),
+                tint = color,
+            )
+        }
         Column(Modifier.weight(1f)) {
             Text(movimiento.concepto, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val cuando = if (conDia) {
@@ -578,7 +580,10 @@ internal fun FilaMovimiento(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text((if (esIngreso) "+" else "") + moneda.formato(movimiento.efecto))
+        Text(
+            (if (esIngreso) "+" else "") + moneda.formato(movimiento.efecto),
+            style = MaterialTheme.typography.titleMedium,
+        )
     }
 }
 

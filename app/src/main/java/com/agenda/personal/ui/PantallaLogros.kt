@@ -88,12 +88,7 @@ internal fun PantallaLogros(
             R.string.vencidos to vencidos,
         ).forEach { (titulo, suyos) ->
             if (suyos.isNotEmpty()) {
-                Text(
-                    stringResource(titulo),
-                    Modifier.padding(start = 4.dp, top = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TituloDeLista(stringResource(titulo))
             }
             suyos.forEach { estado ->
                 TarjetaTocable({ enFormulario = estado.logro.id }) {

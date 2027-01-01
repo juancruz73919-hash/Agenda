@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -27,11 +26,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -161,15 +158,7 @@ fun PantallaAvisos(
         },
     ) { margenes ->
         Column(Modifier.padding(margenes)) {
-            PrimaryTabRow(selectedTabIndex = seccion.ordinal) {
-                Seccion.entries.forEach {
-                    Tab(
-                        selected = it == seccion,
-                        onClick = { seccion = it },
-                        text = { Text(stringResource(it.nombre)) },
-                    )
-                }
-            }
+            Secciones(Seccion.entries.map { it.nombre }, seccion.ordinal) { seccion = Seccion.entries[it] }
             if (ajustes.actuales.activas) AvisoDeBloqueo()
             when (seccion) {
                 Seccion.HISTORIAL -> {
@@ -225,7 +214,7 @@ private fun AvisoDeBloqueo() {
     if (!bloqueadas) return
     Surface(
         Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Row(
@@ -494,12 +483,7 @@ private fun Alarmas(
 
 @Composable
 private fun TituloDeSeccion(texto: Int) {
-    Text(
-        stringResource(texto),
-        Modifier.padding(start = 4.dp, top = 8.dp),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    TituloDeLista(stringResource(texto))
 }
 
 @Composable
@@ -516,7 +500,7 @@ private fun FilaAlarma(
     val descripcion = stringResource(R.string.alarma_de, nombre)
     Surface(
         onClick = alTocar,
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(

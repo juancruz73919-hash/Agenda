@@ -16,11 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -180,9 +178,7 @@ private fun Lista(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = alCrear) {
-                Icon(painterResource(R.drawable.ic_mas), stringResource(R.string.nueva_actividad))
-            }
+            BotonMas(R.string.nueva_actividad, alCrear)
         },
     ) { margenes ->
         if (resumenes.isEmpty()) {
@@ -216,8 +212,32 @@ private fun Lista(
                     alAbrir = { alAbrir(it.actividad.id) },
                 )
             }
+            if (paraHoy.isNotEmpty()) {
+                item(key = "avance") { AvanceDeHoy(paraHoy.count { it.hecha }, paraHoy.size) }
+            }
             seccion(R.string.para_hoy, paraHoy, tarjeta)
             seccion(R.string.otros_dias, otras, tarjeta)
+        }
+    }
+}
+
+/** Cuánto se lleva cumplido de lo que toca hoy. */
+@Composable
+private fun AvanceDeHoy(hechas: Int, total: Int) {
+    SobreColor(MaterialTheme.colorScheme.primaryContainer) {
+        Tarjeta {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Aro(hechas.toFloat() / total, 72.dp) {
+                    Text("${hechas * 100 / total} %", style = MaterialTheme.typography.titleSmall)
+                }
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text(
+                        stringResource(R.string.cumplidos_de, hechas, total),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Nota(stringResource(R.string.cumplidas_hoy))
+                }
+            }
         }
     }
 }
@@ -229,12 +249,7 @@ private fun LazyListScope.seccion(
 ) {
     if (resumenes.isEmpty()) return
     item(key = "titulo-$titulo") {
-        Text(
-            stringResource(titulo),
-            Modifier.padding(start = 4.dp, top = 8.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        TituloDeLista(stringResource(titulo))
     }
     items(resumenes, key = { it.actividad.id }) { tarjeta(it) }
 }
@@ -249,14 +264,14 @@ private fun Tarjeta(
 ) {
     val actividad = resumen.actividad
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = formaTarjeta,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(formaTarjeta)
             .clickable(onClick = alAbrir),
     ) {
-        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Casilla(actividad, resumen.hecha, alAlternar)
             Column(
                 Modifier
@@ -296,11 +311,10 @@ private fun Tarjeta(
             }
             // La que está en marcha se maneja desde la barra de abajo.
             if (!enMarcha) {
-                IconButton(onClick = alIniciar) {
+                FilledTonalIconButton(onClick = alIniciar, Modifier.padding(end = 6.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_iniciar),
                         stringResource(R.string.iniciar_actividad, actividad.nombre),
-                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
