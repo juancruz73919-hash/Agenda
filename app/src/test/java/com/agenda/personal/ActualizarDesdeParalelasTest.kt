@@ -1,7 +1,10 @@
 package com.agenda.personal
 
 import android.content.Context
+import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.AlmacenCuentas
+import com.agenda.personal.datos.AlmacenEntrenamientos
+import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenListas
@@ -9,9 +12,13 @@ import com.agenda.personal.datos.AlmacenRutinas
 import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Cuenta
 import com.agenda.personal.datos.Deuda
+import com.agenda.personal.datos.Ejercicio
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.Ficha
 import com.agenda.personal.datos.Lista
+import com.agenda.personal.datos.Mazo
 import com.agenda.personal.datos.MetaAhorro
+import com.agenda.personal.datos.Musculo
 import com.agenda.personal.datos.Rutina
 import com.agenda.personal.datos.SIN_FECHA
 import com.agenda.personal.datos.SentidoDeuda
@@ -98,4 +105,33 @@ class ActualizarDesdeParalelasTest {
 
     @Test
     fun desdeListas() = actualizar(14, deCuentas + deRutinas + deAhorro, listOf(0, 0, 0, 0, 1))
+
+    /** Lo mismo con las de prueba 0.31.0 (entrenamientos, base 18) y 0.32.0 (tarjetas de estudio, base 19). */
+    private fun actualizarGymOEstudio(version: Int, faltan: List<String>) {
+        fun AlmacenEstudio.llenar() = guardar(listOf(Ficha(mazoId = guardar(Mazo(nombre = "Física")), pregunta = "a", respuesta = "b")))
+        fun gym(base: BaseDatos) = AlmacenEntrenamientos(base, AlmacenActividades(base))
+        val press = Ejercicio(nombre = "Press de prueba", musculo = Musculo.PECHO)
+        val conEstudio = "fichas" !in faltan
+        BaseDatos(contexto).use { base ->
+            AlmacenEstudio(base).llenar()
+            gym(base).guardar(press)
+            faltan.forEach { base.writableDatabase.execSQL("DROP TABLE $it") }
+            base.writableDatabase.version = version
+        }
+        BaseDatos(contexto).use { base ->
+            assertEquals(if (conEstudio) 1 else 0, AlmacenEstudio(base).fichas().size)
+            assertEquals(if (conEstudio) 0 else 1, gym(base).ejercicios().count { it.nombre == press.nombre })
+            AlmacenEstudio(base).llenar()
+            gym(base).guardar(press)
+            assertEquals(if (conEstudio) 2 else 1, AlmacenEstudio(base).fichas().size)
+            assertEquals(if (conEstudio) 1 else 2, gym(base).ejercicios().count { it.nombre == press.nombre })
+        }
+    }
+
+    @Test
+    fun desdeEntrenamientos() = actualizarGymOEstudio(18, listOf("fichas", "mazos"))
+
+    @Test
+    fun desdeTarjetasDeEstudio() =
+        actualizarGymOEstudio(19, listOf("series", "entrenamiento_ejercicio", "entrenamientos", "ejercicios"))
 }

@@ -32,6 +32,7 @@ import com.agenda.personal.EstadoMateria
 import com.agenda.personal.EstadoMazo
 import com.agenda.personal.R
 import com.agenda.personal.Repaso
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenUniversidad
@@ -106,6 +107,16 @@ internal fun PantallaEstudio(
     var eligiendoNota by rememberSaveable { mutableStateOf(false) }
     var notaElegida by rememberSaveable { mutableStateOf<Long?>(null) }
     var repasoGuardado by rememberSaveable { mutableStateOf<Repaso?>(null) }
+
+    AlLlegar(TipoHallazgo.MAZO, TipoHallazgo.FICHA) { pedido ->
+        val esFicha = pedido.tipo == TipoHallazgo.FICHA
+        mazoAbierto = if (esFicha) fichas[pedido.id]?.mazoId else pedido.id
+        fichaEnFormulario = pedido.id.takeIf { esFicha }
+        mazoEnFormulario = null
+        repasoGuardado = null
+        notaElegida = null
+        eligiendoNota = false
+    }
 
     val abierto = todos.find { it.mazo.id == mazoAbierto }
     val repaso = repasoGuardado?.soloCon(fichas.keys)

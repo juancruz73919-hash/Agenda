@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.HistorialGym
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.Vez
 import com.agenda.personal.aCantidad
 import com.agenda.personal.aCentavos
@@ -134,6 +135,12 @@ internal fun PantallaEntrenamientos(
     fun editar(que: EncimaGym, id: Long = 0) {
         editado = id
         encima = que
+    }
+
+    AlLlegar(TipoHallazgo.EJERCICIO, TipoHallazgo.ENTRENAMIENTO) { pedido ->
+        cerrarEncima()
+        abierto = pedido.id.takeIf { pedido.tipo == TipoHallazgo.ENTRENAMIENTO }
+        ejercicioAbierto = pedido.id.takeIf { pedido.tipo == TipoHallazgo.EJERCICIO }
     }
 
     val entrenamiento = entrenamientos.find { it.id == abierto }

@@ -85,6 +85,7 @@ import com.agenda.personal.LineaDelDia
 import com.agenda.personal.R
 import com.agenda.personal.ResumenPlan
 import com.agenda.personal.TipoElemento
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.corregir
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenActividades
@@ -166,6 +167,16 @@ fun PantallaDia(
 
     fun mostrar(nuevo: LocalDate) {
         diaElegido = nuevo.takeIf { it != hoy }
+    }
+
+    AlLlegar(TipoHallazgo.REGISTRO) { pedido ->
+        val fecha = pedido.dia ?: return@AlLlegar
+        evento = null
+        borrador = null
+        mostrar(fecha)
+        detalle = registros.entre(fecha, fecha).find { it.id == pedido.id }?.let { registro ->
+            fecha to (registro.eventoId?.let { Clave(TipoElemento.EVENTO, it) } ?: Clave(TipoElemento.LIBRE, registro.id))
+        }
     }
 
     evento?.let {

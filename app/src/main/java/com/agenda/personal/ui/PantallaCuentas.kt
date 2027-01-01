@@ -43,6 +43,7 @@ import com.agenda.personal.ControlAvisos
 import com.agenda.personal.Cuentas
 import com.agenda.personal.EstadoCuenta
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.cuando
 import com.agenda.personal.cuantoFalta
 import com.agenda.personal.datos.AlmacenCuentas
@@ -175,6 +176,8 @@ internal fun PantallaCuentas(
     var eligiendo by rememberSaveable { mutableStateOf(false) }
     var evento by rememberSaveable { mutableStateOf<Evento?>(null) }
     val formularios = rememberSaveableStateHolder()
+
+    AlLlegar(TipoHallazgo.CUENTA) { enFormulario = it.id }
 
     evento?.let {
         EditorEvento(it, eventos, avisos, anticipacionInicial, pedirPermiso, alCambiar = { nuevo -> evento = nuevo })

@@ -8,6 +8,12 @@ Abre en **Inicio**, con una tarjeta por módulo y lo más importante de cada uno
 - La estrella destaca uno: sale arriba de todos y más grande. Al principio es la cuenta regresiva, con los días en grande y las que siguen.
 - El ojo oculta los que no uses. No se borra nada: quedan al final, en **Ver módulos ocultos**.
 
+Arriba está **Buscar en toda la agenda**: encuentra eventos, actividades, proyectos, gastos, notas, tarjetas de estudio, ejercicios, listas y todo lo demás desde un solo lugar.
+
+- No importan las tildes, las mayúsculas ni el orden de las palabras. También busca por el valor de un gasto.
+- Toca un resultado para abrirlo en su módulo.
+- Con el bloqueo con huella, tus finanzas, notas, tarjetas de estudio y datos de bienestar no salen hasta que desbloquees ahí mismo.
+
 La pestaña **Calendario** muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.

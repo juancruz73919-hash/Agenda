@@ -60,6 +60,7 @@ import com.agenda.personal.MONEDAS_DIA_CUMPLIDO
 import com.agenda.personal.MONEDAS_LOGRO
 import com.agenda.personal.Nivel
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.VIDA_MAXIMA
 import com.agenda.personal.VIDA_POR_CUMPLIR
 import com.agenda.personal.datos.Actividad
@@ -101,6 +102,19 @@ internal fun PantallaPersonaje(
     fun editar(que: EnEdicion, cual: Long = 0) {
         id = cual
         editando = que
+    }
+    AlLlegar(TipoHallazgo.HABILIDAD, TipoHallazgo.ATRIBUTO, TipoHallazgo.PREMIO) {
+        when (it.tipo) {
+            TipoHallazgo.ATRIBUTO -> editar(EnEdicion.ATRIBUTO, it.id)
+            TipoHallazgo.PREMIO -> {
+                seccion = SeccionPersonaje.TIENDA
+                editar(EnEdicion.PREMIO, it.id)
+            }
+            else -> {
+                seccion = SeccionPersonaje.HABILIDADES
+                editar(EnEdicion.HABILIDAD, it.id)
+            }
+        }
     }
     val cerrarFormulario = { editando = null }
     val habilidades = aventura.habilidades.map { it.habilidad }

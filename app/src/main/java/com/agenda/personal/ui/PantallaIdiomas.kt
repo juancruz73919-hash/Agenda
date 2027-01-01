@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.aprendida
 import com.agenda.personal.datos.AlmacenIdiomas
 import com.agenda.personal.datos.ColorEvento
@@ -104,6 +105,18 @@ internal fun PantallaIdiomas(almacen: AlmacenIdiomas, alCerrar: () -> Unit) {
     }
     val temas = remember(almacen.version) { almacen.temas(idioma) }
     val tema = temas.find { it.id == temaAbierto }
+
+    AlLlegar(TipoHallazgo.TARJETA, TipoHallazgo.TEMA) { pedido ->
+        if (pedido.tipo == TipoHallazgo.TEMA) {
+            seccion = SeccionIdiomas.TEMAS
+            temaAbierto = pedido.id
+        } else {
+            // Queda sola y volteada, con su significado.
+            seccion = SeccionIdiomas.TARJETAS
+            busqueda = tarjetas.find { it.id == pedido.id }?.palabra.orEmpty()
+            volteadas = volteadas + pedido.id
+        }
+    }
 
     tarjetaEnFormulario?.let { id ->
         FormularioTarjeta(
