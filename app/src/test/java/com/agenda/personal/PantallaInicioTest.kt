@@ -195,7 +195,7 @@ class PantallaInicioTest {
         }
         pantalla.waitForIdle()
         val orden = app.ajustesInicio.orden.modulos
-        assertTrue("$orden", orden.indexOf(Modulo.CALENDARIO) in 3..4)
+        assertTrue("$orden", orden.indexOf(Modulo.CALENDARIO) in 4..5)
         assertEquals(Modulo.CUENTAS, orden.first())
     }
 

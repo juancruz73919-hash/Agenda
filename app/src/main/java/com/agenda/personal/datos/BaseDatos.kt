@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_AGENDA = "agenda.db"
-internal const val VERSION_AGENDA = 16
+internal const val VERSION_AGENDA = 17
 
 /** La base de datos de la app, guardada solo en el celular. En [archivo] puede ir la ruta de una copia. */
 class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
@@ -23,6 +23,7 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         crearConocimiento(db)
         crearIdiomas(db)
         agregarPalabras(db, MAS_PALABRAS)
+        crearRpg(db)
     }
 
     /** Cada versión solo añade lo suyo, para no perder lo que la persona ya guardó. */
@@ -35,6 +36,7 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         if (anterior < 10) crearConocimiento(db)
         if (anterior < 15) crearIdiomas(db)
         if (anterior < 16) agregarPalabras(db, MAS_PALABRAS)
+        if (anterior < 17) crearRpg(db)
     }
 
     /**
@@ -50,6 +52,91 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         crearRutinas(db)
         crearAhorroYDeudas(db)
         crearListas(db)
+    }
+
+    /**
+     * El personaje, sus habilidades y la tienda. Los niveles, las monedas ganadas y la vida se calculan.
+     * Los atributos iniciales entran una sola vez, así que se pueden borrar.
+     */
+    private fun crearRpg(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE personaje (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                nombre TEXT NOT NULL,
+                avatar TEXT NOT NULL,
+                sonido INTEGER NOT NULL,
+                vida_desde INTEGER,
+                dano INTEGER NOT NULL CHECK (dano > 0)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE habilidades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                icono TEXT NOT NULL,
+                color TEXT NOT NULL,
+                costo INTEGER NOT NULL CHECK (costo > 0),
+                aumento INTEGER NOT NULL CHECK (aumento >= 0)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE rangos (
+                habilidad_id INTEGER NOT NULL REFERENCES habilidades(id) ON DELETE CASCADE,
+                nivel INTEGER NOT NULL CHECK (nivel > 0),
+                nombre TEXT NOT NULL,
+                PRIMARY KEY (habilidad_id, nivel)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE TABLE atributos (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, icono TEXT NOT NULL)",
+        )
+        // Borrar un lado borra solo la relación.
+        for ((tabla, columna, otra) in listOf(
+            Triple("habilidad_actividad", "actividad_id", "actividades"),
+            Triple("habilidad_atributo", "atributo_id", "atributos"),
+        )) {
+            db.execSQL(
+                """
+                CREATE TABLE $tabla (
+                    habilidad_id INTEGER NOT NULL REFERENCES habilidades(id) ON DELETE CASCADE,
+                    $columna INTEGER NOT NULL REFERENCES $otra(id) ON DELETE CASCADE,
+                    PRIMARY KEY (habilidad_id, $columna)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL("CREATE INDEX ${tabla}_otra ON $tabla ($columna)")
+        }
+        db.execSQL(
+            """
+            CREATE TABLE premios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                icono TEXT NOT NULL,
+                precio INTEGER NOT NULL CHECK (precio > 0)
+            )
+            """.trimIndent(),
+        )
+        // Copia el nombre y el precio del premio: cambiarlo o borrarlo no reescribe lo ya canjeado.
+        db.execSQL(
+            """
+            CREATE TABLE compras (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL,
+                icono TEXT NOT NULL,
+                precio INTEGER NOT NULL CHECK (precio > 0),
+                dia INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        listOf("Fuerza" to "💪", "Inteligencia" to "🧠", "Disciplina" to "🛡️").forEach { (nombre, icono) ->
+            db.execSQL("INSERT INTO atributos (nombre, icono) VALUES (?, ?)", arrayOf(nombre, icono))
+        }
     }
 
     /** Las tarjetas y los temas de cada idioma. Las palabras iniciales entran una sola vez, así que se pueden borrar. */

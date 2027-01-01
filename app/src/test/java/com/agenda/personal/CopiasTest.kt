@@ -227,7 +227,7 @@ class CopiasTest {
         proceso.evento("Yoga")
         val palabras = AlmacenIdiomas(proceso.agenda).tarjetas(Idioma.INGLES).size
         val copia = guardar()
-        for (version in listOf(2, 6, 10, 14, 15)) {
+        for (version in listOf(2, 6, 10, 14, 15, 16)) {
             val vieja = copia.conAgenda { it.volverALaVersion(version) }
             preparar(vieja) // Si falla, dice por qué.
             restaurar(vieja)
