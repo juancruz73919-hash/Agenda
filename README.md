@@ -8,6 +8,12 @@ Abre en **Inicio**, con una tarjeta por módulo y lo más importante de cada uno
 - La estrella destaca uno: sale arriba de todos y más grande. Al principio es la cuenta regresiva, con los días en grande y las que siguen.
 - El ojo oculta los que no uses. No se borra nada: quedan al final, en **Ver módulos ocultos**.
 
+Arriba está **Buscar en toda la agenda**: encuentra eventos, actividades, proyectos, gastos, notas, tarjetas de estudio, ejercicios, listas y todo lo demás desde un solo lugar.
+
+- No importan las tildes, las mayúsculas ni el orden de las palabras. También busca por el valor de un gasto.
+- Toca un resultado para abrirlo en su módulo.
+- Con el bloqueo con huella, tus finanzas, notas, tarjetas de estudio y datos de bienestar no salen hasta que desbloquees ahí mismo.
+
 La pestaña **Calendario** muestra la semana en una cuadrícula oscura, con las horas a la izquierda y un bloque de color por evento. También se puede ver por día o de a tres días.
 
 - Toca un hueco o el botón **+** para crear un evento, y un evento para editarlo o borrarlo.
@@ -48,6 +54,10 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
   - **Habilidades** son las tuyas, como Gym o Programar. Eliges su ícono y su color, qué actividades les dan experiencia, cuánto cuesta cada nivel y cómo se llaman sus rangos.
   - **Tienda** es para premios reales que tú defines, como ver una película. Se pagan con las monedas que ganas al cumplir.
   - La **vida** es opcional y está apagada al principio. Se enciende con el lápiz de la ficha, donde también se apaga el sonido.
+- **Entrenamientos:** tus series, pesos y récords del gimnasio.
+  - **Empezar entrenamiento** abre uno en blanco, y debajo puedes repetir uno anterior con los mismos ejercicios. Cada ejercicio muestra lo que hiciste la última vez y propone el mismo peso. **Anotar uno que ya hice** es para los de otro día.
+  - Al terminarlo eliges para qué actividad cuenta, como Gym. Le suma el tiempo, las series y los récords, y con eso sube tu habilidad.
+  - **Ejercicios** trae 15 y puedes crear los tuyos, en kilos o en libras. Toca uno para ver sus récords, su gráfica y su historial.
 - **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
 - **Proyectos:** divide algo grande en tareas, y cada tarea en subtareas con su botón **+**. La barra muestra cuántos pasos llevas. Las fechas límite son opcionales y aparecen ese día en Mi día; lo atrasado sigue saliendo cada día hasta que lo hagas.
 - **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
@@ -57,6 +67,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
+- **Tarjetas de estudio:** preguntas y respuestas en mazos, para repasar antes de un parcial. **Crear tarjetas desde una nota** saca las preguntas de lo que ya escribiste, y eliges cuáles guardar; también se puede desde la propia nota. Si el mazo es de una materia, el repaso se ajusta a la fecha de sus parciales.
 - **Idiomas:** por ahora, inglés. Tiene tres partes:
   - **Tarjetas** trae las 1000 palabras más usadas. Toca una para ver su significado, y el lápiz para corregirla o borrarla. El botón **+** agrega las tuyas.
   - **Temas** guarda los que estudies, como el pasado progresivo, con su descripción, sus reglas y dos ejemplos.
@@ -65,7 +76,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Misiones de la semana:** retos que se repiten de domingo a sábado, como ejercicio 3 días, y dan experiencia extra.
 - **Logros y metas:** los creas tú, con fecha límite o sin ella. Se miden por días, horas, racha o nivel, o anotando a mano lo que la app no ve, como libros leídos.
 - **Paleta de colores:** seis paletas oscuras para toda la app y los widgets.
-- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas, Salud y bienestar y la copia de seguridad.
+- **Bloqueo con huella:** opcional y apagado al principio. Protege Finanzas, tus notas, tus tarjetas de estudio, Salud y bienestar y la copia de seguridad.
 - **Copia de seguridad:** guarda todo en un archivo cifrado con tu contraseña, y lo restaura en este celular o en otro.
 
 La **campana** reúne el historial de notificaciones, todas las alarmas y los ajustes.
@@ -206,6 +217,26 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 
 `Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
 
+## Cómo funcionan las tarjetas de estudio
+
+`FichasDeNota.kt` saca las preguntas del texto de la nota, sin inventar nada ni usar internet:
+
+| En la nota | Tarjeta |
+| --- | --- |
+| `¿Qué es un ion? Un átomo con carga.` | La pregunta y lo que le sigue, en la misma línea o debajo |
+| `Mitosis: división de una célula` o `Mitosis - división…` | El término y su definición |
+| `Fases:` y debajo una lista | El término y la lista entera |
+| `La **mitocondria** da energía a la célula` | La frase con un hueco en lugar de la negrita |
+| `## Causas` y debajo un texto | El título y su contenido, si de ahí no salió nada más preciso |
+
+`Estudio.kt` decide cuáles tocan cada día:
+
+- **La sabía** aleja el siguiente repaso: 1 día, 3, 8, 20, 50, hasta 180. **Me costó** repite el mismo plazo. **No la sabía** la vuelve a mostrar en ese repaso y empieza de nuevo.
+- Tres días antes de un parcial con fecha y sin nota vuelven a salir todas las del mazo. Las entregas no cuentan. Nada de esto se guarda, así que mover el parcial en el calendario cambia el repaso.
+- Repasar antes de tiempo no aleja más una tarjeta.
+- Cada tanda tiene hasta 20, primero las más atrasadas.
+- Cambiar o borrar la nota no cambia sus tarjetas.
+
 ## Cómo se corrige la práctica de idiomas
 
 `Idiomas.kt` compara lo que escribes con la tarjeta.
@@ -287,6 +318,8 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 | Cada minuto registrado en una actividad | 1 |
 | Un día cumplido | 20 |
 | Ese día, si tocaba | 1 más por cada día de racha, hasta 10 |
+| Cada serie de un entrenamiento | 2 |
+| Cada ejercicio con récord | 15 |
 | Misión de días | 10 por cada día que pide |
 | Misión de minutos | 1 por cada 5 minutos que pide |
 
@@ -294,6 +327,15 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 - Cambiar o quitar una misión vale desde esta semana. Las semanas anteriores conservan su premio.
 - Lo hecho después de la fecha límite de un logro no cuenta.
 - Borrar una actividad borra también su experiencia, sus misiones y sus logros.
+
+## Cómo se calculan los entrenamientos
+
+`Entrenamientos.kt` saca los récords y la experiencia de las series guardadas, así que corregir o borrar una los recalcula.
+
+- Es récord levantar más peso que nunca o mejorar tu máximo estimado para una repetición, que sale de la fórmula de Epley con hasta 12 repeticiones. Sin peso, cuentan las repeticiones o el tiempo. La primera vez de un ejercicio no es récord.
+- Además de la experiencia de su tiempo, cada serie da 2 puntos y cada ejercicio con récord, 15. Uno en curso no suma nada hasta terminarlo.
+- El tiempo se guarda como una sesión de la actividad. Si ese rato ya estaba anotado, o lo mide el temporizador, no se suma otra vez.
+- El peso se guarda en gramos: cambiar un ejercicio de kilos a libras solo cambia cómo se ve.
 
 ## Cómo se calcula el personaje
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.EstadoLogro
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenLogros
 import com.agenda.personal.datos.Avance
@@ -40,6 +41,8 @@ internal fun PantallaLogros(
 ) {
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es uno nuevo.
     var porAnotar by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    AlLlegar(TipoHallazgo.LOGRO) { enFormulario = it.id }
 
     val formulario = enFormulario
     if (formulario != null) {

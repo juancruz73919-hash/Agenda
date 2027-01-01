@@ -21,8 +21,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.AlmacenConocimiento
+import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.Proyecto
 import com.agenda.personal.datos.TipoVinculo
@@ -48,6 +50,7 @@ internal fun ConNotas(
     proyectos: List<Proyecto>,
     lugar: Long?,
     campana: @Composable () -> Unit,
+    estudio: AlmacenEstudio,
     contenido: @Composable (AbrirNotas) -> Unit,
 ) {
     // Las notas por las que se ha pasado; la última es la que se ve.
@@ -68,6 +71,12 @@ internal fun ConNotas(
         lugarAlAbrir = lugar
         coleccionInicial = coleccionId
         enFormulario = 0
+    }
+
+    AlLlegar(TipoHallazgo.NOTA) {
+        cerrarTodo()
+        lugarAlAbrir = lugar
+        camino = listOf(it.id)
     }
 
     // Una nota pudo borrarse desde otra pestaña.
@@ -128,6 +137,7 @@ internal fun ConNotas(
             )
             abierta != null -> DetalleNota(
                 almacen = almacen,
+                estudio = estudio,
                 notaId = abierta,
                 actividades = actividades,
                 proyectos = proyectos,

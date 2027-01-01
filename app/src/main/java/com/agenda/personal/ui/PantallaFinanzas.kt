@@ -48,6 +48,7 @@ import com.agenda.personal.ControlAvisos
 import com.agenda.personal.EstadoDeuda
 import com.agenda.personal.Moneda
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.Totales
 import com.agenda.personal.apartado
 import com.agenda.personal.conAbonos
@@ -151,6 +152,33 @@ internal fun PantallaFinanzas(
     fun abrir(id: Long) {
         val deudaId = movimientos.find { it.id == id }?.deudaId
         if (deudaId == null) enFormulario = id else irA(LugarFinanzas.Deuda(deudaId))
+    }
+
+    AlLlegar(TipoHallazgo.MOVIMIENTO, TipoHallazgo.PAGO_FIJO, TipoHallazgo.META, TipoHallazgo.DEUDA) { pedido ->
+        lugares = emptyList()
+        pagando = null
+        enPago = null
+        enLimite = null
+        enFormulario = null
+        enCategorias = false
+        when (pedido.tipo) {
+            TipoHallazgo.PAGO_FIJO -> {
+                seccion = SeccionFinanzas.PLAN
+                enPago = pedido.id
+            }
+            TipoHallazgo.META -> {
+                seccion = SeccionFinanzas.AHORRO
+                irA(LugarFinanzas.Meta(pedido.id))
+            }
+            TipoHallazgo.DEUDA -> {
+                seccion = SeccionFinanzas.DEUDAS
+                irA(LugarFinanzas.Deuda(pedido.id))
+            }
+            else -> {
+                seccion = SeccionFinanzas.HISTORIAL
+                abrir(pedido.id)
+            }
+        }
     }
 
     val estados = rememberSaveableStateHolder()

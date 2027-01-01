@@ -12,6 +12,8 @@ import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
 import com.agenda.personal.datos.AlmacenEnfoque
+import com.agenda.personal.datos.AlmacenEntrenamientos
+import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenIdiomas
@@ -40,15 +42,38 @@ class AgendaApp : Application() {
     val registros by lazy { AlmacenRegistros(base) }
     val finanzas by lazy { AlmacenFinanzas(base, getSharedPreferences("finanzas", MODE_PRIVATE)) }
     val logros by lazy { AlmacenLogros(base) }
+    val entrenamientos by lazy { AlmacenEntrenamientos(base, actividades) }
     val rpg by lazy { AlmacenRpg(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
+    val estudio by lazy { AlmacenEstudio(base) }
     val rutinas by lazy { AlmacenRutinas(base, eventos) }
     val idiomas by lazy { AlmacenIdiomas(base) }
     val listas by lazy { AlmacenListas(base) }
     val cuentas by lazy { AlmacenCuentas(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bienestar by lazy { AlmacenBienestar(baseBienestar, Adjuntos(this, "comidas")) }
+    val buscador by lazy {
+        Buscador(
+            recursos = resources,
+            eventos = eventos,
+            registros = registros,
+            actividades = actividades,
+            finanzas = finanzas,
+            cuentas = cuentas,
+            proyectos = proyectos,
+            rutinas = rutinas,
+            listas = listas,
+            conocimiento = conocimiento,
+            bienestar = bienestar,
+            universidad = universidad,
+            idiomas = idiomas,
+            logros = logros,
+            rpg = rpg,
+            entrenamientos = entrenamientos,
+            estudio = estudio,
+        )
+    }
     val bloqueo by lazy { Bloqueo(this) }
     val apariencia by lazy { Apariencia(this) }
     val historial by lazy { AlmacenAvisos(base) }
@@ -113,6 +138,7 @@ class AgendaApp : Application() {
             logros = logros.logros(),
             avances = logros.avances(),
             proyectos = proyectos.proyectos().conTareas(proyectos.tareas()),
+            extras = HistorialGym(entrenamientos.entrenamientos(), entrenamientos.ejercicios()).experiencia(),
         ).de(domingo)
     }
 

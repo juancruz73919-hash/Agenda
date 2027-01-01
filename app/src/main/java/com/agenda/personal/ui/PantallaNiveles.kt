@@ -11,6 +11,8 @@ import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.XP_DIA_CUMPLIDO
 import com.agenda.personal.XP_RACHA_MAXIMA
+import com.agenda.personal.XP_RECORD
+import com.agenda.personal.XP_SERIE
 import com.agenda.personal.datos.Actividad
 
 /** El nivel general y el de cada actividad, de la más avanzada a la que menos. */
@@ -41,7 +43,7 @@ internal fun PantallaNiveles(
         Tarjeta {
             Text(stringResource(R.string.como_se_gana), style = MaterialTheme.typography.titleSmall)
             Nota(
-                stringResource(R.string.reglas_xp, XP_DIA_CUMPLIDO, XP_RACHA_MAXIMA),
+                stringResource(R.string.reglas_xp, XP_DIA_CUMPLIDO, XP_RACHA_MAXIMA, XP_SERIE, XP_RECORD),
                 Modifier.padding(top = 8.dp),
             )
         }

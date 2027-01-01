@@ -55,6 +55,8 @@ class ResumenesSemanales(
     private val logros: List<Logro>,
     private val avances: Map<Long, List<Avance>>,
     private val proyectos: List<EstadoProyecto>,
+    /** La experiencia de los entrenamientos, como en [Progreso]. */
+    private val extras: Map<Long, Map<LocalDate, Long>> = emptyMap(),
 ) {
     private val hoy = estadisticas.hoy
 
@@ -102,6 +104,7 @@ class ResumenesSemanales(
         logros = logros,
         avances = avances,
         hoy = hasta,
+        extras = extras,
     )
 
     private fun rachas(hasta: LocalDate): List<RachaDeSemana> {

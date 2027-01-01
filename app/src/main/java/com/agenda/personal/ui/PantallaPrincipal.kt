@@ -36,14 +36,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.agenda.personal.AjustesInicio
 import com.agenda.personal.Aventura
+import com.agenda.personal.Buscador
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Copias
+import com.agenda.personal.HistorialGym
 import com.agenda.personal.Novedad
+import com.agenda.personal.Pedido
 import com.agenda.personal.Progreso
 import com.agenda.personal.R
 import com.agenda.personal.ResumenesSemanales
 import com.agenda.personal.Ritmo
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.ascensosDesde
 import com.agenda.personal.conTareas
 import com.agenda.personal.datos.Actividad
@@ -53,6 +57,8 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
+import com.agenda.personal.datos.AlmacenEntrenamientos
+import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
 import com.agenda.personal.datos.AlmacenIdiomas
@@ -96,6 +102,12 @@ data class Destino(
     val resumenSemanal: Boolean = false,
 )
 
+/** Lo que la búsqueda abre sin ayuda de la pantalla a la que llega. */
+private val abiertosAqui = setOf(
+    TipoHallazgo.MODULO, TipoHallazgo.ACTIVIDAD, TipoHallazgo.PROYECTO,
+    TipoHallazgo.SUENO, TipoHallazgo.COMIDA, TipoHallazgo.ANIMO, TipoHallazgo.MEDICION,
+)
+
 /** Las pestañas y, debajo de cualquiera de ellas, el temporizador que esté en marcha. */
 @Composable
 fun PantallaPrincipal(
@@ -104,9 +116,11 @@ fun PantallaPrincipal(
     registros: AlmacenRegistros,
     finanzas: AlmacenFinanzas,
     logros: AlmacenLogros,
+    entrenamientos: AlmacenEntrenamientos,
     rpg: AlmacenRpg,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    estudio: AlmacenEstudio,
     rutinas: AlmacenRutinas,
     listas: AlmacenListas,
     idiomas: AlmacenIdiomas,
@@ -121,16 +135,21 @@ fun PantallaPrincipal(
     ajustes: AjustesAvisos,
     inicio: AjustesInicio,
     copias: Copias,
+    buscador: Buscador,
     destino: Destino?,
     alLlegar: () -> Unit,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.MAS) }
+    var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) } // El que está abierto en Inicio.
     var actividadAbierta by rememberSaveable { mutableStateOf<Long?>(null) }
     var proyectoAbierto by rememberSaveable { mutableStateOf<Long?>(null) }
     var lugarBienestar by rememberSaveable { mutableStateOf<LugarBienestar?>(null) } // Null es cerrado.
     var semanaAbierta by rememberSaveable { mutableStateOf<LocalDate?>(null) } // El domingo en que empieza. Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     var enCuentas by rememberSaveable { mutableStateOf(false) }
+    var enBusqueda by rememberSaveable { mutableStateOf(false) }
+    var buscado by rememberSaveable { mutableStateOf("") }
+    val llegada = LocalLlegada.current
     var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
     // Al tocar una notificación o un widget se abre la pestaña de la que habla.
     LaunchedEffect(destino) {
@@ -145,6 +164,7 @@ fun PantallaPrincipal(
             }
             enAvisos = false
             enCuentas = destino.cuentas
+            enBusqueda = false
             alLlegar()
         }
     }
@@ -155,13 +175,76 @@ fun PantallaPrincipal(
         enAvisos = false
         pestana = Pestana.MAS
     }
+
+    fun abrirModulo(cual: Modulo) {
+        when {
+            cual.pestana != null -> pestana = cual.pestana
+            cual == Modulo.AHORRO || cual == Modulo.DEUDAS -> {
+                seccionPedida = if (cual == Modulo.AHORRO) SeccionFinanzas.AHORRO else SeccionFinanzas.DEUDAS
+                pestana = Pestana.FINANZAS
+            }
+            cual == Modulo.CUENTAS -> enCuentas = true
+            cual == Modulo.BIENESTAR -> abrirBienestar(LugarBienestar())
+            else -> {
+                proyectoAbierto = null
+                lugarBienestar = null
+                semanaAbierta = LocalDate.now().inicioDeSemana().minusWeeks(1).takeIf { cual == Modulo.SEMANA }
+                modulo = cual
+                pestana = Pestana.MAS
+            }
+        }
+    }
+
+    /** Abre lo que se tocó en la búsqueda. Lo que no se abre desde aquí lo recibe su pantalla con [AlLlegar]. */
+    fun abrirHallazgo(pedido: Pedido) {
+        enBusqueda = false
+        fun enBienestar(seccion: SeccionBienestar) = abrirBienestar(LugarBienestar(seccion, pedido.dia))
+        when (pedido.tipo) {
+            TipoHallazgo.MODULO -> abrirModulo(Modulo.entries[pedido.id.toInt()])
+            TipoHallazgo.ACTIVIDAD -> {
+                actividadAbierta = pedido.id
+                pestana = Pestana.ACTIVIDADES
+            }
+            TipoHallazgo.PROYECTO -> {
+                abrirModulo(Modulo.PROYECTOS)
+                proyectoAbierto = pedido.id
+            }
+            TipoHallazgo.SUENO -> enBienestar(SeccionBienestar.SUENO)
+            TipoHallazgo.COMIDA -> enBienestar(SeccionBienestar.COMIDAS)
+            TipoHallazgo.ANIMO -> enBienestar(SeccionBienestar.ANIMO)
+            TipoHallazgo.MEDICION -> enBienestar(SeccionBienestar.MEDIDAS)
+            TipoHallazgo.EVENTO -> abrirModulo(Modulo.CALENDARIO)
+            TipoHallazgo.REGISTRO -> abrirModulo(Modulo.MI_DIA)
+            TipoHallazgo.MOVIMIENTO, TipoHallazgo.PAGO_FIJO, TipoHallazgo.META, TipoHallazgo.DEUDA ->
+                abrirModulo(Modulo.FINANZAS)
+            TipoHallazgo.CUENTA -> abrirModulo(Modulo.CUENTAS)
+            TipoHallazgo.RUTINA -> abrirModulo(Modulo.RUTINAS)
+            TipoHallazgo.LISTA -> abrirModulo(Modulo.LISTAS)
+            TipoHallazgo.NOTA -> abrirModulo(Modulo.CONOCIMIENTO)
+            TipoHallazgo.MATERIA -> abrirModulo(Modulo.UNIVERSIDAD)
+            TipoHallazgo.TARJETA, TipoHallazgo.TEMA -> abrirModulo(Modulo.IDIOMAS)
+            TipoHallazgo.LOGRO -> abrirModulo(Modulo.LOGROS)
+            TipoHallazgo.HABILIDAD, TipoHallazgo.ATRIBUTO, TipoHallazgo.PREMIO -> abrirModulo(Modulo.PERSONAJE)
+            TipoHallazgo.EJERCICIO, TipoHallazgo.ENTRENAMIENTO -> abrirModulo(Modulo.ENTRENAMIENTOS)
+            TipoHallazgo.MAZO, TipoHallazgo.FICHA -> abrirModulo(Modulo.ESTUDIO)
+        }
+        llegada.pedido = pedido.takeIf { it.tipo !in abiertosAqui }
+    }
+
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
     val susCuentas = recordarCuentas(cuentas, hoy)
     val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
-    val progreso = remember(almacen.version, logros.version, hoy) {
-        Progreso(actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy)
+    // También cambia con las actividades: de ellas salen las horas de cada entrenamiento.
+    val susEjercicios = remember(entrenamientos.version) { entrenamientos.ejercicios() }
+    val susEntrenamientos = remember(entrenamientos.version, almacen.version) { entrenamientos.entrenamientos() }
+    val historialGym = remember(susEntrenamientos, susEjercicios) { HistorialGym(susEntrenamientos, susEjercicios) }
+    val progreso = remember(almacen.version, logros.version, historialGym, hoy) {
+        Progreso(
+            actividades, almacen.registros(), logros.misiones(), logros.logros(), logros.avances(), hoy,
+            historialGym.experiencia(),
+        )
     }
     val aventura = remember(progreso, rpg.version) {
         Aventura(progreso, rpg.personaje(), rpg.habilidades(), rpg.atributos(), rpg.compras())
@@ -280,11 +363,12 @@ fun PantallaPrincipal(
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
                         NavigationBarItem(
-                            selected = opcion == pestana && !enAvisos && !enCuentas,
+                            selected = opcion == pestana && !enAvisos && !enCuentas && !enBusqueda,
                             onClick = {
                                 pestana = opcion
                                 enAvisos = false
                                 enCuentas = false
+                                enBusqueda = false
                             },
                             icon = { Icon(painterResource(opcion.icono), contentDescription = null) },
                             // Con cinco pestañas, "Actividades" no cabe al tamaño normal en un celular angosto.
@@ -337,10 +421,22 @@ fun PantallaPrincipal(
                 )
                 return@Box
             }
+            if (enBusqueda) {
+                PantallaBusqueda(
+                    buscador = buscador,
+                    bloqueo = bloqueo,
+                    hoy = hoy,
+                    buscado = buscado,
+                    alBuscar = { buscado = it },
+                    alAbrir = ::abrirHallazgo,
+                    alCerrar = { enBusqueda = false },
+                )
+                return@Box
+            }
             val campana = @Composable { Campana(historial) { enAvisos = true } }
             // Las notas se abren encima de la pestaña, y al cerrarlas se vuelve a donde se estaba.
             val conNotas = @Composable { lugar: Long?, contenido: @Composable (AbrirNotas) -> Unit ->
-                ConNotas(conocimiento, bloqueo, actividades, susProyectos.map { it.proyecto }, lugar, campana, contenido)
+                ConNotas(conocimiento, bloqueo, actividades, susProyectos.map { it.proyecto }, lugar, campana, estudio, contenido)
             }
             val ajustesBienestar = remember(bienestar.version) { bienestar.ajustes() }
             estados.SaveableStateProvider(pestana) {
@@ -424,7 +520,7 @@ fun PantallaPrincipal(
                             )
                         }
                         val semanas = remember(
-                            todas, almacen.version, logros.version, susProyectos, ajustesBienestar,
+                            todas, almacen.version, logros.version, susProyectos, ajustesBienestar, historialGym,
                         ) {
                             ResumenesSemanales(
                                 estadisticas = todas.mostrando(
@@ -437,11 +533,22 @@ fun PantallaPrincipal(
                                 logros = logros.logros(),
                                 avances = logros.avances(),
                                 proyectos = susProyectos,
+                                extras = historialGym.experiencia(),
                             )
                         }
                         val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
+                        // Las tarjetas salen de las notas, así que se protegen igual.
+                        val pantallaEstudio = @Composable { materiaId: Long?, alCerrar: () -> Unit ->
+                            BackHandler(onBack = alCerrar) // Para cuando está bloqueada.
+                            Protegido(bloqueo, R.string.estudio, campana) {
+                                PantallaEstudio(estudio, universidad, conocimiento, materiaId, hoy, notas.abrir, alCerrar)
+                            }
+                        }
                         PantallaInicio(
                             ajustes = inicio,
+                            modulo = modulo,
+                            alAbrirModulo = { modulo = it },
+                            alBuscar = { enBusqueda = true },
                             alIrA = { pestana = it },
                             resumenCalendario = { ResumenCalendario(eventos) },
                             resumenMiDia = { ResumenMiDia(elementos, deHoy, susProyectos.entregas(hoy, hoy), it) },
@@ -465,6 +572,18 @@ fun PantallaPrincipal(
                             actividades = actividades,
                             aventura = aventura,
                             personaje = { alCerrar -> PantallaPersonaje(rpg, aventura, actividades, hoy, alCerrar) },
+                            entrenamientos = { alCerrar ->
+                                PantallaEntrenamientos(
+                                    almacen = entrenamientos,
+                                    entrenamientos = susEntrenamientos,
+                                    ejercicios = susEjercicios,
+                                    historial = historialGym,
+                                    actividades = actividades,
+                                    habilidades = aventura.habilidades.map { it.habilidad },
+                                    alCerrar = alCerrar,
+                                )
+                            },
+                            resumenEntrenamientos = { ResumenEntrenamientos(susEntrenamientos, hoy) },
                             estadisticas = generales,
                             hoy = hoy,
                             alAbrirActividad = {
@@ -472,8 +591,18 @@ fun PantallaPrincipal(
                                 pestana = Pestana.ACTIVIDADES
                             },
                             universidad = { alCerrar ->
-                                PantallaUniversidad(universidad, avisos, hoy, ::pedirPermiso, alCerrar)
+                                PantallaUniversidad(
+                                    almacen = universidad,
+                                    avisos = avisos,
+                                    hoy = hoy,
+                                    pedirPermiso = ::pedirPermiso,
+                                    alCerrar = alCerrar,
+                                    resumenEstudio = { ResumenEstudio(estudio, universidad, hoy, it) },
+                                    estudio = { materiaId, alVolver -> pantallaEstudio(materiaId, alVolver) },
+                                )
                             },
+                            estudio = { alCerrar -> pantallaEstudio(null, alCerrar) },
+                            resumenEstudio = { ResumenEstudio(estudio, universidad, hoy) },
                             resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
                             rutinas = { alCerrar ->
                                 PantallaRutinas(

@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -72,6 +73,7 @@ enum class Modulo(
     CALENDARIO(R.string.calendario, R.drawable.ic_calendario, Pestana.CALENDARIO),
     MI_DIA(R.string.mi_dia, R.drawable.ic_linea_tiempo, Pestana.MI_DIA),
     ACTIVIDADES(R.string.actividades, R.drawable.ic_actividades, Pestana.ACTIVIDADES),
+    ENTRENAMIENTOS(R.string.entrenamientos, R.drawable.ic_entrenamiento),
     FINANZAS(R.string.finanzas, R.drawable.ic_finanzas, Pestana.FINANZAS, protegido = true),
     AHORRO(R.string.metas_de_ahorro, R.drawable.ic_ahorro, protegido = true),
     DEUDAS(R.string.deudas_y_prestamos, R.drawable.ic_deuda, protegido = true),
@@ -83,6 +85,7 @@ enum class Modulo(
     SEMANA(R.string.resumen_semanal, R.drawable.ic_semana),
     ESTADISTICAS(R.string.estadisticas, R.drawable.ic_estadisticas),
     UNIVERSIDAD(R.string.universidad, R.drawable.ic_universidad),
+    ESTUDIO(R.string.estudio, R.drawable.ic_estudio, protegido = true),
     IDIOMAS(R.string.idiomas, R.drawable.ic_idioma),
     NIVELES(R.string.niveles, R.drawable.ic_nivel),
     MISIONES(R.string.misiones, R.drawable.ic_mision),
@@ -100,6 +103,9 @@ enum class Modulo(
 @Composable
 fun PantallaInicio(
     ajustes: AjustesInicio,
+    modulo: Modulo?,
+    alAbrirModulo: (Modulo?) -> Unit,
+    alBuscar: () -> Unit,
     alIrA: (Pestana) -> Unit,
     resumenCalendario: @Composable () -> Unit,
     resumenMiDia: @Composable (destacado: Boolean) -> Unit,
@@ -120,11 +126,15 @@ fun PantallaInicio(
     actividades: List<Actividad>,
     aventura: Aventura,
     personaje: @Composable (alCerrar: () -> Unit) -> Unit,
+    entrenamientos: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenEntrenamientos: @Composable () -> Unit,
     estadisticas: Estadisticas,
     hoy: LocalDate,
     alAbrirActividad: (Long) -> Unit,
     universidad: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenUniversidad: @Composable () -> Unit,
+    estudio: @Composable (alCerrar: () -> Unit) -> Unit,
+    resumenEstudio: @Composable () -> Unit,
     rutinas: @Composable (alCerrar: () -> Unit) -> Unit,
     resumenRutinas: @Composable () -> Unit,
     listas: @Composable (alCerrar: () -> Unit) -> Unit,
@@ -147,11 +157,10 @@ fun PantallaInicio(
     campana: @Composable () -> Unit,
 ) {
     val progreso = aventura.progreso
-    var modulo by rememberSaveable { mutableStateOf<Modulo?>(null) }
     var personalizando by rememberSaveable { mutableStateOf(false) }
     var verOcultos by rememberSaveable { mutableStateOf(false) }
     val desplazamiento = rememberScrollState() // Aquí, para volver de un módulo a la misma altura.
-    val volver = { modulo = null }
+    val volver = { alAbrirModulo(null) }
     // También se llega a un proyecto o al bienestar desde Mi día, y a la semana desde su aviso, sin pasar por esta pantalla.
     val actual = when {
         proyectoAbierto != null -> Modulo.PROYECTOS
@@ -170,13 +179,14 @@ fun PantallaInicio(
             abierto = proyectoAbierto,
             hoy = hoy,
             alAbrir = {
-                modulo = Modulo.PROYECTOS
+                alAbrirModulo(Modulo.PROYECTOS)
                 alAbrirProyecto(it)
             },
             notas = notasDeProyecto,
             alCerrar = volver,
         )
         Modulo.PERSONAJE -> personaje(volver)
+        Modulo.ENTRENAMIENTOS -> entrenamientos(volver)
         Modulo.RUTINAS -> rutinas(volver)
         Modulo.LISTAS -> listas(volver)
         Modulo.IDIOMAS -> idiomas(volver)
@@ -194,6 +204,7 @@ fun PantallaInicio(
         Modulo.MISIONES -> PantallaMisiones(almacen, actividades, progreso.misiones, hoy, volver)
         Modulo.LOGROS -> PantallaLogros(almacen, actividades, progreso.logros, hoy, volver)
         Modulo.UNIVERSIDAD -> universidad(volver)
+        Modulo.ESTUDIO -> estudio(volver)
         Modulo.COLORES -> PantallaColores(apariencia, volver)
         Modulo.BLOQUEO -> PantallaBloqueo(bloqueo, volver)
         Modulo.COPIA -> copia(volver)
@@ -226,7 +237,7 @@ fun PantallaInicio(
                             cual == Modulo.CUENTAS -> alAbrirCuentas()
                             cual == Modulo.BIENESTAR -> alAbrirBienestar(true)
                             cual == Modulo.SEMANA -> alAbrirSemana(true)
-                            else -> modulo = cual
+                            else -> alAbrirModulo(cual)
                         }
                     },
                 ) {
@@ -240,6 +251,7 @@ fun PantallaInicio(
                         Modulo.CALENDARIO -> resumenCalendario()
                         Modulo.MI_DIA -> resumenMiDia(destacado)
                         Modulo.ACTIVIDADES -> resumenActividades()
+                        Modulo.ENTRENAMIENTOS -> resumenEntrenamientos()
                         Modulo.FINANZAS -> resumenFinanzas()
                         Modulo.AHORRO -> resumenAhorro()
                         Modulo.DEUDAS -> resumenDeudas()
@@ -252,6 +264,7 @@ fun PantallaInicio(
                         Modulo.SEMANA -> resumenSemana()
                         Modulo.ESTADISTICAS -> ResumenEstadisticas(estadisticas, hoy)
                         Modulo.UNIVERSIDAD -> resumenUniversidad()
+                        Modulo.ESTUDIO -> resumenEstudio()
                         Modulo.NIVELES -> AvanceNivel(
                             "${stringResource(R.string.nivel_general)}: ${progreso.general.numero}",
                             progreso.general,
@@ -275,6 +288,7 @@ fun PantallaInicio(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                BotonBuscar(alBuscar)
                 orden.destacado?.let { tarjeta(it, true) }
                 orden.visibles.forEach { tarjeta(it, false) }
                 val ocultos = orden.modulos.filter { it in orden.ocultos }
@@ -291,6 +305,27 @@ fun PantallaInicio(
                     if (verOcultos) ocultos.forEach { tarjeta(it, false) }
                 }
             }
+        }
+    }
+}
+
+/** Parece el campo de la búsqueda, que se abre al tocarlo. */
+@Composable
+private fun BotonBuscar(alTocar: () -> Unit) {
+    Surface(
+        onClick = alTocar,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_buscar), contentDescription = null)
+            Text(stringResource(R.string.buscar_en_todo))
         }
     }
 }

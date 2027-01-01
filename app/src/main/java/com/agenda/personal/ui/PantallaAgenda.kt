@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.agenda.personal.ControlAvisos
 import com.agenda.personal.R
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Rutina
@@ -74,6 +75,13 @@ fun PantallaAgenda(
     var dia by rememberSaveable { mutableStateOf(hoy) }
     var vista by rememberSaveable { mutableStateOf(Vista.SEMANA) }
     var borrador by rememberSaveable { mutableStateOf<Evento?>(null) }
+
+    AlLlegar(TipoHallazgo.EVENTO) { pedido ->
+        almacen.conId(pedido.id)?.let {
+            dia = it.fecha
+            borrador = it
+        }
+    }
 
     // Mueve la línea de la hora actual y, si se estaba viendo hoy, pasa al día nuevo a medianoche.
     fun actualizarHora() {
