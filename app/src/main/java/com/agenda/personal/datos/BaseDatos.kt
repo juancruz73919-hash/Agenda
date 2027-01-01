@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_AGENDA = "agenda.db"
-internal const val VERSION_AGENDA = 19
+internal const val VERSION_AGENDA = 20
 
 /** La base de datos de la app, guardada solo en el celular. En [archivo] puede ir la ruta de una copia. */
 class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
@@ -54,6 +54,7 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
         crearListas(db)
         crearEntrenamientos(db)
         crearEstudio(db)
+        crearCuentasDinero(db)
     }
 
     /**
@@ -362,6 +363,46 @@ class BaseDatos(contexto: Context, archivo: String = BASE_AGENDA) :
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS movimientos_deuda_deuda ON movimientos_deuda (deuda_id)")
+    }
+
+    /**
+     * Las cuentas donde está el dinero, si la persona lo separa. Van aparte de los movimientos: borrar una
+     * cuenta los deja sin cuenta y el saldo total no cambia.
+     */
+    private fun crearCuentasDinero(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cuentas_dinero (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                nombre TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS movimientos_cuenta (
+                movimiento_id INTEGER PRIMARY KEY NOT NULL REFERENCES movimientos(id) ON DELETE CASCADE,
+                cuenta_id INTEGER NOT NULL REFERENCES cuentas_dinero(id) ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS movimientos_cuenta_cuenta ON movimientos_cuenta (cuenta_id)")
+        // Sin cuenta es null, que aquí también se compara.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS traslados (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                operacion TEXT NOT NULL UNIQUE,
+                desde_id INTEGER REFERENCES cuentas_dinero(id) ON DELETE SET NULL,
+                hacia_id INTEGER REFERENCES cuentas_dinero(id) ON DELETE SET NULL,
+                centavos INTEGER NOT NULL CHECK (centavos > 0),
+                fecha INTEGER NOT NULL,
+                CHECK (desde_id IS NOT hacia_id)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS traslados_desde ON traslados (desde_id)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS traslados_hacia ON traslados (hacia_id)")
     }
 
     /** Los límites por categoría y los pagos fijos. Lo gastado se calcula del historial. */

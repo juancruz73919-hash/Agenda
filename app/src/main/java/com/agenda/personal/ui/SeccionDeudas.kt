@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -29,6 +30,7 @@ import com.agenda.personal.R
 import com.agenda.personal.aCantidad
 import com.agenda.personal.aCentavos
 import com.agenda.personal.datos.Alarma
+import com.agenda.personal.datos.CuentaDinero
 import com.agenda.personal.datos.Deuda
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.SentidoDeuda
@@ -49,7 +51,10 @@ internal fun SeccionDeudas(
     alIr: (LugarFinanzas) -> Unit,
 ) {
     if (deudas.isEmpty()) {
-        Vacio(stringResource(R.string.sin_deudas))
+        Column {
+            AbrirSimulador(alIr, Modifier.padding(start = 16.dp, top = 8.dp))
+            Vacio(stringResource(R.string.sin_deudas))
+        }
         return
     }
     val (pendientes, terminadas) = deudas.partition { it.pendiente }
@@ -70,6 +75,7 @@ internal fun SeccionDeudas(
                 }
             }
         }
+        AbrirSimulador(alIr, Modifier.padding(start = 4.dp))
         if (terminadas.isNotEmpty()) {
             Tarjeta {
                 Titulo(R.string.deudas_terminadas)
@@ -80,6 +86,13 @@ internal fun SeccionDeudas(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AbrirSimulador(alIr: (LugarFinanzas) -> Unit, modifier: Modifier) {
+    OutlinedButton(onClick = { alIr(LugarFinanzas.Simulador) }, modifier) {
+        Text(stringResource(R.string.simular_deuda))
     }
 }
 
@@ -215,6 +228,8 @@ internal fun DetalleDeuda(
 @Composable
 internal fun FormularioDeuda(
     estado: EstadoDeuda?,
+    cuentas: List<CuentaDinero>,
+    cuentaInicial: Long?,
     moneda: Moneda,
     hoy: LocalDate,
     alGuardar: (Deuda) -> Unit,
@@ -229,6 +244,9 @@ internal fun FormularioDeuda(
     var concepto by rememberSaveable { mutableStateOf(deuda?.concepto.orEmpty()) }
     var fecha by rememberSaveable { mutableStateOf(deuda?.fecha ?: hoy) }
     var enSaldo by rememberSaveable { mutableStateOf(deuda?.enSaldo ?: true) }
+    var cuentaId by rememberSaveable {
+        mutableStateOf(if (deuda?.enSaldo == true) deuda.cuentaId else cuentaInicial)
+    }
     var conVence by rememberSaveable { mutableStateOf(deuda == null || deuda.vence != null) }
     var vence by rememberSaveable { mutableStateOf(deuda?.vence ?: hoy.plusMonths(1)) }
     var avisa by rememberSaveable { mutableStateOf(deuda == null || deuda.alarma?.activa == true) }
@@ -252,6 +270,7 @@ internal fun FormularioDeuda(
                     centavos = centavos,
                     fecha = fecha,
                     enSaldo = enSaldo,
+                    cuentaId = cuentaId,
                     vence = vence.takeIf { conVence },
                     diasAntes = diasAntes,
                     // Sin fecha no hay de qué avisar.
@@ -279,6 +298,9 @@ internal fun FormularioDeuda(
         }
         Interruptor(if (meDeben) R.string.restar_del_saldo else R.string.sumar_al_saldo, enSaldo) { enSaldo = it }
         Ayuda(if (meDeben) R.string.ayuda_restar_del_saldo else R.string.ayuda_sumar_al_saldo)
+        if (enSaldo && cuentas.isNotEmpty()) {
+            ElegirCuenta(R.string.cuenta_de_dinero, cuentas, cuentaId) { cuentaId = it }
+        }
         Interruptor(R.string.tiene_fecha_pago, conVence) { conVence = it }
         if (conVence) {
             Dato(R.string.fecha_pago, vence.enEspanol()) { eligiendoVence = true }
@@ -311,13 +333,16 @@ internal fun FormularioDeuda(
 internal fun FormularioAbono(
     estado: EstadoDeuda,
     abono: Movimiento?,
+    cuentas: List<CuentaDinero>,
+    cuentaInicial: Long?,
     moneda: Moneda,
     hoy: LocalDate,
-    alGuardar: (operacion: String, centavos: Long, fecha: LocalDate) -> Unit,
+    alGuardar: (operacion: String, centavos: Long, fecha: LocalDate, cuentaId: Long?) -> Unit,
     alBorrar: () -> Unit,
     alCerrar: () -> Unit,
 ) {
     val operacion = rememberSaveable { abono?.operacion ?: UUID.randomUUID().toString() }
+    var cuentaId by rememberSaveable { mutableStateOf(if (abono == null) cuentaInicial else abono.cuentaId) }
     val maximo = estado.resta + (abono?.centavos ?: 0)
     var cantidad by rememberSaveable { mutableStateOf(aCantidad(abono?.centavos ?: maximo)) }
     var fecha by rememberSaveable { mutableStateOf(abono?.fecha ?: hoy) }
@@ -327,7 +352,7 @@ internal fun FormularioAbono(
     PantallaFormulario(
         titulo = if (abono == null) R.string.registrar_abono else R.string.editar_abono,
         valido = centavos in 1..maximo,
-        alGuardar = { alGuardar(operacion, centavos, fecha) },
+        alGuardar = { alGuardar(operacion, centavos, fecha, cuentaId) },
         alCerrar = alCerrar,
         alBorrar = alBorrar.takeIf { abono != null },
     ) {
@@ -338,6 +363,7 @@ internal fun FormularioAbono(
         } else {
             Nota(stringResource(R.string.quedarian, moneda.formato(maximo - centavos)))
         }
+        if (cuentas.isNotEmpty()) ElegirCuenta(R.string.cuenta_de_dinero, cuentas, cuentaId) { cuentaId = it }
         Dato(R.string.fecha, fecha.enEspanol()) { eligiendoFecha = true }
         Ayuda(if (meDeben) R.string.ayuda_te_paga else R.string.ayuda_le_pagas)
     }

@@ -41,6 +41,7 @@ import com.agenda.personal.Filtro
 import com.agenda.personal.Moneda
 import com.agenda.personal.R
 import com.agenda.personal.datos.Categoria
+import com.agenda.personal.datos.CuentaDinero
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.TipoMovimiento
 import com.agenda.personal.enEspanol
@@ -65,6 +66,7 @@ private enum class Periodo(val nombre: Int) {
 internal fun Historial(
     movimientos: List<Movimiento>,
     categorias: List<Categoria>,
+    cuentas: List<CuentaDinero>,
     moneda: Moneda,
     hoy: LocalDate,
     alAbrir: (Long) -> Unit,
@@ -72,6 +74,7 @@ internal fun Historial(
     var texto by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf<TipoMovimiento?>(null) }
     var categoriaId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var cuentaId by rememberSaveable { mutableStateOf<Long?>(null) }
     var periodo by rememberSaveable { mutableStateOf(Periodo.TODO) }
     var desdeElegido by rememberSaveable { mutableStateOf(hoy) }
     var hastaElegido by rememberSaveable { mutableStateOf(hoy) }
@@ -87,7 +90,8 @@ internal fun Historial(
     }
     // Una categoría borrada desde que se eligió deja de filtrar.
     val categoria = categorias.find { it.id == categoriaId }
-    val filtro = Filtro(texto, tipo, categoria?.id, desde, hasta)
+    val cuenta = cuentas.find { it.id == cuentaId }
+    val filtro = Filtro(texto, tipo, categoria?.id, cuenta?.id, desde, hasta)
     val encontrados = remember(movimientos, filtro) { movimientos.filtrar(filtro) }
 
     Column(Modifier.fillMaxSize()) {
@@ -122,6 +126,13 @@ internal fun Historial(
                 opciones = listOf(null to stringResource(R.string.todas_las_categorias)) +
                     categorias.filter { tipo == null || it.tipo == tipo }.map { it to it.nombre },
             ) { categoriaId = it?.id }
+            if (cuentas.isNotEmpty()) {
+                FiltroConMenu(
+                    texto = cuenta?.nombre ?: stringResource(R.string.todas_las_cuentas),
+                    activo = cuenta != null,
+                    opciones = listOf(null to stringResource(R.string.todas_las_cuentas)) + cuentas.map { it to it.nombre },
+                ) { cuentaId = it?.id }
+            }
             listOf(TipoMovimiento.INGRESO to R.string.ingresos, TipoMovimiento.GASTO to R.string.gastos)
                 .forEach { (opcion, nombre) ->
                     FilterChip(
@@ -147,12 +158,13 @@ internal fun Historial(
                         texto = ""
                         tipo = null
                         categoriaId = null
+                        cuentaId = null
                         periodo = Periodo.TODO
                     },
                 ) { Text(stringResource(R.string.quitar_filtros)) }
             }
         } else {
-            Lista(encontrados, moneda, alAbrir)
+            Lista(encontrados, cuentas, moneda, alAbrir)
         }
     }
 
@@ -166,7 +178,12 @@ internal fun Historial(
 }
 
 @Composable
-private fun Lista(movimientos: List<Movimiento>, moneda: Moneda, alAbrir: (Long) -> Unit) {
+private fun Lista(
+    movimientos: List<Movimiento>,
+    cuentas: List<CuentaDinero>,
+    moneda: Moneda,
+    alAbrir: (Long) -> Unit,
+) {
     val porDia = remember(movimientos) { movimientos.groupBy { it.fecha } }
     val neto = remember(movimientos) { movimientos.saldo() }
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp)) {
@@ -195,7 +212,7 @@ private fun Lista(movimientos: List<Movimiento>, moneda: Moneda, alAbrir: (Long)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
-            items(suyos, key = { it.id }) { FilaMovimiento(it, moneda) { alAbrir(it.id) } }
+            items(suyos, key = { it.id }) { FilaMovimiento(it, moneda, cuentas) { alAbrir(it.id) } }
         }
     }
 }
