@@ -39,14 +39,18 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agenda.personal.Bloque
+import com.agenda.personal.ClaseDelDia
 import com.agenda.personal.R
 import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.MINUTOS_DEL_DIA
+import com.agenda.personal.datos.MarcaClase
+import com.agenda.personal.datos.Tramo
 import com.agenda.personal.diaCorto
 import com.agenda.personal.horaCorta
 import com.agenda.personal.rangoCorto
@@ -71,17 +75,20 @@ internal val estiloBloque = TextStyle(
 
 internal fun altoDe(minutos: Int): Dp = ALTO_HORA * (minutos / 60f)
 
-/** Horas a la izquierda, días arriba y un bloque de color por evento. */
+/** Horas a la izquierda, días arriba y un bloque de color por evento o clase. */
 @Composable
 fun Calendario(
     dias: List<LocalDate>,
     eventos: List<Evento>,
+    clases: List<ClaseDelDia>,
     ahora: LocalDateTime,
     desplazamiento: ScrollState,
     alTocarHueco: (LocalDate, Int) -> Unit,
     alTocarEvento: (Evento) -> Unit,
+    alTocarClase: (ClaseDelDia) -> Unit,
 ) {
     val porDia = remember(eventos) { eventos.groupBy { it.fecha } }
+    val clasesPorDia = remember(clases) { clases.groupBy { it.fecha } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = ANCHO_HORAS, top = 4.dp, bottom = 6.dp)) {
             dias.forEach { CabeceraDia(it, esHoy = it == ahora.toLocalDate(), Modifier.weight(1f)) }
@@ -141,11 +148,12 @@ fun Calendario(
             ) {
                 dias.forEach { dia ->
                     ColumnaDia(
-                        eventos = porDia[dia].orEmpty().filterNot { it.todoElDia },
+                        tramos = porDia[dia].orEmpty().filterNot { it.todoElDia } + clasesPorDia[dia].orEmpty(),
                         minutoActual = (ahora.hour * 60 + ahora.minute)
                             .takeIf { dia == ahora.toLocalDate() },
                         alTocarHueco = { alTocarHueco(dia, it) },
                         alTocarEvento = alTocarEvento,
+                        alTocarClase = alTocarClase,
                         modifier = Modifier.weight(1f),
                         clave = dia,
                     )
@@ -209,14 +217,15 @@ internal fun Horas() {
 
 @Composable
 private fun ColumnaDia(
-    eventos: List<Evento>,
+    tramos: List<Tramo>,
     minutoActual: Int?,
     alTocarHueco: (Int) -> Unit,
     alTocarEvento: (Evento) -> Unit,
+    alTocarClase: (ClaseDelDia) -> Unit,
     modifier: Modifier,
     clave: LocalDate,
 ) {
-    val bloques = remember(eventos) { repartir(eventos) }
+    val bloques = remember(tramos) { repartir(tramos) }
     BoxWithConstraints(
         modifier
             .height(ALTO_HORA * 24)
@@ -230,15 +239,29 @@ private fun ColumnaDia(
         val ancho = maxWidth - 3.dp
         bloques.forEach { bloque ->
             val anchoBloque = ancho / bloque.columnas
-            BloqueEvento(
-                bloque = bloque,
-                ancho = anchoBloque,
-                alTocar = { alTocarEvento(bloque.tramo) },
-                modifier = Modifier
-                    .offset(x = 2.dp + anchoBloque * bloque.columna, y = altoDe(bloque.desde))
-                    .size(anchoBloque, altoDe(bloque.hasta - bloque.desde))
-                    .padding(end = 1.dp, bottom = 1.dp),
-            )
+            val modifierBloque = Modifier
+                .offset(x = 2.dp + anchoBloque * bloque.columna, y = altoDe(bloque.desde))
+                .size(anchoBloque, altoDe(bloque.hasta - bloque.desde))
+                .padding(end = 1.dp, bottom = 1.dp)
+            when (val tramo = bloque.tramo) {
+                is Evento -> BloqueDeColor(
+                    bloque, anchoBloque, tramo.titulo, tramo.color.fondo, modifierBloque,
+                ) { alTocarEvento(tramo) }
+                is ClaseDelDia -> BloqueDeColor(
+                    bloque,
+                    anchoBloque,
+                    tramo.materia.nombre,
+                    // Apagado si no se fue: sigue ahí para poder corregirlo.
+                    tramo.materia.color.fondo.copy(alpha = if (tramo.marca == null) 1f else 0.35f),
+                    modifierBloque,
+                    lugar = when (tramo.marca) {
+                        null -> tramo.clase.salon
+                        MarcaClase.FALTE -> stringResource(R.string.falte)
+                        MarcaClase.NO_HUBO -> stringResource(R.string.no_hubo_clase)
+                    },
+                    tachado = tramo.marca == MarcaClase.NO_HUBO,
+                ) { alTocarClase(tramo) }
+            }
         }
         if (minutoActual != null) {
             LineaAhora(minutoActual)
@@ -264,20 +287,30 @@ internal fun LineaAhora(minuto: Int) {
     )
 }
 
+/** El [lugar], si lo hay, va antes que las horas: es lo que no se sabe de memoria. */
 @Composable
-private fun BloqueEvento(bloque: Bloque<Evento>, ancho: Dp, alTocar: () -> Unit, modifier: Modifier) {
-    val evento = bloque.tramo
+private fun BloqueDeColor(
+    bloque: Bloque<Tramo>,
+    ancho: Dp,
+    titulo: String,
+    fondo: Color,
+    modifier: Modifier,
+    lugar: String = "",
+    tachado: Boolean = false,
+    alTocar: () -> Unit,
+) {
+    val tramo = bloque.tramo
     val duracion = bloque.hasta - bloque.desde
     // Sin espacio para el rango completo se muestra solo el inicio, y si tampoco cabe, nada.
     val horas = when {
         duracion < 45 || ancho < 36.dp -> null
-        duracion < 90 && ancho < 70.dp -> horaCorta(evento.inicio)
-        else -> rangoCorto(evento.inicio, evento.fin)
+        duracion < 90 && ancho < 70.dp -> horaCorta(tramo.inicio)
+        else -> rangoCorto(tramo.inicio, tramo.fin)
     }
     Column(
         modifier
             .clip(formaBloque)
-            .background(evento.color.fondo)
+            .background(fondo)
             .clickable(onClick = alTocar)
             .padding(
                 horizontal = if (ancho < 36.dp) 2.dp else 4.dp,
@@ -285,13 +318,24 @@ private fun BloqueEvento(bloque: Bloque<Evento>, ancho: Dp, alTocar: () -> Unit,
             ),
     ) {
         Text(
-            text = evento.titulo,
+            text = titulo,
             modifier = Modifier.weight(1f, fill = false),
             style = estiloBloque,
             fontWeight = FontWeight.Bold,
             maxLines = if (duracion < 45) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis,
+            textDecoration = if (tachado) TextDecoration.LineThrough else null,
         )
+        if (lugar.isNotEmpty() && duracion >= 45) {
+            Text(
+                text = lugar,
+                style = estiloBloque,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = if (duracion >= 90) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (horas != null) {
             Text(
                 text = horas,

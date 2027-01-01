@@ -11,6 +11,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,11 +24,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.agenda.personal.ControlDescanso
 import com.agenda.personal.ControlTemporizador
+import com.agenda.personal.DESCANSO_OLVIDADO
+import com.agenda.personal.Descanso
 import com.agenda.personal.Enfoque
 import com.agenda.personal.R
 import com.agenda.personal.Temporizador
 import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.formatoReloj
 import java.time.Duration
 import kotlinx.coroutines.delay
@@ -53,7 +58,8 @@ fun BarraTemporizador(
     val visible = temporizador.visible(ahora)
     val bloque = control.enfoque
     Barra(
-        actividad = actividad,
+        nombre = actividad.nombre,
+        color = actividad.color,
         detalle = when {
             bloque != null -> stringResource(
                 if (temporizador.corriendo) R.string.bloque_de else R.string.bloque_en_pausa,
@@ -90,7 +96,8 @@ fun BarraDescanso(actividad: Actividad, enfoque: Enfoque, control: ControlTempor
     val restante = enfoque.restante(ahora)
     val siguiente = enfoque.siguienteBloque()
     Barra(
-        actividad = actividad,
+        nombre = actividad.nombre,
+        color = actividad.color,
         detalle = stringResource(
             if (restante > Duration.ZERO) R.string.descanso_sigue else R.string.sigue_bloque,
             siguiente.posicion,
@@ -101,6 +108,39 @@ fun BarraDescanso(actividad: Actividad, enfoque: Enfoque, control: ControlTempor
     ) {
         Boton(R.drawable.ic_iniciar, R.string.empezar_bloque, control::empezarBloque)
         Boton(R.drawable.ic_terminar, R.string.terminar_enfoque) { control.finalizar() }
+    }
+}
+
+/** El descanso entre series. Al terminar se queda un rato, por si no se vio el aviso. */
+@Composable
+fun BarraDescansoSeries(ejercicio: String, descanso: Descanso, control: ControlDescanso) {
+    var ahora by remember(descanso) { mutableStateOf(control.ahora()) }
+    LaunchedEffect(descanso) {
+        while (!descanso.avisado) {
+            ahora = control.ahora()
+            val resto = descanso.restante(ahora).toMillis()
+            if (resto == 0L) control.recuperar()
+            delay((resto - 1).mod(1000L) + 1)
+        }
+        delay(Duration.between(control.ahora(), descanso.termina + DESCANSO_OLVIDADO).toMillis())
+        control.recuperar()
+    }
+    val restante = if (descanso.avisado) Duration.ZERO else descanso.restante(ahora)
+    Barra(
+        nombre = ejercicio,
+        color = ColorEvento.ROJO,
+        detalle = stringResource(
+            if (descanso.avisado) R.string.descanso_series_terminado else R.string.descanso_entre_series,
+        ),
+        segundos = restante.segundosQueFaltan(),
+        avance = 1f - restante.toMillis().toFloat() / descanso.total.toMillis(),
+    ) {
+        if (descanso.avisado) {
+            Boton(R.drawable.ic_cerrar, R.string.cerrar_descanso, control::cerrar)
+        } else {
+            TextButton(onClick = control::alargar) { Text(stringResource(R.string.mas_segundos)) }
+            Boton(R.drawable.ic_siguiente, R.string.saltar_descanso, control::cerrar)
+        }
     }
 }
 
@@ -115,13 +155,14 @@ private fun Boton(icono: Int, nombre: Int, alTocar: () -> Unit) {
 /** [avance] va de 0 a 1, o es null si no hay un final. */
 @Composable
 private fun Barra(
-    actividad: Actividad,
+    nombre: String,
+    color: ColorEvento,
     detalle: String?,
     segundos: Long,
     avance: Float?,
     botones: @Composable () -> Unit,
 ) {
-    SobreColor(actividad.color.fondo) {
+    SobreColor(color.fondo) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,7 +178,7 @@ private fun Barra(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            actividad.nombre,
+                            nombre,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

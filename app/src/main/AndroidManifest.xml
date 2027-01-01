@@ -9,6 +9,23 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
 
+    <!-- Contar pasos con el sensor del celular, solo si la persona lo enciende. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission
+        android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION"
+        android:maxSdkVersion="28" />
+    <uses-feature
+        android:name="android.hardware.sensor.stepcounter"
+        android:required="false" />
+    <!-- Leer de Health Connect. Son los mismos de permisosDeSalud, en HealthConnect.kt. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+    <!-- Hasta Android 13, Health Connect es una app aparte y hay que poder verla. -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+
     <application
         android:name=".AgendaApp"
         android:allowBackup="true"
@@ -26,6 +43,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Health Connect exige poder mostrar para qué se usan los datos: así la pide hasta Android 13 y, con el alias, después. -->
+        <activity
+            android:name=".PrivacidadActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".PrivacidadDeSalud"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".PrivacidadActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+        <service
+            android:name=".TareaPasos"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- No importa cuál de los avisos llegue: siempre se revisa si la cuenta ya venció. -->
         <receiver
             android:name=".ReceptorTemporizador"
@@ -35,6 +74,9 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".ReceptorDescanso"
+            android:exported="false" />
         <!-- Al cambiar la hora o la zona, la alarma del próximo aviso se vuelve a calcular. -->
         <receiver
             android:name=".ReceptorAvisos"

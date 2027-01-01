@@ -44,6 +44,7 @@ import com.agenda.personal.horaCorta
 import com.agenda.personal.marcasDeEje
 import com.agenda.personal.marcasDeTiempo
 import com.agenda.personal.marcasEntre
+import com.agenda.personal.masaCorporal
 import com.agenda.personal.mlPorDia
 import com.agenda.personal.nivelDe
 import com.agenda.personal.porDia
@@ -65,6 +66,7 @@ internal val TipoComida.nombre: Int
 internal val Medida.nombre: Int
     get() = when (this) {
         Medida.PESO -> R.string.peso
+        Medida.ALTURA -> R.string.altura
         Medida.CINTURA -> R.string.cintura
         Medida.CADERA -> R.string.cadera
         Medida.PECHO -> R.string.pecho
@@ -84,7 +86,7 @@ internal val TipoRecordatorio.nombre: Int
 
 /** Una columna por día. Un día sin registro no es un cero: al tocarlo lo dice. */
 @Composable
-private fun ColumnasPorDia(
+internal fun ColumnasPorDia(
     rango: Rango,
     valores: Map<LocalDate, Long>,
     marcas: List<Long>,
@@ -118,9 +120,20 @@ private fun Fila(titulo: String, detalles: List<String>, alTocar: () -> Unit) {
 }
 
 @Composable
-internal fun SeccionSueno(almacen: AlmacenBienestar, rango: Rango, alAbrir: (Long) -> Unit) {
+internal fun SeccionSueno(almacen: AlmacenBienestar, rango: Rango, alConectar: () -> Unit, alAbrir: (Long) -> Unit) {
     val suenos = remember(almacen.version, rango) { almacen.suenos(rango.desde, rango.hasta) }
-    if (suenos.isEmpty()) return SinRegistros(R.string.sueno_vacio)
+    if (suenos.isEmpty()) {
+        SinRegistros(R.string.sueno_vacio)
+        val ajustes = remember(almacen.version) { almacen.ajustes() }
+        // Ya conectado, se administra desde los pasos.
+        if (!ajustes.healthConnect) {
+            TarjetaTocable(alConectar) {
+                Titulo(R.string.automaticos)
+                Nota(stringResource(R.string.sueno_automatico_apagado))
+            }
+        }
+        return
+    }
     val resumen = suenos.resumen()
     val sinDato = stringResource(R.string.sin_dato)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,7 +162,12 @@ internal fun SeccionSueno(almacen: AlmacenBienestar, rango: Rango, alAbrir: (Lon
         val calidad = it.calidad?.let { c -> stringResource(nombreDeCalidad(c)) }.orEmpty()
         Fila(
             "${duracionCorta(it.actualDurationSeconds)} · ${it.enHoras()}",
-            listOf(it.despertar.fechaCorta(), calidad, it.notas),
+            listOf(
+                it.despertar.fechaCorta(),
+                if (it.externo == null) "" else stringResource(R.string.de_health_connect),
+                calidad,
+                it.notas,
+            ),
         ) { alAbrir(it.id) }
     }
 }
@@ -356,6 +374,12 @@ internal fun SeccionMedidas(almacen: AlmacenBienestar, hoy: LocalDate, alAbrir: 
             )
         } else {
             Nota(stringResource(R.string.falta_medicion))
+        }
+        if (medida == Medida.PESO || medida == Medida.ALTURA) {
+            fun ultima(cual: Medida) = mediciones.historiaDe(cual).lastOrNull()?.second
+            masaCorporal(ultima(Medida.PESO), ultima(Medida.ALTURA))?.let {
+                Nota(stringResource(R.string.masa_corporal, enDecimal(it / 10 * 10)))
+            }
         }
     }
     mediciones.reversed().forEach { medicion ->

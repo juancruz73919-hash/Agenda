@@ -11,11 +11,13 @@ import com.agenda.personal.datos.AlmacenAvisos
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.AlmacenConocimiento
 import com.agenda.personal.datos.AlmacenCuentas
+import com.agenda.personal.datos.AlmacenDescanso
 import com.agenda.personal.datos.AlmacenEnfoque
 import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenHorario
 import com.agenda.personal.datos.AlmacenIdiomas
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
@@ -31,6 +33,7 @@ import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.CategoriaTiempo
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.MainScope
 
 /** Lo que comparten las pantallas y las alarmas mientras el proceso vive. */
 class AgendaApp : Application() {
@@ -46,6 +49,7 @@ class AgendaApp : Application() {
     val rpg by lazy { AlmacenRpg(base) }
     val proyectos by lazy { AlmacenProyectos(base) }
     val universidad by lazy { AlmacenUniversidad(base, eventos) }
+    val horario by lazy { AlmacenHorario(base, universidad) }
     val estudio by lazy { AlmacenEstudio(base) }
     val rutinas by lazy { AlmacenRutinas(base, eventos) }
     val idiomas by lazy { AlmacenIdiomas(base) }
@@ -53,6 +57,8 @@ class AgendaApp : Application() {
     val cuentas by lazy { AlmacenCuentas(base, eventos) }
     val conocimiento by lazy { AlmacenConocimiento(base, Adjuntos(this)) }
     val bienestar by lazy { AlmacenBienestar(baseBienestar, Adjuntos(this, "comidas")) }
+    /** Se puede cambiar en las pruebas, que no tienen ni sensor ni Health Connect. */
+    lateinit var pasosYSueno: PasosYSueno
     val buscador by lazy {
         Buscador(
             recursos = resources,
@@ -67,6 +73,7 @@ class AgendaApp : Application() {
             conocimiento = conocimiento,
             bienestar = bienestar,
             universidad = universidad,
+            horario = horario,
             idiomas = idiomas,
             logros = logros,
             rpg = rpg,
@@ -86,6 +93,13 @@ class AgendaApp : Application() {
             enfoques = AlmacenEnfoque(this),
             aviso = AvisoTemporizador(this, historial, ajustesAvisos, notificador),
             alCambiar = { widgets.actualizar() },
+        )
+    }
+    val descanso by lazy {
+        ControlDescanso(
+            almacen = AlmacenDescanso(this),
+            aviso = AvisoDescansoAndroid(this, ajustesAvisos, notificador),
+            nombreDe = { id -> entrenamientos.ejercicios().find { it.id == id }?.nombre },
         )
     }
     val avisos by lazy {
@@ -115,6 +129,9 @@ class AgendaApp : Application() {
             // Las que quedaron en la barra hablan de los datos de antes.
             getSystemService(NotificationManager::class.java).cancelAll()
             widgets.actualizar()
+        }
+        pasosYSueno = PasosYSueno(bienestar, ContadorDelCelular(this), HealthConnect(this), MainScope()) {
+            TareaPasos.programar(this, it)
         }
     }
 

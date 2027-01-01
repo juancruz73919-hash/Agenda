@@ -40,14 +40,7 @@ class AvisoTemporizador(
         if (enfoque) alarmas.programarReloj(cuando, alSonar, abrir) else alarmas.programarExacta(cuando, alSonar)
 
     /** Lo que se abre al tocar la próxima alarma en la pantalla de bloqueo. */
-    private val abrir = PendingIntent.getActivity(
-        contexto,
-        TipoAviso.TEMPORIZADOR.ordinal,
-        Intent(contexto, MainActivity::class.java)
-            .putExtra(EXTRA_TIPO, TipoAviso.TEMPORIZADOR.name)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
+    private val abrir = notificador.abrir(TipoAviso.TEMPORIZADOR)
 
     override fun cancelar() = alarmas.cancel(alSonar)
 

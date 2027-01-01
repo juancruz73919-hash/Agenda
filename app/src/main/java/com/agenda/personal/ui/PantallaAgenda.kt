@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.agenda.personal.ControlAvisos
+import com.agenda.personal.Horario
 import com.agenda.personal.R
 import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.AlmacenEventos
@@ -66,6 +67,8 @@ fun PantallaAgenda(
     pedirPermiso: () -> Unit,
     rutinas: List<Rutina>,
     alInsertarRutina: (Rutina, LocalDate) -> Unit,
+    horario: Horario,
+    alAbrirClase: (Long, LocalDate) -> Unit,
     campana: @Composable () -> Unit,
     franja: @Composable () -> Unit = {},
 ) {
@@ -104,6 +107,9 @@ fun PantallaAgenda(
     val eventos = remember(primero, vista, almacen.version) {
         almacen.entre(primero, primero.plusDays(vista.dias - 1L))
     }
+
+    val dias = List(vista.dias) { primero.plusDays(it.toLong()) }
+    val clases = remember(primero, vista, horario) { dias.flatMap(horario::en) }
 
     val horaInicial = with(LocalDensity.current) { (ALTO_HORA * 5.75f).roundToPx() }
     val desplazamiento = rememberScrollState(horaInicial)
@@ -167,12 +173,14 @@ fun PantallaAgenda(
                 .alDeslizar { mover(it) },
         ) {
             Calendario(
-                dias = List(vista.dias) { primero.plusDays(it.toLong()) },
+                dias = dias,
                 eventos = eventos,
+                clases = clases,
                 ahora = ahora,
                 desplazamiento = desplazamiento,
                 alTocarHueco = { fecha, minuto -> nuevo(fecha, minuto / 60) },
                 alTocarEvento = { borrador = it },
+                alTocarClase = { alAbrirClase(it.clase.id, it.fecha) },
             )
         }
     }

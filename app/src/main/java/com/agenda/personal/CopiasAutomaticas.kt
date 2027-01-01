@@ -129,7 +129,11 @@ class CopiasAutomaticas(private val contexto: Context) {
                 SQLiteDatabase.openDatabase(base.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
                     db.setForeignKeyConstraintsEnabled(true)
                     db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
-                    tablas.forEach { db.delete(it, null, null) }
+                    val suyas = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { c ->
+                        buildSet { while (c.moveToNext()) add(c.getString(0)) }
+                    }
+                    // Una copia vieja no tiene las tablas que llegaron después.
+                    tablas.filter { it in suyas }.forEach { db.delete(it, null, null) }
                 }
                 // Ahí puede quedar lo que se acaba de borrar.
                 File("${base.path}-journal").delete()

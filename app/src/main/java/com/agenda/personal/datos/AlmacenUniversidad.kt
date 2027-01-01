@@ -18,13 +18,19 @@ class AlmacenUniversidad(private val base: BaseDatos, private val eventos: Almac
     val version: Int get() = cambios + eventos.version
 
     fun materias(): List<Materia> =
-        leer("SELECT id, nombre, color, creditos, periodo FROM materias ORDER BY nombre COLLATE NOCASE, id") {
+        leer(
+            """
+            SELECT id, nombre, color, creditos, periodo, cantidad
+            FROM materias LEFT JOIN faltas_permitidas ON materia_id = id ORDER BY nombre COLLATE NOCASE, id
+            """.trimIndent(),
+        ) {
             Materia(
                 id = it.getLong(0),
                 nombre = it.getString(1),
                 color = ColorEvento.valueOf(it.getString(2)),
                 creditos = it.getInt(3),
                 periodo = it.getInt(4),
+                faltasPermitidas = if (it.isNull(5)) null else it.getInt(5),
             )
         }
 
@@ -65,9 +71,10 @@ class AlmacenUniversidad(private val base: BaseDatos, private val eventos: Almac
             put("periodo", materia.periodo)
         }
         // Sin REPLACE: borraría la fila anterior y, en cascada, sus evaluaciones.
-        if (materia.id == 0L) {
-            db.insertOrThrow("materias", null, fila)
-        } else {
+        val id = if (materia.id == 0L) db.insertOrThrow("materias", null, fila) else materia.id
+        db.delete("faltas_permitidas", "materia_id = $id", null)
+        materia.faltasPermitidas?.let { db.execSQL("INSERT INTO faltas_permitidas VALUES ($id, $it)") }
+        if (materia.id != 0L) {
             db.update("materias", fila, "id = ${materia.id}", null)
             deMateria(materia.id).forEach { evaluacion ->
                 evaluacion.evento?.let { eventos.guardar(it.comoEvaluacion(evaluacion.nombre, materia)) }

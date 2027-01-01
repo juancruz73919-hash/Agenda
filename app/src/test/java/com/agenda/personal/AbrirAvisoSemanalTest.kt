@@ -5,7 +5,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
+import com.agenda.personal.datos.Entrenamiento
 import com.agenda.personal.datos.TipoAviso
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,4 +34,13 @@ class AbrirAvisoSemanalTest {
 
     @Test
     fun elDeBienestarSigueAbriendoElBienestar() = abrir(TipoAviso.BIENESTAR, "Salud y bienestar")
+
+    @Test
+    fun elDelDescansoAbreElEntrenamientoEnCurso() {
+        val app = RuntimeEnvironment.getApplication() as AgendaApp
+        app.entrenamientos.guardar(
+            Entrenamiento(0, "Pierna", null, LocalDate.now(), ZoneId.systemDefault(), Instant.now()),
+        )
+        abrir(TipoAviso.DESCANSO, "Agrega el primer ejercicio para anotar sus series.")
+    }
 }

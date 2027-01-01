@@ -9,6 +9,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
+/** Cómo empieza la operación de comprar una meta. Está guardada en la base de datos: no cambiarla. */
+internal const val OPERACION_META = "meta-"
+
 /** Cómo va una meta. [aportes] son los suyos, del más reciente al más antiguo. Todo en centavos. */
 data class EstadoMeta(val meta: MetaAhorro, val aportes: List<Aporte>) {
     val apartado: Long get() = aportes.sumOf { it.centavos }
@@ -40,7 +43,7 @@ fun List<EstadoMeta>.apartado(): Long = filterNot { it.comprada }.sumOf { it.apa
 
 /** El gasto que resulta de comprar la meta, listo para revisar. No se puede registrar dos veces. */
 fun EstadoMeta.gasto(categorias: List<Categoria>, ahora: LocalDateTime) = Movimiento(
-    operacion = "meta-${meta.id}",
+    operacion = "$OPERACION_META${meta.id}",
     centavos = if (apartado > 0) apartado else meta.centavos,
     concepto = meta.nombre,
     categoria = categorias.first { it.tipo == TipoMovimiento.GASTO && it.fija },

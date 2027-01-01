@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +54,7 @@ import com.agenda.personal.apartado
 import com.agenda.personal.conAbonos
 import com.agenda.personal.conAportes
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.CuentaDinero
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.PagoFijo
 import com.agenda.personal.datos.SentidoDeuda
@@ -66,8 +68,10 @@ import com.agenda.personal.mesCorto
 import com.agenda.personal.movimiento
 import com.agenda.personal.pendiente
 import com.agenda.personal.porPagar
+import com.agenda.personal.proyectar
 import com.agenda.personal.restanteCon
 import com.agenda.personal.saldo
+import com.agenda.personal.saldosPorCuenta
 import com.agenda.personal.totales
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -117,6 +121,11 @@ internal fun PantallaFinanzas(
     val resueltos = remember(almacen.version) { almacen.cobrosResueltos() }
     val metas = remember(almacen.version) { almacen.metas().conAportes(almacen.aportes()) }
     val deudas = remember(almacen.version) { almacen.deudas().conAbonos(movimientos) }
+    val separado = almacen.cuentasSeparadas
+    val dinero = remember(almacen.version, separado) {
+        val traslados = almacen.traslados()
+        DineroSeparado(separado, almacen.cuentasDinero(), traslados, saldosPorCuenta(movimientos, traslados))
+    }
     var seccion by rememberSaveable { mutableStateOf(SeccionFinanzas.RESUMEN) }
     var enFormulario by rememberSaveable { mutableStateOf<Long?>(null) } // 0 es uno nuevo.
     var enLimite by rememberSaveable { mutableStateOf<Long?>(null) } // Por categoría; 0 es uno nuevo.
@@ -181,22 +190,40 @@ internal fun PantallaFinanzas(
     }
 
     val estados = rememberSaveableStateHolder()
+    // Va antes que los lugares: también se abre desde una cuenta, y al cerrarlo se vuelve a ella.
     val formulario = enFormulario
     val porPagar = pagos.find { it.id == pagando }
     val restanteCon = { movimiento: Movimiento -> presupuestos.restanteCon(movimiento, movimientos) }
-    if (lugares.isNotEmpty()) {
-        PantallaAhorroYDeudas(
+    if (formulario != null) {
+        FormularioMovimiento(
+            movimiento = movimientos.find { it.id == formulario },
+            categorias = categorias,
+            moneda = almacen.moneda,
+            hoy = hoy,
+            restanteCon = restanteCon,
+            alGuardar = { if (intentar { almacen.guardar(it) }) enFormulario = null },
+            alBorrar = { if (intentar { almacen.borrar(formulario) }) enFormulario = null },
+            alCrearCategoria = { nueva -> intentar { almacen.guardarCategoria(nueva) } },
+            alCerrar = { enFormulario = null },
+            cuentas = dinero.elegibles,
+            cuentaInicial = dinero.propuesta(movimientos),
+        )
+    } else if (lugares.isNotEmpty()) {
+        PantallaDeLugar(
             lugar = lugares.last(),
             almacen = almacen,
             metas = metas,
             deudas = deudas,
             movimientos = movimientos,
+            dinero = dinero,
+            proyectar = { proyectar(hoy, movimientos, metas.apartado(), pagos, resueltos, deudas) },
             categorias = categorias,
             hoy = hoy,
             restanteCon = restanteCon,
             intentar = ::intentar,
             pedirPermiso = pedirPermiso,
             alIr = irA,
+            alAbrir = ::abrir,
             alVolver = { lugares = lugares.dropLast(1) },
             alSalir = { lugares = emptyList() },
         )
@@ -212,6 +239,8 @@ internal fun PantallaFinanzas(
             alBorrar = { },
             alCrearCategoria = { nueva -> intentar { almacen.guardarCategoria(nueva) } },
             alCerrar = { pagando = null },
+            cuentas = dinero.elegibles,
+            cuentaInicial = dinero.propuesta(movimientos),
         )
     } else if (enPago != null) {
         val pago = pagos.find { it.id == enPago }
@@ -239,18 +268,6 @@ internal fun PantallaFinanzas(
             alBorrar = { if (intentar { almacen.borrarPresupuesto(enLimite!!) }) enLimite = null },
             alCerrar = { enLimite = null },
         )
-    } else if (formulario != null) {
-        FormularioMovimiento(
-            movimiento = movimientos.find { it.id == formulario },
-            categorias = categorias,
-            moneda = almacen.moneda,
-            hoy = hoy,
-            restanteCon = restanteCon,
-            alGuardar = { if (intentar { almacen.guardar(it) }) enFormulario = null },
-            alBorrar = { if (intentar { almacen.borrar(formulario) }) enFormulario = null },
-            alCrearCategoria = { nueva -> intentar { almacen.guardarCategoria(nueva) } },
-            alCerrar = { enFormulario = null },
-        )
     } else if (enCategorias) {
         PantallaCategorias(
             categorias = categorias,
@@ -271,6 +288,7 @@ internal fun PantallaFinanzas(
             },
             alAbrirCategorias = { enCategorias = true },
             alAbrirMoneda = { eligiendoMoneda = true },
+            alIr = irA,
             campana = campana,
         ) {
             if (movimientos.isEmpty() && seccion.soloHistorial) {
@@ -284,14 +302,16 @@ internal fun PantallaFinanzas(
                         movimientos = movimientos,
                         apartado = metas.apartado(),
                         deudas = deudas,
+                        dinero = dinero,
                         moneda = almacen.moneda,
                         hoy = hoy,
                         alAbrir = ::abrir,
+                        alIr = irA,
                         alVerDeudas = { seccion = SeccionFinanzas.DEUDAS },
                         alVerTodos = { seccion = SeccionFinanzas.HISTORIAL },
                     )
                     SeccionFinanzas.HISTORIAL ->
-                        Historial(movimientos, categorias, almacen.moneda, hoy, ::abrir)
+                        Historial(movimientos, categorias, dinero.elegibles, almacen.moneda, hoy, ::abrir)
                     SeccionFinanzas.PLAN -> Plan(
                         presupuestos = presupuestos,
                         pagos = pagos,
@@ -354,6 +374,7 @@ private fun Marco(
     alCrear: () -> Unit,
     alAbrirCategorias: () -> Unit,
     alAbrirMoneda: () -> Unit,
+    alIr: (LugarFinanzas) -> Unit,
     campana: @Composable () -> Unit,
     contenido: @Composable () -> Unit,
 ) {
@@ -387,6 +408,18 @@ private fun Marco(
                                         alAbrirMoneda()
                                     },
                                 )
+                                listOf(
+                                    R.string.cuentas_separadas to LugarFinanzas.Cuentas,
+                                    R.string.simulador_de_deudas to LugarFinanzas.Simulador,
+                                ).forEach { (nombre, lugar) ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(nombre)) },
+                                        onClick = {
+                                            menuAbierto = false
+                                            alIr(lugar)
+                                        },
+                                    )
+                                }
                             }
                         }
                     },
@@ -423,9 +456,11 @@ private fun Resumen(
     movimientos: List<Movimiento>,
     apartado: Long,
     deudas: List<EstadoDeuda>,
+    dinero: DineroSeparado,
     moneda: Moneda,
     hoy: LocalDate,
     alAbrir: (Long) -> Unit,
+    alIr: (LugarFinanzas) -> Unit,
     alVerDeudas: () -> Unit,
     alVerTodos: () -> Unit,
 ) {
@@ -456,6 +491,14 @@ private fun Resumen(
                 }
             }
         }
+        if (dinero.separado) {
+            Tarjeta {
+                SaldosDeCuentas(dinero.cuentas, dinero.saldos, moneda, alIr)
+                TextButton(onClick = { alIr(LugarFinanzas.Trasladar()) }, contentPadding = SIN_MARGEN) {
+                    Text(stringResource(R.string.pasar_dinero))
+                }
+            }
+        }
         if (deudas.any { it.pendiente }) {
             Tarjeta {
                 SentidoDeuda.entries.forEach {
@@ -470,6 +513,9 @@ private fun Resumen(
                 Modifier.padding(top = 12.dp, bottom = 4.dp),
             )
             TotalesDelMes(delMes, moneda)
+            OutlinedButton(onClick = { alIr(LugarFinanzas.Proyeccion) }, Modifier.padding(top = 12.dp)) {
+                Text(stringResource(R.string.ver_proyeccion))
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TituloDeLista(stringResource(R.string.recientes), Modifier.weight(1f), PaddingValues(start = 4.dp))
@@ -478,7 +524,7 @@ private fun Resumen(
         Surface(shape = formaTarjeta, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(vertical = 6.dp)) {
                 movimientos.take(RECIENTES).forEach {
-                    FilaMovimiento(it, moneda, conDia = true, margen = 16.dp) { alAbrir(it.id) }
+                    FilaMovimiento(it, moneda, dinero.elegibles, conDia = true, margen = 16.dp) { alAbrir(it.id) }
                 }
             }
         }
@@ -532,11 +578,12 @@ private fun Cantidad(titulo: Int, valor: String, modifier: Modifier) {
     }
 }
 
-/** Un movimiento en una lista. La flecha, su color y el signo dicen si entró o salió dinero. */
+/** Un movimiento en una lista. La flecha, su color y el signo dicen si entró o salió dinero. Con [cuentas], dice en cuál. */
 @Composable
 internal fun FilaMovimiento(
     movimiento: Movimiento,
     moneda: Moneda,
+    cuentas: List<CuentaDinero> = emptyList(),
     conDia: Boolean = false,
     margen: Dp = 4.dp,
     alTocar: () -> Unit,
@@ -573,7 +620,11 @@ internal fun FilaMovimiento(
                 horaCorta(movimiento.minuto)
             }
             Text(
-                "${movimiento.categoria.nombre} · $cuando",
+                listOfNotNull(
+                    movimiento.categoria.nombre,
+                    cuentas.find { it.id == movimiento.cuentaId }?.nombre,
+                    cuando,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

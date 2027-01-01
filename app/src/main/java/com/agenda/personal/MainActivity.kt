@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
                         rpg = app.rpg,
                         proyectos = app.proyectos,
                         universidad = app.universidad,
+                        almacenHorario = app.horario,
                         estudio = app.estudio,
                         rutinas = app.rutinas,
                         listas = app.listas,
@@ -53,9 +54,11 @@ class MainActivity : ComponentActivity() {
                         cuentas = app.cuentas,
                         conocimiento = app.conocimiento,
                         bienestar = app.bienestar,
+                        pasosYSueno = app.pasosYSueno,
                         bloqueo = app.bloqueo,
                         apariencia = app.apariencia,
                         control = app.temporizador,
+                        descanso = app.descanso,
                         avisos = app.avisos,
                         historial = app.historial,
                         ajustes = app.ajustesAvisos,
@@ -76,7 +79,9 @@ class MainActivity : ComponentActivity() {
         val app = application as AgendaApp
         app.bloqueo.alVolver()
         app.temporizador.recuperar()
+        app.descanso.recuperar()
         app.avisos.revisar()
+        app.pasosYSueno.lanzar { sincronizar() }
     }
 
     override fun onStop() {
@@ -102,6 +107,7 @@ class MainActivity : ComponentActivity() {
             TipoAviso.BIENESTAR -> Destino(Pestana.MAS)
             TipoAviso.CUENTA -> Destino(Pestana.CALENDARIO, cuentas = true)
             TipoAviso.SEMANA -> Destino(Pestana.MAS, resumenSemanal = true)
+            TipoAviso.DESCANSO -> Destino(Pestana.MAS, entrenamiento = true)
             TipoAviso.ACTIVIDAD, TipoAviso.PENDIENTES, TipoAviso.TEMPORIZADOR -> Destino(Pestana.ACTIVIDADES)
         }
 }

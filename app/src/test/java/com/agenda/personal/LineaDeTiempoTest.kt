@@ -3,7 +3,11 @@ package com.agenda.personal
 import com.agenda.personal.datos.Actividad
 import com.agenda.personal.datos.ActivityLog
 import com.agenda.personal.datos.ColorEvento
+import com.agenda.personal.datos.Clase
 import com.agenda.personal.datos.Evento
+import com.agenda.personal.datos.MarcaClase
+import com.agenda.personal.datos.MarcaDeClase
+import com.agenda.personal.datos.Materia
 import com.agenda.personal.datos.Marca
 import com.agenda.personal.datos.RegistroTiempo
 import com.agenda.personal.datos.Regla
@@ -217,5 +221,31 @@ class LineaDeTiempoTest {
         assertEquals(500 to 560, hueco.propuesta(510))
         assertEquals(720 to 780, hueco.propuesta(755))
         assertEquals(960 to 1000, hueco.propuesta(999))
+    }
+
+    @Test
+    fun lasClasesOcupanSuLugarSinContarComoPlanNiComoTiempo() {
+        val materia = Materia(1, "Cálculo", creditos = 3, periodo = 20261)
+        val clases = listOf(
+            Clase(1, 1, martes.dayOfWeek, 480, 600, "204"), Clase(2, 1, martes.dayOfWeek, 780, 840),
+            Clase(3, 1, martes.dayOfWeek, 900, 960), Clase(4, 1, martes.dayOfWeek, 620, 660),
+        )
+        val marcas = listOf(
+            MarcaDeClase(1, 1, 3, martes, MarcaClase.NO_HUBO), MarcaDeClase(2, 1, 4, martes, MarcaClase.FALTE),
+        )
+        val horario = Horario(clases, listOf(materia), marcas, emptyMap())
+        val jornadas = Jornadas(listOf(evento(7, 700, 720)), emptyList(), emptyMap(), emptyList(), null, ahora, horario = horario)
+        val linea = jornadas.linea(martes)
+        assertEquals(
+            setOf(480 to EstadoElemento.HECHO, 620 to EstadoElemento.OMITIDO, 780 to EstadoElemento.PENDIENTE),
+            linea.plan.filter { it.elemento.clave.tipo == TipoElemento.CLASE }.map { it.inicio to it.elemento.estado }.toSet(),
+        )
+        assertEquals(Hueco(840, 1440, pasado = false), linea.huecos.last()) // La que no hubo deja el rato libre.
+        assertEquals(listOf("Evento 7"), linea.elementos.map { it.nombre })
+        assertEquals(1, jornadas.elementos(martes).resumen().planeados)
+        assertEquals(
+            listOf("Cálculo · 204", "Cálculo", "Evento 7", "Cálculo"),
+            jornadas.conClases(martes).map { it.nombre },
+        )
     }
 }

@@ -11,6 +11,9 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
+/** Cómo empieza la operación del gasto de un pago fijo. Está guardada en la base de datos: no cambiarla. */
+internal const val OPERACION_COBRO = "cobro-"
+
 /** Desde qué parte del límite se advierte que queda poco. */
 private const val CASI = 0.8
 
@@ -72,7 +75,7 @@ fun PagoFijo.momentoDelAviso(cobro: LocalDate): LocalDateTime? =
  * del cobro, así que no se puede registrar dos veces.
  */
 fun PagoFijo.movimiento(cobro: LocalDate, ahora: LocalDateTime) = Movimiento(
-    operacion = "cobro-$id-$cobro",
+    operacion = "$OPERACION_COBRO$id-$cobro",
     centavos = centavos,
     concepto = nombre,
     categoria = categoria,

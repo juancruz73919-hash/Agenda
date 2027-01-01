@@ -9,6 +9,7 @@ import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenHorario
 import com.agenda.personal.datos.AlmacenIdiomas
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
@@ -37,6 +38,7 @@ class Buscador(
     private val conocimiento: AlmacenConocimiento,
     private val bienestar: AlmacenBienestar,
     private val universidad: AlmacenUniversidad,
+    private val horario: AlmacenHorario,
     private val idiomas: AlmacenIdiomas,
     private val logros: AlmacenLogros,
     private val rpg: AlmacenRpg,
@@ -132,7 +134,11 @@ class Buscador(
     private fun deUniversidad(): List<Hallazgo> {
         val materias = universidad.materias()
         val nombres = materias.associate { it.id to it.nombre }
-        return materias.map { Hallazgo(Pedido(TipoHallazgo.MATERIA, it.id), it.nombre) } +
+        val salones = horario.horario().clases.groupBy({ it.materiaId }, { it.salon })
+        return materias.map {
+            val suyos = salones[it.id].orEmpty().filter(String::isNotEmpty).distinct()
+            Hallazgo(Pedido(TipoHallazgo.MATERIA, it.id), it.nombre, suyos.joinToString())
+        } +
             universidad.evaluaciones().map {
                 Hallazgo(
                     Pedido(TipoHallazgo.MATERIA, it.materiaId),

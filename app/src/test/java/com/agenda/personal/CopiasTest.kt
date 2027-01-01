@@ -29,6 +29,7 @@ import com.agenda.personal.datos.Nota
 import com.agenda.personal.datos.Paleta
 import com.agenda.personal.datos.Regla
 import com.agenda.personal.datos.TipoComida
+import com.agenda.personal.datos.Traslado
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -96,6 +97,27 @@ class CopiasTest {
 
     @After
     fun cerrar() = proceso.cerrar()
+
+    @Test
+    fun llevaLasCuentasSeparadas() {
+        val cuentas = proceso.finanzas.run {
+            separarCuentas(true)
+            guardar(Movimiento(0, "a", 5_000, "Sueldo", categorias().first(), hoy, 0, cuentaId = cuentasDinero()[1].id))
+            guardarTraslado(Traslado(0, "t", cuentasDinero()[1].id, null, 1_000, hoy))
+            cuentasDinero()
+        }
+        val copia = guardar()
+        proceso.finanzas.separarCuentas(false)
+        cuentas.forEach { proceso.finanzas.borrarCuenta(it.id) }
+
+        restaurar(copia)
+        assertTrue(proceso.finanzas.cuentasSeparadas)
+        assertEquals(cuentas, proceso.finanzas.cuentasDinero())
+        assertEquals(
+            mapOf(cuentas[1].id to 4_000L, null to 1_000L),
+            saldosPorCuenta(proceso.finanzas.movimientos(), proceso.finanzas.traslados()),
+        )
+    }
 
     private fun guardar() = ByteArrayOutputStream().also { proceso.copias.crear(it, CLAVE) }.toByteArray()
 

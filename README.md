@@ -43,6 +43,9 @@ La pestaña **Finanzas** lleva tus ingresos y gastos:
   - Un **pago fijo** es un gasto que se repite, como el arriendo o una suscripción. Avisa antes de cada cobro. **Registrar pago** abre el gasto ya escrito para que corrijas el valor si cambió.
 - **Ahorro** tiene tus metas: cuánto cuestan, cuánto llevas apartado y, si tienen fecha, cuánto apartar cada mes. **Ya lo compré** registra el gasto y cierra la meta.
 - **Deudas** dice quién te debe, a quién le debes y cuándo se paga. Los pagos se registran como abonos, completos o por partes.
+- **Ver proyección del mes**, en el resumen, calcula con cuánto terminarías y cuánto puedes gastar al día. Solo sale si la pides, y puedes probar con los ingresos que esperas.
+- **Cuentas separadas**, en el menú de los tres puntos, divide tu dinero entre efectivo, Nequi, banco o las que quieras. Está apagado al principio: todo cuenta como un solo saldo.
+- **Simulador de deudas**, en el mismo menú y en Deudas, dice cuándo terminas de pagar según el interés y la cuota, o qué cuota necesitas para un plazo. No guarda nada.
 - **Gráficas** muestra el mes elegido y los seis que terminan en él. Toca o arrastra sobre el saldo para leer el de un día.
 - En el menú de los tres puntos se cambian las categorías y la moneda (peso colombiano al principio). Cambiar la moneda no convierte lo ya registrado.
 - El saldo nunca se guarda: siempre es la suma del historial, así que corregir un movimiento antiguo actualiza todo.
@@ -56,6 +59,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
   - La **vida** es opcional y está apagada al principio. Se enciende con el lápiz de la ficha, donde también se apaga el sonido.
 - **Entrenamientos:** tus series, pesos y récords del gimnasio.
   - **Empezar entrenamiento** abre uno en blanco, y debajo puedes repetir uno anterior con los mismos ejercicios. Cada ejercicio muestra lo que hiciste la última vez y propone el mismo peso. **Anotar uno que ya hice** es para los de otro día.
+  - Al anotar una serie empieza solo el **descanso**, 1:30 al principio, y avisa al terminar aunque la app esté cerrada. El lápiz junto a **Descansar** cambia el tiempo, de un ejercicio o de todos, y apaga que empiece solo. Mientras corre se puede alargar 15 segundos o saltar.
   - Al terminarlo eliges para qué actividad cuenta, como Gym. Le suma el tiempo, las series y los récords, y con eso sube tu habilidad.
   - **Ejercicios** trae 15 y puedes crear los tuyos, en kilos o en libras. Toca uno para ver sus récords, su gráfica y su historial.
 - **Cuenta regresiva:** los días que faltan para un examen, un viaje, un cumpleaños o lo que quieras. Puede partir de un evento del calendario y repetirse cada año. La que destaques sale en grande.
@@ -63,10 +67,12 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Rutinas:** grupos de eventos con sus horas, como tu mañana o un día de estudio. Los creas uno por uno o copias los de un día del calendario. **Insertar en un día** los pone en la fecha que elijas, las veces que quieras. También puedes hacerlo al crear un evento en el calendario.
 - **Listas rápidas:** mercado, compras o cosas por llevar. Toca algo para marcarlo; lo marcado baja al final. **Desmarcar** la deja como nueva para otra vez y **Quitar** borra lo marcado. Escribir algo que ya estaba no lo repite: lo vuelve a dejar pendiente.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
-- **Salud y bienestar:** sueño, agua, comidas, estado de ánimo, peso y medidas, con un resumen por día, semana y mes. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
+- **Salud y bienestar:** pasos, sueño, agua, comidas, estado de ánimo, peso, altura y medidas, con un resumen por día, semana y mes. **Contar mis pasos** usa el sensor del celular, sin reloj; los de un reloj y el sueño llegan por Health Connect. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
+  - **Horario de clases** repite cada clase todas las semanas en el calendario, con su hora y su salón, entre el primer y el último día de clases.
+  - Toca una clase en el calendario o en Mi día para marcar que faltaste o que no hubo. La materia lleva la cuenta y, si le pones un límite, dice cuántas faltas te quedan.
 - **Tarjetas de estudio:** preguntas y respuestas en mazos, para repasar antes de un parcial. **Crear tarjetas desde una nota** saca las preguntas de lo que ya escribiste, y eliges cuáles guardar; también se puede desde la propia nota. Si el mazo es de una materia, el repaso se ajusta a la fecha de sus parciales.
 - **Idiomas:** por ahora, inglés. Tiene tres partes:
   - **Tarjetas** trae las 1000 palabras más usadas. Toca una para ver su significado, y el lápiz para corregirla o borrarla. El botón **+** agrega las tuyas.
@@ -142,6 +148,14 @@ Insertar una rutina crea eventos normales (`AlmacenRutinas.kt`), que se mueven, 
 - Prestar, recibir prestado y abonar son movimientos del historial, así que cambian el saldo. No cuentan como ingresos ni gastos en los totales, las gráficas o los límites.
 - Una deuda anterior a la app, o una compra fiada, puede no mover el saldo al crearla. Sus abonos sí lo mueven.
 - Los movimientos de una deuda se cambian desde ella. Borrarla los borra; darla por terminada los conserva.
+
+## Proyección, cuentas y simulador
+
+Las tres son opcionales: quien no las usa ve Finanzas igual que antes.
+
+- **Proyección** (`Proyeccion.kt`): lo disponible hoy, menos los pagos fijos y las deudas que faltan hasta fin de mes, menos tu ritmo por los días que quedan. El ritmo es el promedio de los últimos 30 días, sin pagos fijos, compras de metas ni deudas. Con menos de una semana de registros se divide entre siete días, y la pantalla lo advierte.
+- **Cuentas** (`CuentasDinero.kt`): los saldos salen de los movimientos y los traslados, y siempre suman el saldo total. Un traslado no es un ingreso ni un gasto. Lo que no tiene cuenta aparece como "Sin cuenta". Apagarlas o borrar una no borra movimientos.
+- **Simulador** (`Simulador.kt`): cuota fija mensual sobre lo que se debe, con interés mensual o efectivo anual. Llega hasta 600 cuotas.
 
 ## Modo enfoque
 
@@ -238,6 +252,22 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 
 `Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
 
+### Pasos y sueño automáticos
+
+Están apagados hasta que los enciendas en **Salud y bienestar > Pasos > Pasos y sueño automáticos**. Hay dos orígenes:
+
+- **Este celular:** el sensor de pasos, por medio de los Servicios de Google Play (Recording API), sin cuenta de Google. Cuenta con la app cerrada, desde el momento en que lo enciendes. El sistema solo recuerda diez días, así que `TareaPasos` los guarda dos veces al día aunque no abras la app.
+- **Health Connect:** los pasos y el sueño que dejan ahí tu reloj u otras apps, con los últimos 30 días. Viene con Android 14; antes es una app que se instala. Se lee al abrir la app.
+
+- Los dos orígenes no se suman, porque cuentan los mismos pasos: cada día vale el mayor.
+- Volver a leer una hora o un día la corrige, no la suma.
+- El sueño que escribes tú manda: lo que se cruce con él no entra. Si corriges o borras una noche de Health Connect, no vuelve.
+- El sueño va desde que te acuestas hasta que te levantas, incluidos los ratos despierto.
+- Si borras los pasos en **Ajustes y privacidad**, se cuentan otra vez desde mañana.
+- La app solo lee de Health Connect, nunca escribe.
+
+`PasosYSueno.kt` decide qué leer y `AlmacenBienestar.kt`, cómo se junta. `ContadorDelCelular.kt` y `HealthConnect.kt` hablan con el sistema; las pruebas usan otros (`FuentesDePrueba.kt`).
+
 ## Cómo funcionan las tarjetas de estudio
 
 `FichasDeNota.kt` saca las preguntas del texto de la nota, sin inventar nada ni usar internet:
@@ -330,6 +360,17 @@ Los promedios no se guardan: `Universidad.kt` los saca de las evaluaciones de ca
 - La fecha de un parcial o una entrega es un evento del calendario: moverlo allí la cambia en la materia, y borrarlo la deja sin fecha. Guardar la evaluación vuelve a poner su nombre y su color en el evento.
 - La escala va de 0 a 5 y aprueba con 3,0 al principio. Cambiarla convierte las notas que ya había.
 
+## Cómo se arma el horario de clases
+
+`Horario.kt` pone cada clase en sus fechas al momento de mostrarla (tablas `clases` y `fechas_periodo`). No crea eventos: cambiar una clase la cambia en todas las semanas, también en las que ya pasaron.
+
+- Las fechas de clases valen para todas las materias de un periodo. La primera clase que añades las pide.
+- Se da por hecho que fuiste. Solo se guarda lo contrario, en `marcas_clase`: que faltaste o que no hubo clase.
+- El porcentaje de faltas es sobre las clases de todo el periodo, sin las que no hubo.
+- Quitar una clase del horario, o moverla de día, conserva sus faltas. Se pueden borrar en **Clases y faltas**.
+- Las clases ocupan su lugar en Mi día y en su widget, pero no cuentan en las estadísticas, el cumplimiento ni la experiencia.
+- No tienen alarma.
+
 ## Cómo se calculan los niveles
 
 Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, también el anterior a esta función. Corregir un día pasado puede subir o bajar un nivel, o quitar un logro.
@@ -357,6 +398,14 @@ Tampoco se guardan: `Niveles.kt` los saca del historial de las actividades, tamb
 - Además de la experiencia de su tiempo, cada serie da 2 puntos y cada ejercicio con récord, 15. Uno en curso no suma nada hasta terminarlo.
 - El tiempo se guarda como una sesión de la actividad. Si ese rato ya estaba anotado, o lo mide el temporizador, no se suma otra vez.
 - El peso se guarda en gramos: cambiar un ejercicio de kilos a libras solo cambia cómo se ve.
+
+### Descanso entre series
+
+`Descanso.kt` lo lleva y `AlmacenDescanso.kt` guarda los tiempos elegidos, fuera de la base de datos. El descanso no suma tiempo ni experiencia.
+
+- Su alarma es del tipo "despertador", como la del modo enfoque, porque las otras se pueden retrasar más de lo que dura un descanso.
+- Su aviso no queda en el historial de notificaciones, que se llenaría en un solo entrenamiento. Se quita solo a los 10 minutos, al empezar otro descanso o al terminar el entrenamiento.
+- Tocar el aviso abre el entrenamiento en curso.
 
 ## Cómo se calcula el personaje
 

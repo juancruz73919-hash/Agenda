@@ -67,6 +67,7 @@ data class Filtro(
     val texto: String = "",
     val tipo: TipoMovimiento? = null,
     val categoriaId: Long? = null,
+    val cuentaId: Long? = null,
     val desde: LocalDate? = null,
     val hasta: LocalDate? = null,
 )
@@ -76,6 +77,7 @@ fun List<Movimiento>.filtrar(filtro: Filtro): List<Movimiento> {
     return filter { m ->
         (filtro.tipo == null || m.tipo == filtro.tipo) &&
             (filtro.categoriaId == null || m.categoria.id == filtro.categoriaId) &&
+            (filtro.cuentaId == null || m.cuentaId == filtro.cuentaId) &&
             (filtro.desde == null || m.fecha >= filtro.desde) &&
             (filtro.hasta == null || m.fecha <= filtro.hasta) &&
             listOf(m.concepto, m.categoria.nombre, m.notas).any { buscado in it.sinTildes() }

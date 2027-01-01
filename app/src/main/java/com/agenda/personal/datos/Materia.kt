@@ -2,7 +2,7 @@ package com.agenda.personal.datos
 
 /**
  * Una materia de un semestre. [periodo] es el año por diez más el número del periodo: 20262 es 2026-2.
- * [creditos] es lo que pesa en el promedio; con 0 no lo cambia.
+ * [creditos] es lo que pesa en el promedio; con 0 no lo cambia. Sin [faltasPermitidas] no hay un límite.
  */
 data class Materia(
     val id: Long = 0,
@@ -10,6 +10,7 @@ data class Materia(
     val color: ColorEvento = ColorEvento.AZUL,
     val creditos: Int,
     val periodo: Int,
+    val faltasPermitidas: Int? = null,
 )
 
 /** Los nombres se guardan en la base de datos: no renombrarlos. */

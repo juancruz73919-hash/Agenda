@@ -25,6 +25,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -130,6 +131,38 @@ class PantallaEntrenamientosTest {
         tocar("Borrar")
         assertTrue(app.entrenamientos.entrenamientos().isEmpty())
         pantalla.onNodeWithText("Empezar entrenamiento").assertIsDisplayed()
+    }
+
+    @Test
+    fun anotarUnaSerieEmpiezaElDescanso() {
+        preparar()
+        pantalla.abrirDeInicio("Entrenamientos")
+        pantalla.onNode(hasText("Pecho") and !hasText("1 ejercicio · 1 serie")).performClick()
+        pantalla.onNodeWithText("Descansar 1:30").assertIsDisplayed()
+        tocarIcono("Cambiar el descanso de Press de banca")
+        repeat(2) { tocarIcono("Aumentar: Descanso") }
+        pantalla.onNodeWithText("2:00").assertIsDisplayed()
+        tocar("Guardar")
+        tocarIcono("Agregar serie de Press de banca")
+        assertEquals(120L, app.descanso.actual!!.total.seconds)
+        tocar("+15 s")
+        assertEquals(135L, app.descanso.actual!!.total.seconds)
+        pantalla.irA("Calendario") // La barra sigue en las otras pestañas.
+        tocarIcono("Saltar el descanso")
+        assertNull(app.descanso.actual)
+
+        pantalla.irA("Inicio")
+        tocarIcono("Cambiar el descanso de Press de banca")
+        tocar("Empezar solo al anotar una serie")
+        tocar("Guardar")
+        tocarIcono("Agregar serie de Press de banca")
+        assertNull(app.descanso.actual)
+        tocar("Descansar 2:00")
+        pantalla.onNodeWithContentDescription("Saltar el descanso").assertIsDisplayed()
+        tocar("Terminar")
+        tocar("Guardar")
+        assertNull(app.descanso.actual)
+        pantalla.onNodeWithText("Descansar 2:00").assertDoesNotExist() // En uno terminado no hace falta.
     }
 
     @Test

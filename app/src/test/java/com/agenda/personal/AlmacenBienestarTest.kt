@@ -10,11 +10,13 @@ import com.agenda.personal.datos.BaseDatos
 import com.agenda.personal.datos.Comida
 import com.agenda.personal.datos.Medicion
 import com.agenda.personal.datos.Medida
+import com.agenda.personal.datos.OrigenPasos
 import com.agenda.personal.datos.Recordatorio
 import com.agenda.personal.datos.Sueno
 import com.agenda.personal.datos.TipoComida
 import com.agenda.personal.datos.TipoRecordatorio
 import com.agenda.personal.datos.TipoRegistro
+import com.agenda.personal.datos.TramoDePasos
 import com.agenda.personal.datos.UnidadAgua
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -98,7 +100,7 @@ class AlmacenBienestarTest {
     @Test
     fun losAjustesYRecordatoriosSeConservan() {
         assertEquals(AjustesBienestar(), almacen.ajustes())
-        val nuevos = AjustesBienestar(UnidadAgua.ONZAS, 300, 2500, listOf("Mal", "Así así", "Bien"), false, true, false)
+        val nuevos = AjustesBienestar(UnidadAgua.ONZAS, 300, 2500, listOf("Mal", "Así así", "Bien"), false, true, false, 6000, true, true)
         almacen.guardar(nuevos)
         assertEquals(nuevos, almacen.ajustes())
 
@@ -118,13 +120,14 @@ class AlmacenBienestarTest {
         )
         almacen.guardar(Animo(dia, 75))
         almacen.guardar(Medicion(0, dia, mapOf(Medida.PESO to 7050)))
+        almacen.guardarPasos(OrigenPasos.CELULAR, listOf(TramoDePasos(1, dia, 300), TramoDePasos(2, dia, 200)))
     }
 
     @Test
     fun borraPorTipoOTodo() {
         llenar()
         almacen.borrarTodo(setOf(TipoRegistro.AGUA))
-        assertEquals(listOf(1, 0, 1, 1, 1), TipoRegistro.entries.map(almacen::cuantos))
+        assertEquals(listOf(1, 0, 1, 1, 1, 1), TipoRegistro.entries.map(almacen::cuantos))
         val archivo = fotos.archivo(almacen.comidas(dia, dia).single().fotos.single())
         assertTrue(archivo.exists())
         almacen.borrarTodo(TipoRegistro.entries.toSet())
@@ -143,12 +146,13 @@ class AlmacenBienestarTest {
         ZipInputStream(salida.toByteArray().inputStream()).use { zip ->
             while (true) archivos[(zip.nextEntry ?: break).name] = zip.readBytes().decodeToString()
         }
-        assertEquals(6, archivos.size)
+        assertEquals(7, archivos.size)
         assertTrue(archivos.getValue("sueno.csv").contains("2026-06-01;2026-05-31 23:00;2026-06-01 07:00;480;4;Bien\r\n"))
         assertTrue(archivos.getValue("agua.csv").contains("2026-06-01;08:00;250\r\n"))
         assertTrue(archivos.getValue("comidas.csv").contains("almuerzo;\"Arroz; \"\"mixto\"\"\";\"Con\nensalada\";"))
         assertTrue(archivos.getValue("animo.csv").contains("2026-06-01;75;Bien;\r\n"))
-        assertTrue(archivos.getValue("medidas.csv").contains("2026-06-01;70,5;;;;;;\r\n"))
+        assertTrue(archivos.getValue("medidas.csv").contains("2026-06-01;70,5;;;;;;;\r\n"))
+        assertTrue(archivos.getValue("pasos.csv").contains("2026-06-01;500\r\n"))
         assertEquals("a.jpg", archivos.entries.single { it.key.startsWith("fotos/") }.value)
     }
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import com.agenda.personal.datos.AlmacenDescanso
 import com.agenda.personal.datos.AlmacenActividades
 import com.agenda.personal.datos.BASE_AGENDA
 import com.agenda.personal.datos.BASE_BIENESTAR
@@ -59,7 +60,7 @@ private val ARCHIVO = Regex("(${CARPETAS.joinToString("|")})/[A-Za-z0-9-]+(\\.[a
 
 /**
  * Los ajustes que van en la copia. Un archivo nuevo de preferencias se añade aquí. De los avisos no va
- * hasta cuándo se revisaron, ni del enfoque el bloque abierto: solo valen en el momento.
+ * hasta cuándo se revisaron, ni del enfoque el bloque abierto, ni el descanso entre series: solo valen en el momento.
  */
 private val AJUSTES: Map<String, (clave: String) -> Boolean> = mapOf(
     "finanzas" to { _ -> true },
@@ -68,6 +69,7 @@ private val AJUSTES: Map<String, (clave: String) -> Boolean> = mapOf(
     "bloqueo" to { _ -> true },
     "avisos" to { it != "revisado" },
     "enfoque" to { it in setOf("trabajo", "descanso", "descanso_largo", "bloques") },
+    "descanso" to AlmacenDescanso::seCopia,
 )
 
 /**

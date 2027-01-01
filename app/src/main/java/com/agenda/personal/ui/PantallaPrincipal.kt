@@ -41,12 +41,14 @@ import com.agenda.personal.AjustesInicio
 import com.agenda.personal.Aventura
 import com.agenda.personal.Buscador
 import com.agenda.personal.ControlAvisos
+import com.agenda.personal.ControlDescanso
 import com.agenda.personal.ControlTemporizador
 import com.agenda.personal.Copias
 import com.agenda.personal.HistorialGym
 import com.agenda.personal.Novedad
 import com.agenda.personal.Pedido
 import com.agenda.personal.Progreso
+import com.agenda.personal.PasosYSueno
 import com.agenda.personal.R
 import com.agenda.personal.ResumenesSemanales
 import com.agenda.personal.Ritmo
@@ -64,6 +66,7 @@ import com.agenda.personal.datos.AlmacenEntrenamientos
 import com.agenda.personal.datos.AlmacenEstudio
 import com.agenda.personal.datos.AlmacenEventos
 import com.agenda.personal.datos.AlmacenFinanzas
+import com.agenda.personal.datos.AlmacenHorario
 import com.agenda.personal.datos.AlmacenIdiomas
 import com.agenda.personal.datos.AlmacenListas
 import com.agenda.personal.datos.AlmacenLogros
@@ -96,13 +99,14 @@ enum class Pestana(val nombre: Int, val icono: Int) {
 
 /**
  * Lo que abre una notificación o un widget: una pestaña, una [seccion] de Finanzas, el [resumenSemanal] de
- * Inicio o, encima, las [cuentas] regresivas.
+ * Inicio, el [entrenamiento] en curso o, encima, las [cuentas] regresivas.
  */
 data class Destino(
     val pestana: Pestana,
     val seccion: SeccionFinanzas? = null,
     val cuentas: Boolean = false,
     val resumenSemanal: Boolean = false,
+    val entrenamiento: Boolean = false,
 )
 
 /** Lo que la búsqueda abre sin ayuda de la pantalla a la que llega. */
@@ -123,6 +127,7 @@ fun PantallaPrincipal(
     rpg: AlmacenRpg,
     proyectos: AlmacenProyectos,
     universidad: AlmacenUniversidad,
+    almacenHorario: AlmacenHorario,
     estudio: AlmacenEstudio,
     rutinas: AlmacenRutinas,
     listas: AlmacenListas,
@@ -130,9 +135,11 @@ fun PantallaPrincipal(
     cuentas: AlmacenCuentas,
     conocimiento: AlmacenConocimiento,
     bienestar: AlmacenBienestar,
+    pasosYSueno: PasosYSueno,
     bloqueo: Bloqueo,
     apariencia: Apariencia,
     control: ControlTemporizador,
+    descanso: ControlDescanso,
     avisos: ControlAvisos,
     historial: AlmacenAvisos,
     ajustes: AjustesAvisos,
@@ -150,27 +157,11 @@ fun PantallaPrincipal(
     var semanaAbierta by rememberSaveable { mutableStateOf<LocalDate?>(null) } // El domingo en que empieza. Null es cerrado.
     var enAvisos by rememberSaveable { mutableStateOf(false) }
     var enCuentas by rememberSaveable { mutableStateOf(false) }
+    var claseAbierta by rememberSaveable { mutableStateOf<Pair<Long, LocalDate>?>(null) }
     var enBusqueda by rememberSaveable { mutableStateOf(false) }
     var buscado by rememberSaveable { mutableStateOf("") }
     val llegada = LocalLlegada.current
     var seccionPedida by rememberSaveable { mutableStateOf<SeccionFinanzas?>(null) }
-    // Al tocar una notificación o un widget se abre la pestaña de la que habla.
-    LaunchedEffect(destino) {
-        if (destino != null) {
-            pestana = destino.pestana
-            seccionPedida = destino.seccion
-            // A Inicio solo se llega así desde el resumen semanal o un recordatorio de bienestar.
-            if (destino.pestana == Pestana.MAS) {
-                proyectoAbierto = null
-                semanaAbierta = LocalDate.now().inicioDeSemana().minusWeeks(1).takeIf { destino.resumenSemanal }
-                lugarBienestar = LugarBienestar().takeUnless { destino.resumenSemanal }
-            }
-            enAvisos = false
-            enCuentas = destino.cuentas
-            enBusqueda = false
-            alLlegar()
-        }
-    }
     fun abrirBienestar(lugar: LugarBienestar) {
         proyectoAbierto = null
         semanaAbierta = null
@@ -234,9 +225,41 @@ fun PantallaPrincipal(
         llegada.pedido = pedido.takeIf { it.tipo !in abiertosAqui }
     }
 
+    // Al tocar una notificación o un widget se abre la pestaña de la que habla.
+    LaunchedEffect(destino) {
+        if (destino?.entrenamiento == true) {
+            // El aviso del descanso lleva a anotar la siguiente serie.
+            enAvisos = false
+            enCuentas = false
+            val enCurso = entrenamientos.entrenamientos().find { it.enCurso }
+            if (enCurso == null) {
+                enBusqueda = false
+                abrirModulo(Modulo.ENTRENAMIENTOS)
+            } else {
+                abrirHallazgo(Pedido(TipoHallazgo.ENTRENAMIENTO, enCurso.id))
+            }
+            alLlegar()
+        } else if (destino != null) {
+            pestana = destino.pestana
+            seccionPedida = destino.seccion
+            // A Inicio solo se llega así desde el resumen semanal o un recordatorio de bienestar.
+            if (destino.pestana == Pestana.MAS) {
+                proyectoAbierto = null
+                semanaAbierta = LocalDate.now().inicioDeSemana().minusWeeks(1).takeIf { destino.resumenSemanal }
+                lugarBienestar = LugarBienestar().takeUnless { destino.resumenSemanal }
+            }
+            enAvisos = false
+            enCuentas = destino.cuentas
+            enBusqueda = false
+            alLlegar()
+        }
+    }
+
     val estados = rememberSaveableStateHolder()
     val actividades = remember(almacen.version) { almacen.todas() }
     val hoy = fechaActual()
+    val horario = remember(almacenHorario.version) { almacenHorario.horario() }
+    val abrirClase = { id: Long, dia: LocalDate -> claseAbierta = id to dia }
     val susCuentas = recordarCuentas(cuentas, hoy)
     val susProyectos = remember(proyectos.version) { proyectos.proyectos().conTareas(proyectos.tareas()) }
     // También cambia con las actividades: de ellas salen las horas de cada entrenamiento.
@@ -363,6 +386,11 @@ fun PantallaPrincipal(
                 } else if (enfoque != null && enMarcha != null) {
                     BarraDescanso(enMarcha, enfoque, control)
                 }
+                descanso.actual?.let { suyo ->
+                    susEjercicios.find { it.id == suyo.ejercicioId }?.let {
+                        BarraDescansoSeries(it.nombre, suyo, descanso)
+                    }
+                }
                 NavigationBar {
                     Pestana.entries.forEach { opcion ->
                         NavigationBarItem(
@@ -457,6 +485,8 @@ fun PantallaPrincipal(
                         pedirPermiso = ::pedirPermiso,
                         rutinas = susRutinas,
                         alInsertarRutina = insertarRutina,
+                        horario = horario,
+                        alAbrirClase = abrirClase,
                         campana = campana,
                         franja = { FranjaCuentas(susCuentas) { enCuentas = true } },
                     )
@@ -484,6 +514,8 @@ fun PantallaPrincipal(
                         // Esta pestaña no pide la huella: con el bloqueo encendido, no enseña nada de salud.
                         bienestar = bienestar.takeIf { !bloqueo.activo && ajustesBienestar.enMiDia },
                         alAbrirBienestar = ::abrirBienestar,
+                        horario = horario,
+                        alAbrirClase = abrirClase,
                         campana = campana,
                     )
                     Pestana.ACTIVIDADES -> conNotas(actividadAbierta) { notas ->
@@ -545,7 +577,7 @@ fun PantallaPrincipal(
                                 extras = historialGym.experiencia(),
                             )
                         }
-                        val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control)
+                        val (elementos, deHoy) = recordarHoy(eventos, almacen, registros, actividades, control, horario)
                         // Las tarjetas salen de las notas, así que se protegen igual.
                         val pantallaEstudio = @Composable { materiaId: Long?, alCerrar: () -> Unit ->
                             BackHandler(onBack = alCerrar) // Para cuando está bloqueada.
@@ -559,7 +591,7 @@ fun PantallaPrincipal(
                             alAbrirModulo = { modulo = it },
                             alBuscar = { enBusqueda = true },
                             alIrA = { pestana = it },
-                            resumenCalendario = { ResumenCalendario(eventos) },
+                            resumenCalendario = { ResumenCalendario(eventos, horario) },
                             resumenMiDia = { ResumenMiDia(elementos, deHoy, susProyectos.entregas(hoy, hoy), it) },
                             resumenActividades = { ResumenActividades(actividades, deHoy, enMarcha) },
                             resumenFinanzas = { ResumenFinanzas(finanzas, hoy) },
@@ -589,6 +621,8 @@ fun PantallaPrincipal(
                                     historial = historialGym,
                                     actividades = actividades,
                                     habilidades = aventura.habilidades.map { it.habilidad },
+                                    descanso = descanso,
+                                    pedirPermiso = ::pedirPermiso,
                                     alCerrar = alCerrar,
                                 )
                             },
@@ -602,6 +636,9 @@ fun PantallaPrincipal(
                             universidad = { alCerrar ->
                                 PantallaUniversidad(
                                     almacen = universidad,
+                                    horario = horario,
+                                    almacenHorario = almacenHorario,
+                                    alAbrirClase = abrirClase,
                                     avisos = avisos,
                                     hoy = hoy,
                                     pedirPermiso = ::pedirPermiso,
@@ -612,7 +649,7 @@ fun PantallaPrincipal(
                             },
                             estudio = { alCerrar -> pantallaEstudio(null, alCerrar) },
                             resumenEstudio = { ResumenEstudio(estudio, universidad, hoy) },
-                            resumenUniversidad = { ResumenUniversidad(universidad, hoy) },
+                            resumenUniversidad = { ResumenUniversidad(universidad, horario, hoy) },
                             rutinas = { alCerrar ->
                                 PantallaRutinas(
                                     almacen = rutinas,
@@ -640,6 +677,7 @@ fun PantallaPrincipal(
                                 Protegido(bloqueo, R.string.bienestar, campana) {
                                     PantallaBienestar(
                                         almacen = bienestar,
+                                        automaticos = pasosYSueno,
                                         bloqueo = bloqueo,
                                         avisos = avisos,
                                         estadisticas = todas,
@@ -688,6 +726,20 @@ fun PantallaPrincipal(
                 }
             }
         }
+    }
+
+    claseAbierta?.let { (id, dia) -> horario.en(id, dia) }?.let { clase ->
+        DialogoClase(
+            clase = clase,
+            asistencia = remember(horario, clase.materia) { horario.asistencia(clase.materia) },
+            hoy = hoy,
+            alMarcar = { almacenHorario.marcar(clase.clase, clase.fecha, it) },
+            alAbrirMateria = {
+                claseAbierta = null
+                abrirHallazgo(Pedido(TipoHallazgo.MATERIA, clase.materia.id))
+            },
+            alCerrar = { claseAbierta = null },
+        )
     }
 
     if (ascensos.isNotEmpty()) {
