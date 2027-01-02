@@ -32,14 +32,15 @@ import com.agenda.personal.R
 import com.agenda.personal.aCantidad
 import com.agenda.personal.aCentavos
 import com.agenda.personal.aMl
-import com.agenda.personal.datos.Adjuntos
 import com.agenda.personal.datos.Agua
 import com.agenda.personal.datos.AjustesBienestar
+import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.Animo
 import com.agenda.personal.datos.ArchivoMuyGrande
 import com.agenda.personal.datos.Bloqueo
 import com.agenda.personal.datos.CALIDAD_MAXIMA
 import com.agenda.personal.datos.Comida
+import com.agenda.personal.datos.ComidaFrecuente
 import com.agenda.personal.datos.Medicion
 import com.agenda.personal.datos.Medida
 import com.agenda.personal.datos.Sueno
@@ -62,6 +63,8 @@ import kotlinx.coroutines.withContext
 
 /** Más de esto de una vez es un error al escribir. */
 private const val MAXIMO_ML = 5_000
+
+private const val MAXIMO_NOMBRE = 200
 
 /** 999,99 kg o cm. */
 private const val MAXIMO_MEDIDA = 99_999
@@ -87,7 +90,7 @@ private fun Error(texto: Int) = Text(
 )
 
 @Composable
-private fun CampoTexto(valor: String, etiqueta: Int, lineas: Int = 1, maximo: Int = 2_000, alCambiar: (String) -> Unit) {
+internal fun CampoTexto(valor: String, etiqueta: Int, lineas: Int = 1, maximo: Int = 2_000, alCambiar: (String) -> Unit) {
     OutlinedTextField(
         value = valor,
         onValueChange = { alCambiar(it.take(maximo)) },
@@ -239,7 +242,7 @@ private fun tipoHabitual(minuto: Int): TipoComida = when (minuto / 60) {
 @Composable
 internal fun FormularioComida(
     comida: Comida?,
-    fotos: Adjuntos,
+    almacen: AlmacenBienestar,
     bloqueo: Bloqueo,
     diaInicial: LocalDate,
     hoy: LocalDate,
@@ -247,6 +250,9 @@ internal fun FormularioComida(
     alBorrar: () -> Unit,
     alCerrar: () -> Unit,
 ) {
+    val fotos = almacen.fotos
+    val alimentos = recordarIngredientes(comida?.ingredientes.orEmpty())
+    var esFrecuente by rememberSaveable { mutableStateOf(false) }
     var dia by rememberSaveable { mutableStateOf(comida?.dia ?: diaInicial) }
     var minuto by rememberSaveable {
         mutableStateOf(comida?.minuto ?: if (diaInicial == hoy) ahoraEnMinutos() else 12 * 60)
@@ -286,20 +292,29 @@ internal fun FormularioComida(
     /** Lo que se copió y no se va a guardar. */
     fun descartarNuevas() = fotos.borrar(suyas - originales.toSet())
 
+    if (editarIngredientes(alimentos, almacen)) return
+
     PantallaFormulario(
         titulo = if (comida == null) R.string.registrar_comida else R.string.editar_comida,
         valido = horaValida && !copiando,
         alGuardar = {
+            val suNombre = nombre.trim()
+                .ifEmpty { alimentos.lista.joinToString { it.nombre }.take(MAXIMO_NOMBRE) }
+                .ifEmpty { nombreDelTipo }
+            if (esFrecuente && alimentos.lista.isNotEmpty()) {
+                almacen.guardar(ComidaFrecuente(nombre = suNombre, tipo = tipo, ingredientes = alimentos.lista))
+            }
             alGuardar(
                 Comida(
                     id = comida?.id ?: 0,
                     dia = dia,
                     minuto = minuto,
                     tipo = tipo,
-                    nombre = nombre.trim().ifEmpty { nombreDelTipo },
+                    nombre = suNombre,
                     descripcion = descripcion.trim(),
                     notas = notas.trim(),
                     fotos = suyas,
+                    ingredientes = alimentos.lista,
                 ),
             )
         },
@@ -314,7 +329,9 @@ internal fun FormularioComida(
                 FilterChip(selected = it == tipo, onClick = { tipo = it }, label = { Text(stringResource(it.nombre)) })
             }
         }
-        CampoTexto(nombre, R.string.que_comiste, maximo = 200) { nombre = it }
+        CampoTexto(nombre, R.string.que_comiste, maximo = MAXIMO_NOMBRE) { nombre = it }
+        ListaDeIngredientes(alimentos.lista, { alimentos.abierto = it }, { alimentos.abierto = NUEVO })
+        if (alimentos.lista.isNotEmpty()) Interruptor(R.string.guardar_como_frecuente, esFrecuente) { esFrecuente = it }
         Dato(R.string.fecha, dia.enEspanol()) { dialogo = DialogoBienestar.FECHA }
         Dato(R.string.hora, horaCorta(minuto)) { dialogo = DialogoBienestar.HORA }
         if (!horaValida) Error(R.string.error_futuro)

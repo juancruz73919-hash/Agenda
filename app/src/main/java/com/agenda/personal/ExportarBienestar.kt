@@ -2,6 +2,8 @@ package com.agenda.personal
 
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.Medida
+import com.agenda.personal.datos.Nutrientes
+import com.agenda.personal.datos.total
 import java.io.OutputStream
 import java.time.LocalDate
 import java.util.zip.ZipEntry
@@ -38,14 +40,35 @@ fun AlmacenBienestar.exportar(salida: OutputStream) {
             },
         )
         tabla("agua", listOf("Día", "Hora", "Mililitros"), agua(desde, hasta).map { listOf(it.dia, hora(it.minuto), it.ml) })
+        val deNutrientes = listOf("Calorías", "Proteína (g)", "Carbohidratos (g)", "Grasa (g)")
         tabla(
             "comidas",
-            listOf("Día", "Hora", "Tipo", "Nombre", "Descripción", "Notas", "Fotos"),
+            listOf("Día", "Hora", "Tipo", "Nombre", "Descripción", "Notas", "Fotos") + deNutrientes,
             comidas.map { comida ->
-                listOf(
-                    comida.dia, hora(comida.minuto), comida.tipo.name.lowercase(), comida.nombre, comida.descripcion,
-                    comida.notas, comida.fotos.joinToString { it.archivo },
-                )
+                val valores = comida.ingredientes.takeIf { it.isNotEmpty() }?.total()?.enColumnas() ?: List(4) { null }
+                listOf(comida.dia, hora(comida.minuto), comida.tipo.name.lowercase(), comida.nombre) +
+                    listOf(comida.descripcion, comida.notas, comida.fotos.joinToString { it.archivo }) + valores
+            },
+        )
+        tabla(
+            "alimentos_comidos",
+            listOf("Día", "Hora", "Comida", "Alimento", "Gramos") + deNutrientes,
+            comidas.flatMap { comida ->
+                comida.ingredientes.map {
+                    listOf(comida.dia, hora(comida.minuto), comida.nombre, it.nombre, it.gramos) + it.aporte.enColumnas()
+                }
+            },
+        )
+        tabla(
+            "mis_alimentos",
+            listOf("Alimento (por 100 g)") + deNutrientes,
+            alimentos().map { listOf(it.nombre) + it.por100.enColumnas() },
+        )
+        tabla(
+            "comidas_frecuentes",
+            listOf("Comida", "Alimento", "Gramos") + deNutrientes,
+            frecuentes().flatMap { una ->
+                una.ingredientes.map { listOf(una.nombre, it.nombre, it.gramos) + it.aporte.enColumnas() }
             },
         )
         tabla(
@@ -68,6 +91,9 @@ fun AlmacenBienestar.exportar(salida: OutputStream) {
         }
     }
 }
+
+private fun Nutrientes.enColumnas() =
+    listOf(kcal, proteina, carbohidratos, grasa).map { enDecimal(it.toLong()) }
 
 private fun hora(minuto: Int) = "%02d:%02d".format(minuto / 60, minuto % 60)
 

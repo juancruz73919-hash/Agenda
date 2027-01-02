@@ -34,6 +34,7 @@ import com.agenda.personal.PasosYSueno
 import com.agenda.personal.Periodo
 import com.agenda.personal.R
 import com.agenda.personal.Rango
+import com.agenda.personal.TipoHallazgo
 import com.agenda.personal.datos.Agua
 import com.agenda.personal.datos.AjustesBienestar
 import com.agenda.personal.datos.AlmacenBienestar
@@ -45,11 +46,13 @@ import com.agenda.personal.datos.UnidadAgua
 import com.agenda.personal.deEjercicio
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.enDecimal
+import com.agenda.personal.enKcal
 import com.agenda.personal.enMiles
 import com.agenda.personal.enTexto
 import com.agenda.personal.historiaDe
 import com.agenda.personal.mlPorDia
 import com.agenda.personal.nivelDe
+import com.agenda.personal.nutrientesPorDia
 import com.agenda.personal.promedio
 import com.agenda.personal.resumen
 import com.agenda.personal.resumenDeEjercicio
@@ -60,7 +63,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.delay
 
-enum class SeccionBienestar { PANEL, PASOS, CONEXIONES, SUENO, AGUA, COMIDAS, EJERCICIO, ANIMO, MEDIDAS, RECORDATORIOS, AJUSTES }
+enum class SeccionBienestar { PANEL, PASOS, CONEXIONES, SUENO, AGUA, COMIDAS, EJERCICIO, ANIMO, MEDIDAS, RECORDATORIOS, AJUSTES, ALIMENTOS, FRECUENTES, META_CALORIAS }
 
 /** Qué parte del módulo se ve y de qué fechas. Sin [dia], las de hoy. */
 data class LugarBienestar(
@@ -88,6 +91,7 @@ internal fun PantallaBienestar(
     // El id del registro que se edita; 0 es uno nuevo.
     var enFormulario by rememberSaveable(lugar.seccion) { mutableStateOf<Long?>(null) }
     val volver = { alIr(lugar.copy(seccion = SeccionBienestar.PANEL)) }
+    val volverAComidas = { alIr(lugar.copy(seccion = SeccionBienestar.COMIDAS)) }
     val rango = lugar.periodo.rango(lugar.periodo.inicio(dia), hoy)
     val ajustes = remember(almacen.version) { almacen.ajustes() }
 
@@ -103,6 +107,7 @@ internal fun PantallaBienestar(
         }
     }
 
+    AlLlegar(TipoHallazgo.FRECUENTE) { enFormulario = it.id }
     enFormulario?.let { id ->
         FormularioDe(almacen, bloqueo, ajustes, lugar.seccion, id, rango, hoy) { enFormulario = null }
         return
@@ -160,8 +165,13 @@ internal fun PantallaBienestar(
         }
         SeccionBienestar.COMIDAS -> SubPantalla(R.string.comidas, volver, R.string.registrar_comida, crear) {
             selector()
-            SeccionComidas(almacen, rango, abrir)
+            SeccionComidas(almacen, ajustes, rango, hoy, { alIr(lugar.copy(seccion = it)) }, abrir)
         }
+        SeccionBienestar.ALIMENTOS -> SeccionAlimentos(almacen, abrir, crear, volverAComidas)
+        SeccionBienestar.FRECUENTES -> SubPantalla(R.string.comidas_frecuentes, volverAComidas, R.string.nueva_frecuente, crear) {
+            SeccionFrecuentes(almacen, abrir)
+        }
+        SeccionBienestar.META_CALORIAS -> FormularioMetaCalorias(almacen, ajustes, hoy, volverAComidas)
         SeccionBienestar.EJERCICIO -> SubPantalla(R.string.actividad_fisica, volver) {
             selector()
             SeccionEjercicio(estadisticas, rango, alAbrirActividad)
@@ -215,12 +225,25 @@ private fun FormularioDe(
         )
         SeccionBienestar.COMIDAS -> FormularioComida(
             comida = remember(id) { almacen.comidas(rango.desde, rango.hasta).find { it.id == id } },
-            fotos = almacen.fotos,
+            almacen = almacen,
             bloqueo = bloqueo,
             diaInicial = dia,
             hoy = hoy,
             alGuardar = { almacen.guardar(it); alCerrar() },
             alBorrar = { almacen.borrarComida(id); alCerrar() },
+            alCerrar = alCerrar,
+        )
+        SeccionBienestar.ALIMENTOS -> FormularioAlimento(
+            alimento = remember(id) { almacen.alimentos().find { it.id == id } },
+            alGuardar = { almacen.guardar(it); alCerrar() },
+            alCerrar = alCerrar,
+            alBorrar = { almacen.borrarAlimento(id); alCerrar() }.takeIf { id != 0L },
+        )
+        SeccionBienestar.FRECUENTES -> FormularioFrecuente(
+            frecuente = remember(id) { almacen.frecuentes().find { it.id == id } },
+            almacen = almacen,
+            alGuardar = { almacen.guardar(it); alCerrar() },
+            alBorrar = { almacen.borrarFrecuente(id); alCerrar() },
             alCerrar = alCerrar,
         )
         SeccionBienestar.ANIMO -> FormularioAnimo(
@@ -285,6 +308,11 @@ private fun PanelDelDia(
     val comidas = remember(almacen.version, dia) { almacen.comidas(dia, dia) }
     Resumen(R.string.comidas, { alIr(SeccionBienestar.COMIDAS) }) {
         if (comidas.isEmpty()) Text(sinRegistro)
+        comidas.nutrientesPorDia()[dia]?.let { total ->
+            val objetivo = ajustes.objetivoKcal
+            Text(avanceDeCalorias(total.kcal, objetivo))
+            if (objetivo != null) Barra((total.kcal / 100f / objetivo).coerceAtMost(1f), colorSaldo)
+        }
         comidas.forEach { Text("${stringResource(it.tipo.nombre)}: ${it.nombre}") }
     }
     val animo = remember(almacen.version, dia) { almacen.animos(dia, dia).singleOrNull() }
@@ -387,6 +415,7 @@ private fun PanelDelPeriodo(
             if (ahora.comidas == 0) sinRegistro
             else pluralStringResource(R.plurals.comidas_registradas, ahora.comidas, ahora.comidas),
         )
+        ahora.calorias?.let { Nota(stringResource(R.string.en_promedio, stringResource(R.string.al_dia, enKcal(it.kcal)))) }
     }
     Resumen(R.string.animo, { alIr(SeccionBienestar.ANIMO) }) {
         val promedio = ahora.animo
@@ -421,6 +450,7 @@ private class Habitos(almacen: AlmacenBienestar, ajustes: AjustesBienestar, esta
     val ejercicio = estadisticas.elementos(rango).deEjercicio().resumenDeEjercicio()
     private val suyas = almacen.comidas(rango.desde, rango.hasta)
     val comidas = suyas.size
+    val calorias = suyas.nutrientesPorDia().promedio()
     val diasConComidas = suyas.distinctBy { it.dia }.size
     private val animos = almacen.animos(rango.desde, rango.hasta)
     val animo = animos.promedio()
@@ -464,7 +494,8 @@ internal fun ResumenBienestar(almacen: AlmacenBienestar, bloqueo: Bloqueo, hoy: 
     }
     val (ml, sueno, ajustes) = datos
     val pasos = remember(almacen.version, hoy) { almacen.pasos(hoy, hoy)[hoy] }
-    if (bloqueo.activo || (pasos == null && ml == null && sueno.dias == 0)) {
+    val comido = remember(almacen.version, hoy) { almacen.comidas(hoy, hoy).nutrientesPorDia()[hoy] }
+    if (bloqueo.activo || (pasos == null && ml == null && sueno.dias == 0 && comido == null)) {
         Nota(stringResource(R.string.bienestar_vacio))
         return
     }
@@ -474,4 +505,5 @@ internal fun ResumenBienestar(almacen: AlmacenBienestar, bloqueo: Bloqueo, hoy: 
         val avance = stringResource(R.string.gastado_de, ajustes.enTexto(ml), ajustes.enTexto(ajustes.objetivoMl))
         Nota("${stringResource(R.string.agua)}: $avance")
     }
+    if (comido != null) Nota("${stringResource(R.string.calorias)}: ${avanceDeCalorias(comido.kcal, ajustes.objetivoKcal)}")
 }

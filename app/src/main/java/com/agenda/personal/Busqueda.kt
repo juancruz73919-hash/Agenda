@@ -9,7 +9,7 @@ import kotlin.math.abs
 enum class TipoHallazgo {
     MODULO, EVENTO, REGISTRO, ACTIVIDAD, MOVIMIENTO, PAGO_FIJO, META, DEUDA, CUENTA, PROYECTO, RUTINA, LISTA, NOTA,
     SUENO, COMIDA, ANIMO, MEDICION, MATERIA, TARJETA, TEMA, LOGRO, HABILIDAD, ATRIBUTO, PREMIO,
-    EJERCICIO, ENTRENAMIENTO, MAZO, FICHA,
+    EJERCICIO, ENTRENAMIENTO, MAZO, FICHA, ALIMENTO, FRECUENTE,
 }
 
 /** Lo que la búsqueda le pide a una pantalla que muestre. Para un módulo, [id] es su puesto en [Modulo]. */

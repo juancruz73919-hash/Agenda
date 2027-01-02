@@ -205,6 +205,8 @@ fun PantallaPrincipal(
             }
             TipoHallazgo.SUENO -> enBienestar(SeccionBienestar.SUENO)
             TipoHallazgo.COMIDA -> enBienestar(SeccionBienestar.COMIDAS)
+            TipoHallazgo.ALIMENTO -> enBienestar(SeccionBienestar.ALIMENTOS)
+            TipoHallazgo.FRECUENTE -> enBienestar(SeccionBienestar.FRECUENTES)
             TipoHallazgo.ANIMO -> enBienestar(SeccionBienestar.ANIMO)
             TipoHallazgo.MEDICION -> enBienestar(SeccionBienestar.MEDIDAS)
             TipoHallazgo.EVENTO -> abrirModulo(Modulo.CALENDARIO)

@@ -210,7 +210,20 @@ class Buscador(
                 it.nombre,
                 recursos.getString(it.tipo.nombre),
                 it.dia,
-                listOf(it.descripcion, it.notas),
+                listOf(it.descripcion, it.notas, it.ingredientes.joinToString { uno -> uno.nombre }),
+            )
+        } + bienestar.alimentos().map {
+            Hallazgo(
+                Pedido(TipoHallazgo.ALIMENTO, it.id),
+                it.nombre,
+                recursos.getString(R.string.por_100_g, enKcal(it.por100.kcal)),
+            )
+        } + bienestar.frecuentes().map {
+            Hallazgo(
+                Pedido(TipoHallazgo.FRECUENTE, it.id),
+                it.nombre,
+                recursos.getString(R.string.comida_frecuente),
+                textos = listOf(it.ingredientes.joinToString { uno -> uno.nombre }),
             )
         } + bienestar.suenos(SIEMPRE, SIN_FIN).mapNotNull {
             conNotas(TipoHallazgo.SUENO, it.id, R.string.sueno, it.despertar, it.notas)

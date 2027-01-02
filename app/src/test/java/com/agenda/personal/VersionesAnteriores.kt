@@ -89,8 +89,15 @@ fun SQLiteDatabase.volverALaVersion(version: Int) {
     this.version = version
 }
 
-/** Lo mismo con `bienestar.db`, que solo ha tenido otra versión: la 1. */
+/** Lo mismo con `bienestar.db`: la versión 2, la de la app 0.40.0. */
+fun SQLiteDatabase.volverABienestar2() {
+    listOf("ingredientes", "frecuentes", "alimentos").forEach { execSQL("DROP TABLE $it") }
+    version = 2
+}
+
+/** Y la 1, la de la app 0.35.0. */
 fun SQLiteDatabase.volverABienestar1() {
+    volverABienestar2()
     execSQL("DROP TABLE pasos")
     execSQL("DROP TABLE sueno_descartado")
     // Con DROP COLUMN no se puede: el SQLite de Android 8 no lo tiene.

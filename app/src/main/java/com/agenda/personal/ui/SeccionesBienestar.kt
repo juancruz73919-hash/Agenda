@@ -29,13 +29,16 @@ import com.agenda.personal.TipoElemento
 import com.agenda.personal.datos.AjustesBienestar
 import com.agenda.personal.datos.AlmacenBienestar
 import com.agenda.personal.datos.CALIDAD_MAXIMA
+import com.agenda.personal.datos.Comida
 import com.agenda.personal.datos.Medida
 import com.agenda.personal.datos.Recordatorio
 import com.agenda.personal.datos.TipoComida
 import com.agenda.personal.datos.TipoRecordatorio
+import com.agenda.personal.datos.total
 import com.agenda.personal.deEjercicio
 import com.agenda.personal.duracionCorta
 import com.agenda.personal.enDecimal
+import com.agenda.personal.enKcal
 import com.agenda.personal.enTexto
 import com.agenda.personal.enUnidad
 import com.agenda.personal.fechaCorta
@@ -221,8 +224,34 @@ internal fun SeccionAgua(
 }
 
 @Composable
-internal fun SeccionComidas(almacen: AlmacenBienestar, rango: Rango, alAbrir: (Long) -> Unit) {
+internal fun SeccionComidas(
+    almacen: AlmacenBienestar,
+    ajustes: AjustesBienestar,
+    rango: Rango,
+    hoy: LocalDate,
+    alIr: (SeccionBienestar) -> Unit,
+    alAbrir: (Long) -> Unit,
+) {
     val comidas = remember(almacen.version, rango) { almacen.comidas(rango.desde, rango.hasta) }
+    ResumenDeCalorias(comidas, ajustes.objetivoKcal, rango)
+    if (rango.dias.size == 1) AnotarFrecuente(almacen, rango.desde, hoy)
+    Registradas(comidas, rango, alAbrir)
+    TarjetaTocable({ alIr(SeccionBienestar.ALIMENTOS) }) {
+        Titulo(R.string.tabla_de_alimentos)
+        Nota(stringResource(R.string.tabla_de_alimentos_resumen))
+    }
+    TarjetaTocable({ alIr(SeccionBienestar.META_CALORIAS) }) {
+        Titulo(R.string.meta_calorias)
+        Nota(ajustes.objetivoKcal?.let { enKcal(it * 100) } ?: stringResource(R.string.sin_meta_calorias))
+    }
+    TarjetaTocable({ alIr(SeccionBienestar.FRECUENTES) }) {
+        Titulo(R.string.comidas_frecuentes)
+        Nota(stringResource(R.string.comidas_frecuentes_resumen))
+    }
+}
+
+@Composable
+private fun Registradas(comidas: List<Comida>, rango: Rango, alAbrir: (Long) -> Unit) {
     if (comidas.isEmpty()) return SinRegistros(R.string.comidas_vacio)
     comidas.groupBy { it.dia }.toSortedMap(reverseOrder()).forEach { (dia, suyas) ->
         if (rango.dias.size > 1) Nota(dia.fechaCorta(), Modifier.padding(start = 4.dp, top = 8.dp))
@@ -232,6 +261,8 @@ internal fun SeccionComidas(almacen: AlmacenBienestar, rango: Rango, alAbrir: (L
                 it.nombre,
                 listOf(
                     "${stringResource(it.tipo.nombre)} · ${horaCorta(it.minuto)}",
+                    if (it.ingredientes.isEmpty()) "" else enKcal(it.ingredientes.total().kcal),
+                    it.ingredientes.joinToString { uno -> uno.nombre }.takeIf { lista -> lista != it.nombre }.orEmpty(),
                     it.descripcion,
                     if (fotos == 0) "" else pluralStringResource(R.plurals.fotos, fotos, fotos),
                 ),
