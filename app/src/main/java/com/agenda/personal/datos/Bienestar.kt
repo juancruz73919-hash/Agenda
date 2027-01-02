@@ -42,6 +42,8 @@ data class Comida(
     val descripcion: String = "",
     val notas: String = "",
     val fotos: List<Adjunto> = emptyList(),
+    /** Lo que se comió, con sus gramos. Puede no haberse anotado. */
+    val ingredientes: List<Ingrediente> = emptyList(),
 )
 
 /**
@@ -90,6 +92,9 @@ data class AjustesBienestar(
     val contarPasos: Boolean = false,
     /** Si se leen los pasos y el sueño de Health Connect. También necesita sus permisos. */
     val healthConnect: Boolean = false,
+    /** Las calorías al día, o null si no se quiere una meta. */
+    val objetivoKcal: Int? = null,
+    val perfil: PerfilCalorias = PerfilCalorias(),
 )
 
 /** De dónde salen unos pasos. Los nombres se guardan en la base de datos: no renombrarlos. */

@@ -16,10 +16,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import com.agenda.personal.datos.Actividad
+import com.agenda.personal.datos.Alimento
 import com.agenda.personal.datos.Animo
 import com.agenda.personal.datos.Atributo
 import com.agenda.personal.datos.ColorEvento
 import com.agenda.personal.datos.Comida
+import com.agenda.personal.datos.ComidaFrecuente
 import com.agenda.personal.datos.Cuenta
 import com.agenda.personal.datos.Deuda
 import com.agenda.personal.datos.Ejercicio
@@ -30,6 +32,7 @@ import com.agenda.personal.datos.Evento
 import com.agenda.personal.datos.Ficha
 import com.agenda.personal.datos.Frecuencia
 import com.agenda.personal.datos.Habilidad
+import com.agenda.personal.datos.Ingrediente
 import com.agenda.personal.datos.Lista
 import com.agenda.personal.datos.Logro
 import com.agenda.personal.datos.Materia
@@ -39,6 +42,7 @@ import com.agenda.personal.datos.MetaAhorro
 import com.agenda.personal.datos.Movimiento
 import com.agenda.personal.datos.Musculo
 import com.agenda.personal.datos.Nota
+import com.agenda.personal.datos.Nutrientes
 import com.agenda.personal.datos.PagoFijo
 import com.agenda.personal.datos.Premio
 import com.agenda.personal.datos.Proyecto
@@ -106,6 +110,11 @@ class PantallaBusquedaTest {
         app.listas.agregar(app.listas.guardar(Lista(nombre = "Mercado")), "Lentejas")
         app.conocimiento.guardar(Nota(titulo = "Ideas sueltas", cuerpo = "Un **invernadero** en el balcón"))
         app.bienestar.guardar(Comida(dia = ayer, minuto = 720, tipo = TipoComida.ALMUERZO, nombre = "Ajiaco"))
+        val quinua = Nutrientes(12_000, 440, 2_130, 190)
+        app.bienestar.guardar(Alimento(nombre = "Quinua de la casa", por100 = quinua))
+        app.bienestar.guardar(
+            ComidaFrecuente(nombre = "Calentado", tipo = TipoComida.DESAYUNO, ingredientes = listOf(Ingrediente("Fríjoles", 100, quinua))),
+        )
         app.bienestar.guardar(Animo(ayer, 75, "Mucha tranquilidad"))
         app.universidad.guardarMateria(Materia(nombre = "Óptica", creditos = 3, periodo = 20251))
         app.universidad.guardarEvaluacion(
@@ -130,7 +139,7 @@ class PantallaBusquedaTest {
     private fun buscar(texto: String) {
         pantalla.irA("Inicio")
         // Tocar Inicio no cierra un módulo que ya estuviera abierto.
-        repeat(3) {
+        repeat(5) {
             if (pantalla.onAllNodes(hasText("Buscar en toda la agenda")).fetchSemanticsNodes().isEmpty()) {
                 pantalla.runOnUiThread { pantalla.activity.onBackPressedDispatcher.onBackPressed() }
                 pantalla.waitForIdle()
@@ -210,6 +219,11 @@ class PantallaBusquedaTest {
         abrir("ajiaco", "Ajiaco")
         icono("Registrar comida").assertIsDisplayed()
         seVe("Ajiaco")
+        abrir("quinua", "Quinua de la casa")
+        pantalla.onNode(hasText("120 kcal")).assertExists()
+        seVe("Editar alimento")
+        abrir("calentado", "Calentado")
+        pantalla.onNode(hasSetTextAction() and hasText("Calentado")).assertExists()
         abrir("tranquilidad", "Estado de ánimo")
         seVe("Mucha tranquilidad")
     }

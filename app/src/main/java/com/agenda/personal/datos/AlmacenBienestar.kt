@@ -6,11 +6,13 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.agenda.personal.sinTildes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 private const val LEER_SUENO = "SELECT id, zona, start_time, end_time, calidad, notas, externo FROM sueno"
+private const val VALORES = "kcal, proteina, carbohidratos, grasa"
 
 /**
  * Lee y guarda los registros de bienestar y sus ajustes. El ejercicio no está aquí: son las sesiones
@@ -157,6 +159,7 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
                 "(SELECT id FROM comidas WHERE ${entre(desde, hasta)}) ORDER BY rowid",
         ) { it.getLong(0) to Adjunto(it.getString(1), it.getString(2), it.getString(3), it.getLong(4)) }
             .groupBy({ it.first }, { it.second })
+        val ingredientes = ingredientes("comida_id", "comida_id IN (SELECT id FROM comidas WHERE ${entre(desde, hasta)})")
         return leer(
             "SELECT id, dia, minuto, tipo, nombre, descripcion, notas FROM comidas " +
                 "WHERE ${entre(desde, hasta)} ORDER BY dia, minuto, id",
@@ -170,9 +173,89 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
                 descripcion = it.getString(5),
                 notas = it.getString(6),
                 fotos = suyas[it.getLong(0)].orEmpty(),
+                ingredientes = ingredientes[it.getLong(0)].orEmpty(),
             )
         }
     }
+
+    /** Los que cumplen [filtro], agrupados por su comida o su frecuente, según el [dueno]. */
+    private fun ingredientes(dueno: String, filtro: String): Map<Long, List<Ingrediente>> = leer(
+        "SELECT $dueno, nombre, gramos, $VALORES FROM ingredientes WHERE $filtro ORDER BY id",
+    ) { it.getLong(0) to Ingrediente(it.getString(1), it.getInt(2), it.nutrientes(3)) }
+        .groupBy({ it.first }, { it.second })
+
+    private fun Cursor.nutrientes(desde: Int) =
+        Nutrientes(getInt(desde), getInt(desde + 1), getInt(desde + 2), getInt(desde + 3))
+
+    private fun ContentValues.poner(valores: Nutrientes) {
+        put("kcal", valores.kcal)
+        put("proteina", valores.proteina)
+        put("carbohidratos", valores.carbohidratos)
+        put("grasa", valores.grasa)
+    }
+
+    private fun SQLiteDatabase.cambiarIngredientes(dueno: String, id: Long, nuevos: List<Ingrediente>) {
+        delete("ingredientes", "$dueno = $id", null)
+        nuevos.forEach {
+            val fila = ContentValues().apply {
+                put(dueno, id)
+                put("nombre", it.nombre)
+                put("gramos", it.gramos)
+                poner(it.por100)
+            }
+            insertOrThrow("ingredientes", null, fila)
+        }
+    }
+
+    /** Los últimos que se comieron, sin repetir, cada uno con la cantidad de esa vez. */
+    fun recientes(): List<Ingrediente> = leer(
+        "SELECT nombre, gramos, $VALORES FROM ingredientes WHERE id IN " +
+            "(SELECT MAX(id) FROM ingredientes WHERE comida_id IS NOT NULL GROUP BY nombre) ORDER BY id DESC LIMIT 8",
+    ) { Ingrediente(it.getString(0), it.getInt(1), it.nutrientes(2)) }
+
+    /** Los que agregó la persona. Los que trae la app están en [ALIMENTOS_INCLUIDOS]. */
+    fun alimentos(): List<Alimento> = leer("SELECT id, nombre, $VALORES FROM alimentos") {
+        Alimento(it.getLong(0), it.getString(1), it.nutrientes(2))
+    }.sortedBy { it.nombre.sinTildes() }
+
+    /** Devuelve el alimento con su id. */
+    fun guardar(alimento: Alimento): Alimento {
+        var id = 0L
+        escribir { db ->
+            val fila = ContentValues().apply {
+                put("nombre", alimento.nombre)
+                poner(alimento.por100)
+            }
+            id = db.guardarFila("alimentos", alimento.id, fila)
+        }
+        return alimento.copy(id = id)
+    }
+
+    fun borrarAlimento(id: Long) = escribir { it.delete("alimentos", "id = $id", null) }
+
+    fun frecuentes(): List<ComidaFrecuente> {
+        val suyos = ingredientes("frecuente_id", "frecuente_id IS NOT NULL")
+        return leer("SELECT id, nombre, tipo FROM frecuentes") {
+            ComidaFrecuente(
+                it.getLong(0), it.getString(1), TipoComida.valueOf(it.getString(2)), suyos[it.getLong(0)].orEmpty(),
+            )
+        }.sortedBy { it.nombre.sinTildes() }
+    }
+
+    /** Si es nueva y ya hay una con ese nombre, la reemplaza. */
+    fun guardar(frecuente: ComidaFrecuente) {
+        val anterior = frecuentes().find { frecuente.id == 0L && it.nombre.sinTildes() == frecuente.nombre.sinTildes() }
+        escribir { db ->
+            val fila = ContentValues().apply {
+                put("nombre", frecuente.nombre)
+                put("tipo", frecuente.tipo.name)
+            }
+            val id = db.guardarFila("frecuentes", anterior?.id ?: frecuente.id, fila)
+            db.cambiarIngredientes("frecuente_id", id, frecuente.ingredientes)
+        }
+    }
+
+    fun borrarFrecuente(id: Long) = escribir { it.delete("frecuentes", "id = $id", null) }
 
     /** Guarda la comida y borra las fotos que ya no tiene. */
     fun guardar(comida: Comida) {
@@ -187,6 +270,7 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
                 put("notas", comida.notas)
             }
             val id = db.guardarFila("comidas", comida.id, fila)
+            db.cambiarIngredientes("comida_id", id, comida.ingredientes)
             db.delete("fotos", "comida_id = $id", null)
             comida.fotos.forEach {
                 val foto = ContentValues().apply {
@@ -329,6 +413,13 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
             objetivoPasos = datos["objetivo_pasos"]?.toInt() ?: inicial.objetivoPasos,
             contarPasos = datos["contar_pasos"]?.toBoolean() ?: inicial.contarPasos,
             healthConnect = datos["health_connect"]?.toBoolean() ?: inicial.healthConnect,
+            objetivoKcal = datos["objetivo_kcal"]?.toIntOrNull(),
+            perfil = PerfilCalorias(
+                sexo = Sexo.entries.find { it.name == datos["kcal_sexo"] },
+                nacimiento = datos["kcal_nacimiento"]?.toIntOrNull(),
+                actividad = NivelActividad.entries.find { it.name == datos["kcal_actividad"] },
+                fin = FinDeMeta.entries.find { it.name == datos["kcal_fin"] },
+            ),
         )
     }
 
@@ -344,6 +435,12 @@ class AlmacenBienestar(private val base: BaseBienestar, val fotos: Adjuntos) {
             "objetivo_pasos" to ajustes.objetivoPasos,
             "contar_pasos" to ajustes.contarPasos,
             "health_connect" to ajustes.healthConnect,
+            // Vacío es que no se ha elegido.
+            "objetivo_kcal" to (ajustes.objetivoKcal ?: ""),
+            "kcal_sexo" to (ajustes.perfil.sexo?.name ?: ""),
+            "kcal_nacimiento" to (ajustes.perfil.nacimiento ?: ""),
+            "kcal_actividad" to (ajustes.perfil.actividad?.name ?: ""),
+            "kcal_fin" to (ajustes.perfil.fin?.name ?: ""),
         ).forEach { (clave, valor) -> db.ajuste(clave, valor) }
     }
 

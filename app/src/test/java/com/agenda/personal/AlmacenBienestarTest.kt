@@ -146,7 +146,7 @@ class AlmacenBienestarTest {
         ZipInputStream(salida.toByteArray().inputStream()).use { zip ->
             while (true) archivos[(zip.nextEntry ?: break).name] = zip.readBytes().decodeToString()
         }
-        assertEquals(7, archivos.size)
+        assertEquals(10, archivos.size)
         assertTrue(archivos.getValue("sueno.csv").contains("2026-06-01;2026-05-31 23:00;2026-06-01 07:00;480;4;Bien\r\n"))
         assertTrue(archivos.getValue("agua.csv").contains("2026-06-01;08:00;250\r\n"))
         assertTrue(archivos.getValue("comidas.csv").contains("almuerzo;\"Arroz; \"\"mixto\"\"\";\"Con\nensalada\";"))

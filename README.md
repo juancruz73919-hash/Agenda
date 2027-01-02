@@ -68,6 +68,7 @@ Estos módulos no tienen pestaña y se abren desde **Inicio**:
 - **Listas rápidas:** mercado, compras o cosas por llevar. Toca algo para marcarlo; lo marcado baja al final. **Desmarcar** la deja como nueva para otra vez y **Quitar** borra lo marcado. Escribir algo que ya estaba no lo repite: lo vuelve a dejar pendiente.
 - **Conocimiento:** tus notas, con colecciones, etiquetas, favoritas, archivos e imágenes. Se relacionan entre sí y con tus actividades y proyectos, así que al abrir una actividad tienes a mano su material.
 - **Salud y bienestar:** pasos, sueño, agua, comidas, estado de ánimo, peso, altura y medidas, con un resumen por día, semana y mes. **Contar mis pasos** usa el sensor del celular, sin reloj; los de un reloj y el sueño llegan por Health Connect. El ejercicio sale de tus actividades, sin anotarlo otra vez. Es un registro personal, no un diagnóstico.
+- **Nutrición:** en Alimentación anotas qué comiste y cuántos gramos, y la app suma calorías, proteína, carbohidratos y grasa. Trae más de 200 alimentos, puedes agregar los tuyos, guardar comidas frecuentes para anotarlas con un toque y poner una meta diaria, escrita o sugerida.
 - **Resumen semanal:** lo que lograste de domingo a sábado: tiempo, cumplimiento, rachas, misiones, logros, niveles y proyectos, más tus finanzas y tu bienestar. Se puede ver cualquier semana anterior y también la que va en curso.
 - **Estadísticas:** por semana o por mes, cuánto tiempo registraste, en qué categorías y qué cumpliste. **Comparar** lo pone al lado del periodo anterior y **Tendencias** busca lo que se repite. Las de una sola actividad están al abrirla, debajo del calendario.
 - **Universidad:** tus materias por semestre, con sus parciales y entregas, el promedio y la nota que te falta para aprobar.
@@ -251,6 +252,16 @@ Cada módulo es un valor de `Modulo` (`PantallaInicio.kt`), con su nombre, su ic
 - La app no cifra la base: la protegen el cifrado del celular y, si lo enciendes, el bloqueo con huella.
 
 `Bienestar.kt` tiene los cálculos y `AlmacenBienestar.kt`, los datos.
+
+### Nutrición
+
+- Los alimentos incluidos están en `AlimentosIncluidos.kt`, por cada 100 gramos. Los valores son de USDA FoodData Central (SR Legacy) y los de los platos típicos, del ICBF ("Caracterización y composición nutricional de 18 preparaciones tradicionales"). Son promedios: una receta o una marca puede variar.
+- Cada comida guarda una copia de los valores de sus alimentos. Editar o borrar un alimento no cambia lo que ya anotaste.
+- Borrar las comidas desde los ajustes no quita tus alimentos, tus comidas frecuentes ni la meta.
+- La meta está apagada hasta que la pongas. La sugerida usa la fórmula de Mifflin-St Jeor con tu actividad, y baja 15 % o sube 10 % según lo que busques. No se calcula para menores de 18 años, y con un peso bajo no sugiere bajar. Es un cálculo aproximado, no una recomendación médica.
+- Los promedios solo usan los días con alimentos anotados.
+
+`Nutricion.kt` tiene los cálculos y `ui/Nutricion.kt`, las pantallas.
 
 ### Pasos y sueño automáticos
 

@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 internal const val BASE_BIENESTAR = "bienestar.db"
-internal const val VERSION_BIENESTAR = 2
+internal const val VERSION_BIENESTAR = 3
 
 /**
  * Los datos de bienestar, en su propio archivo. Está aparte de [BaseDatos] para que la copia de
@@ -118,10 +118,38 @@ class BaseBienestar(contexto: Context, archivo: String = BASE_BIENESTAR) :
         )
         db.execSQL("CREATE TABLE ajustes (clave TEXT PRIMARY KEY NOT NULL, valor TEXT NOT NULL)")
         crearPasosYSuenoAutomatico(db)
+        crearNutricion(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, anterior: Int, nueva: Int) {
         if (anterior < 2) crearPasosYSuenoAutomatico(db)
+        if (anterior < 3) crearNutricion(db)
+    }
+
+    /** Los valores van en centésimas y por cada 100 gramos. */
+    private fun crearNutricion(db: SQLiteDatabase) {
+        val valores = "kcal INTEGER NOT NULL, proteina INTEGER NOT NULL, carbohidratos INTEGER NOT NULL, grasa INTEGER NOT NULL"
+        // Solo los que agrega la persona: los que trae la app están en AlimentosIncluidos.kt.
+        db.execSQL("CREATE TABLE alimentos (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, $valores)")
+        db.execSQL(
+            "CREATE TABLE frecuentes (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, tipo TEXT NOT NULL)",
+        )
+        // Cada uno es de una comida o de una frecuente, y repite los valores para que no cambien después.
+        db.execSQL(
+            """
+            CREATE TABLE ingredientes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                comida_id INTEGER REFERENCES comidas(id) ON DELETE CASCADE,
+                frecuente_id INTEGER REFERENCES frecuentes(id) ON DELETE CASCADE,
+                nombre TEXT NOT NULL,
+                gramos INTEGER NOT NULL CHECK (gramos > 0),
+                $valores,
+                CHECK ((comida_id IS NULL) <> (frecuente_id IS NULL))
+            )
+            """.trimIndent(),
+        )
+        db.execSQL("CREATE INDEX ingredientes_comida ON ingredientes (comida_id)")
+        db.execSQL("CREATE INDEX ingredientes_frecuente ON ingredientes (frecuente_id)")
     }
 
     private fun crearPasosYSuenoAutomatico(db: SQLiteDatabase) {
