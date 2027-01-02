@@ -235,9 +235,94 @@ Arroz clavado;179;6.4;25.9;5.5
 Sancocho de bagre;125;16.9;0.1;6.3
 """
 
+/** De la "Tabla de composición de alimentos colombianos" de 2018, del ICBF. */
+private const val DE_LA_TCAC = """
+Almojábana bogotana;285;13;30.6;12.3
+Almojábana vallecaucana;341;17.5;34.6;14.7
+Pandebono;357;15.8;50.7;10.1
+Pan de yuca (pandeyuca);355;15.8;45.5;12.2
+Pan de queso;367;10.4;33.5;20.8
+Pan de leche;281;8.6;49.7;4.8
+Pan de sal;340;11.1;59.3;6.4
+Pan de dulce;328;8.9;63.1;4.3
+Pan francés;308;10.1;61.1;2.1
+Mogolla integral;310;7.2;66.1;1.9
+Mojicón;310;9.3;63.7;1.9
+Mantecada;405;7.9;38.7;24.2
+Roscón relleno de arequipe;349;6.2;66.1;6.6
+Roscón relleno de bocadillo;345;7.9;62.9;6.8
+Rosquitas de maíz y cuajada;388;18.6;38.9;17.6
+Tostadas o calados;398;10;72.3;6.8
+Galletas cucas;390;7.6;83.2;3
+Arepa de maíz asada, sin sal;162;4.1;36.3;0
+Arepa de maíz con queso, asada;211;4.8;29;8.4
+Arepa de maíz frita;325;3.4;32.1;20.3
+Envuelto de mazorca;186;4.8;23.5;7.9
+Envuelto de plátano maduro;158;1.6;37.6;0.1
+Envuelto de yuca;141;0.6;34.3;0.1
+Bollo limpio;178;3.3;29.1;4.8
+Carimañola con queso;295;5.8;28.6;17.4
+Empanada de pipián, frita;396;4.7;34.6;26.3
+Maíz mute cocido;98;2.5;21;0.5
+Papa criolla cocida con cáscara;85;1.4;18.1;0
+Papa pastusa cocida sin cáscara;96;2;20.9;0.1
+Papa sabanera cocida sin cáscara;98;2.1;21.4;0.1
+Yuca cocida;157;0.7;36.6;0.2
+Yuca frita o dorada;231;0.9;43.6;5.1
+Arracacha amarilla cruda;111;0.9;26.3;0.1
+Plátano maduro cocido;130;0.8;30.1;0.2
+Plátano verde cocido;133;0.9;30.6;0.3
+Guatila cruda;27;0.8;5.2;0
+Fríjol verde cocido;147;9.3;25.5;0.4
+Banano bocadillo;125;1.2;28.9;0.1
+Curuba;38;0.6;8.5;0.1
+Chontaduro;358;6.3;19;25.7
+Granadilla;95;2.1;14.9;1.6
+Guama;59;0.9;13.1;0.1
+Gulupa;74;0.9;17.2;0.1
+Mamoncillo;90;1;21;0.2
+Mangostino;75;0.8;16.8;0.1
+Mora de Castilla;74;1;14.6;0.1
+Papayuela;27;0.7;5.1;0.1
+Pitahaya amarilla;63;0.4;13.6;0.1
+Pitahaya roja;56;0.5;11.6;0.1
+Tomate de árbol;55;2;10.2;0.2
+Uchuva;77;1.5;14.2;0.5
+Zapote;59;1.1;11.7;0
+Butifarra;256;15.2;3.3;20.2
+Chorizo de cerdo y res, crudo;321;24.1;4;23.1
+Chorizo de pollo, crudo;217;31.3;0.1;10.2
+Salchichón cervecero;243;15.3;0.7;19.9
+Salchichón tradicional;243;15.5;0.5;19.9
+Chicharrón (tocino frito);599;20.8;2.8;56.1
+Chunchullo de res dorado;341;24.5;1.7;26.2
+Churrasco de res asado;175;33.2;0.4;4.5
+Sobrebarriga de res cocida;331;24.2;0;26
+Cuajada;207;15.2;2;15.4
+Queso campesino;301;17.5;0.3;25.5
+Queso costeño;303;17.5;0.9;25.5
+Queso doble crema;286;23.4;5.9;18.7
+Suero costeño;83;11;6.4;1.5
+Kumis con azúcar;88;2.9;13.5;2.5
+Yogur para beber con azúcar;81;2.9;11.2;2.8
+Panela;364;0.6;90.2;0.1
+Bocadillo de guayaba;332;0.4;79.6;0.5
+Bocadillo veleño;318;0.3;79;0.1
+Arroz con leche;89;3.3;15.5;1.5
+Chocolate de mesa con azúcar, en pastilla;466;3.6;75.5;16.6
+Chocolate de mesa con panela, en bolas;419;4.2;77.5;10.2
+Chocolate caliente, mitad agua y mitad leche;89;3.4;10.3;3.6
+Cocadas con panela;417;1.6;82.4;8.2
+Gelatina de pata;324;7.4;73.5;0
+Manjar blanco;330;6.1;75.7;0.3
+Panelitas de leche;361;2.9;83.3;1.8
+Agua de coco;14;0.3;3.2;0
+Chicha de maíz;78;0.6;12;0
+"""
+
 /** Los alimentos que trae la app, por nombre. Cambiar uno no altera lo ya registrado: cada comida guarda sus valores. */
 val ALIMENTOS_INCLUIDOS: List<Alimento> by lazy {
-    (DE_USDA + DEL_ICBF).lines().filter { it.isNotBlank() }.map { linea ->
+    (DE_USDA + DEL_ICBF + DE_LA_TCAC).lines().filter { it.isNotBlank() }.map { linea ->
         val datos = linea.split(';')
         val (kcal, proteina, carbohidratos, grasa) = datos.drop(1).map { (it.toDouble() * 100).roundToInt() }
         Alimento(nombre = datos[0], por100 = Nutrientes(kcal, proteina, carbohidratos, grasa))

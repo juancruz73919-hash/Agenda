@@ -1130,7 +1130,7 @@
     <string name="alimentos_recientes">Recientes</string>
     <string name="tus_alimentos">Los que agregaste</string>
     <string name="alimentos_de_la_app">Los que trae la app</string>
-    <string name="de_donde_salen">Valores promedio del Departamento de Agricultura de Estados Unidos y, para los platos colombianos, del ICBF. Cada marca y cada receta cambian un poco.</string>
+    <string name="de_donde_salen">Valores promedio del Departamento de Agricultura de Estados Unidos y, para los alimentos y platos colombianos, del ICBF. Cada marca y cada receta cambian un poco.</string>
     <string name="tabla_de_alimentos">Calorías de los alimentos</string>
     <string name="tabla_de_alimentos_resumen">Consulta cuántas tiene cada uno y agrega los tuyos</string>
     <string name="calorias_de_alimento">Calorías</string>

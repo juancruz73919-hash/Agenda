@@ -60,7 +60,7 @@ class NutricionTest {
         assertTrue(ALIMENTOS_INCLUIDOS.size > 200)
         assertEquals(ALIMENTOS_INCLUIDOS.size, ALIMENTOS_INCLUIDOS.distinctBy { it.nombre }.size)
         // El alcohol también tiene calorías, y el ácido del limón cuenta como carbohidrato.
-        val aparte = listOf("Cerveza", "Vino", "Whisky", "Limón")
+        val aparte = listOf("Cerveza", "Chicha", "Vino", "Whisky", "Limón")
         ALIMENTOS_INCLUIDOS.filter { uno -> aparte.none { uno.nombre.startsWith(it) } }.forEach {
             val (kcal, proteina, carbohidratos, grasa) = it.por100
             val esperadas = proteina * 4 + carbohidratos * 4 + grasa * 9
@@ -74,6 +74,7 @@ class NutricionTest {
         assertEquals("Plátano cocido", ALIMENTOS_INCLUIDOS.buscar("platano").first().nombre)
         assertTrue(ALIMENTOS_INCLUIDOS.buscar("pollo asada").any { it.nombre == "Pechuga de pollo asada, sin piel" })
         assertEquals("Sandía (patilla)", ALIMENTOS_INCLUIDOS.buscar("patilla").first().nombre)
+        assertEquals("Almojábana bogotana", ALIMENTOS_INCLUIDOS.buscar("almojabana").first().nombre)
         assertTrue(ALIMENTOS_INCLUIDOS.buscar("xyz").isEmpty())
     }
 
